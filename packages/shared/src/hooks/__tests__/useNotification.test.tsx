@@ -13,6 +13,8 @@ import {
   useMarkAllNotificationsAsRead,
   useDeleteNotification,
 } from '../useNotification';
+import { queryKeys } from '../query-keys';
+import { NotificationStatus } from '../../types/enums';
 
 // Important: mock the service file directly, not the index barrel file
 vi.mock('../../api/services/notification.service', () => {
@@ -110,6 +112,47 @@ describe('useNotification hooks', () => {
 
       expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-1');
     });
+
+    it('should mark as read when unreadCount and notifications list are both cached', async () => {
+      vi.mocked(notificationService.markAsRead).mockResolvedValue(undefined);
+
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(queryKeys.notifications.unreadCount(), 2);
+      queryClient.setQueryData([...queryKeys.notifications.list(), {}], {
+        pages: [
+          {
+            data: [
+              { _id: 'notif-1', status: NotificationStatus.UNREAD },
+              { _id: 'notif-2', status: NotificationStatus.UNREAD },
+            ],
+            nextCursor: null,
+            hasNextPage: false,
+          },
+        ],
+        pageParams: [undefined],
+      });
+
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+
+      const { result } = renderHook(() => useMarkNotificationAsRead(), {
+        wrapper,
+      });
+
+      result.current.mutate('notif-1');
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-1');
+      const cachedList = queryClient.getQueryData<any>([
+        ...queryKeys.notifications.list(),
+        {},
+      ]);
+      expect(cachedList.pages[0].data[0].status).toBe(NotificationStatus.READ);
+      expect(cachedList.pages[0].data[1].status).toBe(NotificationStatus.UNREAD);
+      expect(queryClient.getQueryData(queryKeys.notifications.unreadCount())).toBe(1);
+    });
   });
 
   describe('useMarkAllNotificationsAsRead', () => {
@@ -125,6 +168,46 @@ describe('useNotification hooks', () => {
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
       expect(notificationService.markAllAsRead).toHaveBeenCalledTimes(1);
+    });
+
+    it('should mark all as read when unreadCount and notifications list are both cached', async () => {
+      vi.mocked(notificationService.markAllAsRead).mockResolvedValue(undefined);
+
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(queryKeys.notifications.unreadCount(), 2);
+      queryClient.setQueryData([...queryKeys.notifications.list(), {}], {
+        pages: [
+          {
+            data: [
+              { _id: 'notif-1', status: NotificationStatus.UNREAD },
+              { _id: 'notif-2', status: NotificationStatus.UNREAD },
+            ],
+            nextCursor: null,
+            hasNextPage: false,
+          },
+        ],
+        pageParams: [undefined],
+      });
+
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+
+      const { result } = renderHook(() => useMarkAllNotificationsAsRead(), {
+        wrapper,
+      });
+
+      result.current.mutate();
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(notificationService.markAllAsRead).toHaveBeenCalledTimes(1);
+      const cachedList = queryClient.getQueryData<any>([
+        ...queryKeys.notifications.list(),
+        {},
+      ]);
+      expect(cachedList.pages[0].data.every((n: any) => n.status === NotificationStatus.READ)).toBe(true);
+      expect(queryClient.getQueryData(queryKeys.notifications.unreadCount())).toBe(0);
     });
   });
 

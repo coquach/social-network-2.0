@@ -76,6 +76,7 @@ export const queryKeys = {
     list: (userId?: string) =>
       [
         ...queryKeys.notifications.all,
+        'list',
         ...(userId !== undefined ? [userId] : []),
       ] as const,
     unreadCount: () =>
