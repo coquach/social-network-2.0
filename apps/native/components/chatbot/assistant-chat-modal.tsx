@@ -2,7 +2,9 @@ import { useAuth } from '@clerk/expo';
 import { AntDesign, Ionicons } from '@expo/vector-icons';
 import {
   AiAssistantPolicy,
+  type ExecuteActionResultDTO,
   type ProactiveCheckinContext,
+  getQueryKeysToInvalidateForAssistantAction,
   resolveSurfaceFromPathname,
   useAssistantChatSession,
   useAssistantConversations,
@@ -10,6 +12,7 @@ import {
   useCurrentUser,
   useUpdateProfile,
 } from '@repo/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -32,6 +35,7 @@ export function AssistantChatModal({
   onClose,
 }: AssistantChatModalProps) {
   const { userId } = useAuth();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const surface = React.useMemo(
@@ -44,6 +48,13 @@ export function AssistantChatModal({
   const [input, setInput] = React.useState('');
   const [activeConversationId, setActiveConversationId] = React.useState<string | null>(null);
   const [showSessionsList, setShowSessionsList] = React.useState(false);
+  const [grantedFullPolicyForMessageId, setGrantedFullPolicyForMessageId] = React.useState<
+    string | null
+  >(null);
+
+  React.useEffect(() => {
+    setGrantedFullPolicyForMessageId(null);
+  }, [activeConversationId]);
   const [activeProactiveContext, setActiveProactiveContext] =
     React.useState<ProactiveCheckinContext | null>(null);
   const [pendingCrisisContext, setPendingCrisisContext] =
@@ -470,15 +481,33 @@ export function AssistantChatModal({
                 router.push(targetPath as any);
               }}
               onStatusChange={updateProposalStatus}
+              onProposalExecuted={(result: ExecuteActionResultDTO) => {
+                const keys = getQueryKeysToInvalidateForAssistantAction(result.actionName);
+                for (const queryKey of keys) {
+                  void queryClient.invalidateQueries({ queryKey });
+                }
+              }}
               conversationId={activeConversationId ?? undefined}
               aiPolicy={currentUser?.privacySettings?.aiPolicy}
-              onGrantFullPolicy={() => {
-                updateProfile.mutate({
-                  privacySettings: {
-                    ...currentUser?.privacySettings,
-                    aiPolicy: AiAssistantPolicy.FULL,
+              grantedFullPolicyForMessageId={grantedFullPolicyForMessageId}
+              onGrantFullPolicy={(messageId) => {
+                updateProfile.mutate(
+                  {
+                    privacySettings: {
+                      ...currentUser?.privacySettings,
+                      aiPolicy: AiAssistantPolicy.FULL,
+                    },
                   },
-                });
+                  {
+                    onSuccess: () => {
+                      setGrantedFullPolicyForMessageId(messageId);
+                    },
+                  },
+                );
+              }}
+              onRetryPolicyBlockedPrompt={(prompt) => {
+                setGrantedFullPolicyForMessageId(null);
+                void sendMessage(prompt);
               }}
             />
           </View>

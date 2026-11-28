@@ -168,6 +168,7 @@ export function ActionConfirmationCard({
       case 'mark_all_notifications_read':
         return <CheckCheck size={18} className="text-sky-500" />;
       default:
+        if (category === 'account') return <CheckCheck size={18} className="text-sky-500" />;
         if (category === 'social') return <UserPlus size={18} className="text-primary" />;
         if (category === 'group') return <Users size={18} className="text-indigo-500" />;
         if (category === 'content') return <Heart size={18} className="text-rose-500" />;

@@ -1,10 +1,14 @@
-import { AntDesign } from "@expo/vector-icons";
+import { AntDesign, Ionicons } from "@expo/vector-icons";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
+  AiAssistantPolicy,
+  filterAssistantNavigateActions,
+  findLatestPolicyBlockedRetryTarget,
   getAssistantMessageActions,
   getAssistantMessageCards,
   getAssistantProposeActions,
   getPolicyBlockBannerState,
+  type ExecuteActionResultDTO,
 } from "@repo/shared";
 import { Button } from "heroui-native/button";
 import { Spinner } from "heroui-native/spinner";
@@ -46,7 +50,10 @@ type AssistantMessageListProps = {
   ) => void;
   conversationId?: string;
   aiPolicy?: string;
-  onGrantFullPolicy?: () => void;
+  grantedFullPolicyForMessageId?: string | null;
+  onGrantFullPolicy?: (messageId: string) => void;
+  onRetryPolicyBlockedPrompt?: (prompt: string) => void;
+  onProposalExecuted?: (result: ExecuteActionResultDTO) => void;
 };
 
 function AssistantMessageSkeleton() {
@@ -85,10 +92,17 @@ export function AssistantMessageList({
   onStatusChange,
   conversationId,
   aiPolicy,
+  grantedFullPolicyForMessageId,
   onGrantFullPolicy,
+  onRetryPolicyBlockedPrompt,
+  onProposalExecuted,
 }: AssistantMessageListProps) {
   // Dữ liệu từ hook đã được chuẩn hóa theo thứ tự cũ -> mới.
   const orderedMessages = React.useMemo(() => messages, [messages]);
+  const policyRetryTarget = React.useMemo(
+    () => findLatestPolicyBlockedRetryTarget(orderedMessages, aiPolicy),
+    [orderedMessages, aiPolicy],
+  );
   const listRef = React.useRef<FlashListRef<AssistantMessageItem>>(null);
   const isAtBottomRef = React.useRef(true);
   const hasInitialScrollRef = React.useRef(false);
@@ -243,58 +257,97 @@ export function AssistantMessageList({
                     </View>
                     {!isUser && (
                       <>
-                        <AssistantCards
-                          cards={getAssistantMessageCards(message.metadata)}
-                          onNavigate={onActionNavigate}
-                        />
-                        <ActionConfirmationCard
-                          proposals={getAssistantProposeActions(message.metadata)}
-                          conversationId={message.conversationId || conversationId}
-                          onStatusChange={onStatusChange}
-                        />
-                        <AssistantActionButtons
-                          actions={getAssistantMessageActions(message.metadata)}
-                          onNavigate={onActionNavigate}
-                        />
                         {(() => {
+                          const cards = getAssistantMessageCards(message.metadata);
+                          const proposals = getAssistantProposeActions(message.metadata);
                           const bannerState = getPolicyBlockBannerState(
                             message.content,
                             message.metadata,
                             aiPolicy,
                           );
-                          if (!bannerState) return null;
+                          const showRetryAfterGrant =
+                            aiPolicy === AiAssistantPolicy.FULL &&
+                            grantedFullPolicyForMessageId === message.id &&
+                            policyRetryTarget?.messageId === message.id &&
+                            Boolean(onRetryPolicyBlockedPrompt);
+                          const navActions = filterAssistantNavigateActions(
+                            getAssistantMessageActions(message.metadata),
+                            bannerState,
+                            showRetryAfterGrant,
+                          );
+
                           return (
-                            <View className="mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/90 p-2.5 dark:border-indigo-900/60 dark:bg-indigo-950/40">
-                              {bannerState === "user_restricted" ? (
-                                <>
-                                  <Text className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                                    Chế độ Riêng tư tối đa đang bật
-                                  </Text>
-                                  <Text className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-                                    AI cần quyền Đầy đủ tính năng để tìm kiếm dữ liệu hoặc thao tác thay bạn.
-                                  </Text>
-                                  {onGrantFullPolicy ? (
-                                    <TouchableOpacity
-                                      onPress={onGrantFullPolicy}
-                                      className="mt-2 self-start rounded-lg bg-indigo-600 px-3 py-1.5"
-                                    >
-                                      <Text className="text-xs font-semibold text-white">
-                                        Cấp quyền Đầy đủ tính năng
+                            <>
+                              <AssistantCards
+                                cards={cards}
+                                onNavigate={onActionNavigate}
+                              />
+                              <ActionConfirmationCard
+                                proposals={proposals}
+                                conversationId={message.conversationId || conversationId}
+                                onExecuted={onProposalExecuted}
+                                onStatusChange={onStatusChange}
+                              />
+                              <AssistantActionButtons
+                                actions={navActions}
+                                variant={cards.length > 0 ? "secondary" : "default"}
+                                onNavigate={onActionNavigate}
+                              />
+                              {showRetryAfterGrant && policyRetryTarget ? (
+                                <View className="mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 p-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+                                  <View className="flex-row items-center gap-1.5">
+                                    <Ionicons name="checkmark-circle" size={14} color="#10b981" />
+                                    <Text className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                                      Đã bật chế độ Đầy đủ tính năng
+                                    </Text>
+                                  </View>
+                                  <TouchableOpacity
+                                    disabled={isResponding}
+                                    onPress={() => {
+                                      onRetryPolicyBlockedPrompt?.(policyRetryTarget.userPrompt);
+                                    }}
+                                    className="mt-2 self-start flex-row items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5"
+                                  >
+                                    <Ionicons name="refresh" size={12} color="#ffffff" />
+                                    <Text className="text-xs font-semibold text-white">
+                                      Thử lại câu hỏi vừa rồi
+                                    </Text>
+                                  </TouchableOpacity>
+                                </View>
+                              ) : bannerState ? (
+                                <View className="mt-2.5 rounded-xl border border-indigo-200 bg-indigo-50/90 p-2.5 dark:border-indigo-900/60 dark:bg-indigo-950/40">
+                                  {bannerState === "user_restricted" ? (
+                                    <>
+                                      <Text className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+                                        Chế độ Riêng tư tối đa đang bật
                                       </Text>
-                                    </TouchableOpacity>
-                                  ) : null}
-                                </>
-                              ) : (
-                                <>
-                                  <Text className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-                                    Quyền truy cập dữ liệu cá nhân tạm thời bị hạn chế
-                                  </Text>
-                                  <Text className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-                                    Hệ thống đang tạm giới hạn truy cập thông tin cá nhân để bảo vệ an toàn. Bạn có thể thử lại sau ít phút.
-                                  </Text>
-                                </>
-                              )}
-                            </View>
+                                      <Text className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                                        AI cần quyền Đầy đủ tính năng để tìm kiếm dữ liệu hoặc thao tác thay bạn.
+                                      </Text>
+                                      {onGrantFullPolicy ? (
+                                        <TouchableOpacity
+                                          onPress={() => onGrantFullPolicy(message.id)}
+                                          className="mt-2 self-start rounded-lg bg-indigo-600 px-3 py-1.5"
+                                        >
+                                          <Text className="text-xs font-semibold text-white">
+                                            Cấp quyền Đầy đủ tính năng
+                                          </Text>
+                                        </TouchableOpacity>
+                                      ) : null}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Text className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+                                        Quyền truy cập dữ liệu cá nhân tạm thời bị hạn chế
+                                      </Text>
+                                      <Text className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                                        Hệ thống đang tạm giới hạn truy cập thông tin cá nhân để bảo vệ an toàn. Bạn có thể thử lại sau ít phút.
+                                      </Text>
+                                    </>
+                                  )}
+                                </View>
+                              ) : null}
+                            </>
                           );
                         })()}
                       </>

@@ -38,6 +38,24 @@ export interface AssistantNavigateAction {
 
 export type AssistantCardType = 'profile' | 'group' | 'post' | 'music' | 'emotion';
 
+export type AssistantCardInteractionMode = 'inline_tier_a' | 'view_only';
+
+export type AssistantCardInlineAction =
+  | 'send_friend_request'
+  | 'accept_friend_request'
+  | 'join_group';
+
+export interface AssistantCardMetadata {
+  userId?: string;
+  username?: string;
+  groupId?: string;
+  destinationId?: string;
+  entityId?: string;
+  interactionMode?: AssistantCardInteractionMode | (string & {});
+  inlineAction?: AssistantCardInlineAction | (string & {}) | null;
+  [key: string]: unknown;
+}
+
 export interface AssistantCardPayload {
   cardType: AssistantCardType;
   title: string;
@@ -45,7 +63,7 @@ export interface AssistantCardPayload {
   imageUrl?: string;
   actionUrl?: string;
   actionLabel?: string;
-  metadata?: Record<string, unknown>;
+  metadata?: AssistantCardMetadata;
 }
 
 export interface AssistantShowCardAction {
@@ -56,6 +74,7 @@ export interface AssistantShowCardAction {
 }
 
 export type AssistantActionCategory =
+  | 'account'
   | 'social'
   | 'group'
   | 'content'

@@ -147,6 +147,7 @@ export function ActionConfirmationCard({
       case "mark_all_notifications_read":
         return <Ionicons name="notifications-outline" size={18} color="#0284c7" />;
       default:
+        if (category === "account") return <Ionicons name="notifications-outline" size={18} color="#0284c7" />;
         if (category === "social") return <Ionicons name="person-outline" size={18} color="#0ea5e9" />;
         if (category === "group") return <Ionicons name="people-outline" size={18} color="#6366f1" />;
         if (category === "content") return <Ionicons name="heart-outline" size={18} color="#f43f5e" />;

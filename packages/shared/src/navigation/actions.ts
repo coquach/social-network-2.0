@@ -1,4 +1,9 @@
+import { friendService } from '../api/services/friend.service';
+import { groupService } from '../api/services/group.service';
+import { queryKeys } from '../hooks/query-keys';
 import type {
+  AssistantCardInlineAction,
+  AssistantCardInteractionMode,
   AssistantNavigateAction,
   AssistantProposeAction,
   AssistantShowCardAction,
@@ -163,15 +168,25 @@ export const getPolicyBlockBannerState = (
   userAiPolicy?: string,
 ): PolicyBlockBannerState => {
   const isUserRestricted = userAiPolicy === 'RESTRICTED';
-  const metaBlocked =
-    Boolean(metadata && typeof metadata === 'object' && (metadata as { policyBlocked?: unknown }).policyBlocked === true);
+  const meta =
+    metadata && typeof metadata === 'object'
+      ? (metadata as { policyBlocked?: unknown; model?: unknown })
+      : null;
+  const metaBlocked = meta?.policyBlocked === true;
+  const normalized = (content ?? '').toLowerCase();
+  const isUserPolicyGuardMessage =
+    meta?.model === 'policy-guard' || normalized.includes('riêng tư tối đa');
 
   if (metaBlocked) {
-    return isUserRestricted ? 'user_restricted' : 'server_degraded';
+    if (isUserRestricted) {
+      return 'user_restricted';
+    }
+    // Historical user-restricted messages should not turn into false server-degraded
+    // warnings after the user enables FULL access.
+    return isUserPolicyGuardMessage ? null : 'server_degraded';
   }
 
   if (isUserRestricted) {
-    const normalized = (content ?? '').toLowerCase();
     if (
       normalized.includes('riêng tư tối đa') ||
       normalized.includes('quyền riêng tư') ||
@@ -180,6 +195,312 @@ export const getPolicyBlockBannerState = (
     ) {
       return 'user_restricted';
     }
+  }
+
+  return null;
+};
+
+const SUPPORTED_INLINE_CARD_ACTIONS: ReadonlySet<AssistantCardInlineAction> =
+  new Set<AssistantCardInlineAction>([
+    'send_friend_request',
+    'accept_friend_request',
+    'join_group',
+  ]);
+
+const INLINE_ACTION_LABELS: Record<
+  AssistantCardInlineAction,
+  { ctaLabel: string; doneLabel: string; successMessage: string }
+> = {
+  send_friend_request: {
+    ctaLabel: 'Kết bạn',
+    doneLabel: 'Đã gửi lời mời',
+    successMessage: 'Đã gửi lời mời kết bạn!',
+  },
+  accept_friend_request: {
+    ctaLabel: 'Chấp nhận',
+    doneLabel: 'Đã kết bạn',
+    successMessage: 'Đã chấp nhận lời mời kết bạn!',
+  },
+  join_group: {
+    ctaLabel: 'Tham gia',
+    doneLabel: 'Đã gửi yêu cầu',
+    successMessage: 'Đã gửi yêu cầu tham gia nhóm!',
+  },
+};
+
+export interface ResolvedCardInteraction {
+  interactionMode: AssistantCardInteractionMode;
+  inlineAction: AssistantCardInlineAction | null;
+  entityId: string | null;
+  ctaLabel: string | null;
+  doneLabel: string | null;
+}
+
+/**
+ * Resolves whether a ShowCardAction supports an inline Tier A CTA or is view-only.
+ */
+export const resolveCardInteraction = (
+  card: AssistantShowCardAction,
+): ResolvedCardInteraction => {
+  const meta = card.payload.metadata;
+  const rawEntityId = meta?.entityId ?? meta?.userId ?? meta?.groupId;
+  const entityId =
+    typeof rawEntityId === 'string' && rawEntityId.trim().length > 0
+      ? rawEntityId.trim()
+      : null;
+
+  const rawInlineAction = meta?.inlineAction;
+  const isSupportedInlineAction =
+    typeof rawInlineAction === 'string' &&
+    SUPPORTED_INLINE_CARD_ACTIONS.has(rawInlineAction as AssistantCardInlineAction);
+
+  if (
+    meta?.interactionMode === 'inline_tier_a' &&
+    isSupportedInlineAction &&
+    entityId
+  ) {
+    const inlineAction = rawInlineAction as AssistantCardInlineAction;
+    const labels = INLINE_ACTION_LABELS[inlineAction];
+    return {
+      interactionMode: 'inline_tier_a',
+      inlineAction,
+      entityId,
+      ctaLabel: labels.ctaLabel,
+      doneLabel: labels.doneLabel,
+    };
+  }
+
+  return {
+    interactionMode: 'view_only',
+    inlineAction: null,
+    entityId,
+    ctaLabel: null,
+    doneLabel: null,
+  };
+};
+
+const getHttpStatusFromError = (error: unknown): number | undefined => {
+  if (!error || typeof error !== 'object') return undefined;
+  const err = error as { status?: unknown; response?: { status?: unknown } };
+  if (typeof err.status === 'number') return err.status;
+  if (typeof err.response?.status === 'number') return err.response.status;
+  return undefined;
+};
+
+const getErrorMessageText = (error: unknown): string => {
+  if (!error) return '';
+  if (typeof error === 'string') return error;
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object') {
+    const err = error as {
+      message?: unknown;
+      response?: { data?: { message?: unknown } };
+    };
+    if (typeof err.response?.data?.message === 'string') {
+      return err.response.data.message;
+    }
+    if (typeof err.message === 'string') {
+      return err.message;
+    }
+  }
+  return '';
+};
+
+const ALREADY_COMPLETED_ERROR_PATTERNS = [
+  'already',
+  'đã gửi',
+  'đã kết bạn',
+  'đã là bạn',
+  'đã tham gia',
+  'đã là thành viên',
+  'tồn tại',
+];
+
+/**
+ * Identifies idempotent conflict errors indicating the inline Tier A action
+ * was already completed previously (e.g. from a reloaded chat history card).
+ */
+export const isAlreadyCompletedInlineActionError = (error: unknown): boolean => {
+  if (getHttpStatusFromError(error) === 409) {
+    return true;
+  }
+  const msg = getErrorMessageText(error).toLowerCase();
+  if (!msg) return false;
+  return ALREADY_COMPLETED_ERROR_PATTERNS.some((pattern) => msg.includes(pattern));
+};
+
+export interface InlineCardActionDeps {
+  sendFriendRequest: (targetId: string) => Promise<unknown>;
+  acceptFriendRequest: (requesterId: string) => Promise<unknown>;
+  requestToJoinGroup: (groupId: string) => Promise<unknown>;
+  acceptGroupInvite: (groupId: string) => Promise<unknown>;
+}
+
+export interface ExecuteInlineCardActionResult {
+  status: 'success' | 'already_done';
+  message: string;
+}
+
+const defaultInlineCardActionDeps: InlineCardActionDeps = {
+  sendFriendRequest: (targetId) => friendService.sendFriendRequest(targetId),
+  acceptFriendRequest: (requesterId) => friendService.acceptFriendRequest(requesterId),
+  requestToJoinGroup: (groupId) => groupService.requestToJoinGroup(groupId),
+  acceptGroupInvite: (groupId) => groupService.acceptGroupInvite(groupId),
+};
+
+/**
+ * Executes an inline Tier A Mini Card action directly via native gateway services.
+ * For `join_group`, tries `requestToJoinGroup` first and falls back to `acceptGroupInvite`
+ * on 400/409 responses so invited-group cards work seamlessly.
+ */
+export const executeInlineCardAction = async (
+  inlineAction: AssistantCardInlineAction,
+  entityId: string,
+  deps: InlineCardActionDeps = defaultInlineCardActionDeps,
+): Promise<ExecuteInlineCardActionResult> => {
+  const labels = INLINE_ACTION_LABELS[inlineAction];
+
+  if (inlineAction === 'join_group') {
+    try {
+      await deps.requestToJoinGroup(entityId);
+      return { status: 'success', message: labels.successMessage };
+    } catch (primaryErr) {
+      const status = getHttpStatusFromError(primaryErr);
+      if (status === 400 || status === 409) {
+        try {
+          await deps.acceptGroupInvite(entityId);
+          return { status: 'success', message: 'Đã tham gia nhóm!' };
+        } catch (fallbackErr) {
+          if (
+            isAlreadyCompletedInlineActionError(fallbackErr) ||
+            isAlreadyCompletedInlineActionError(primaryErr)
+          ) {
+            return { status: 'already_done', message: 'Đã thực hiện' };
+          }
+          throw fallbackErr;
+        }
+      }
+      if (isAlreadyCompletedInlineActionError(primaryErr)) {
+        return { status: 'already_done', message: 'Đã thực hiện' };
+      }
+      throw primaryErr;
+    }
+  }
+
+  try {
+    if (inlineAction === 'send_friend_request') {
+      await deps.sendFriendRequest(entityId);
+    } else if (inlineAction === 'accept_friend_request') {
+      await deps.acceptFriendRequest(entityId);
+    }
+    return { status: 'success', message: labels.successMessage };
+  } catch (err) {
+    if (isAlreadyCompletedInlineActionError(err)) {
+      return { status: 'already_done', message: 'Đã thực hiện' };
+    }
+    throw err;
+  }
+};
+
+/**
+ * Returns React Query keys that should be invalidated after an assistant action succeeds.
+ */
+export const getQueryKeysToInvalidateForAssistantAction = (
+  actionName: string,
+): ReadonlyArray<readonly unknown[]> => {
+  switch (actionName) {
+    case 'mark_all_notifications_read':
+      return [queryKeys.notifications.all, queryKeys.notifications.unreadCount()];
+    case 'send_friend_request':
+      return [
+        queryKeys.friends.all,
+        queryKeys.friends.suggestions(),
+        queryKeys.friends.requests(),
+      ];
+    case 'accept_friend_request':
+      return [
+        queryKeys.friends.all,
+        queryKeys.friends.list(),
+        queryKeys.friends.requests(),
+      ];
+    case 'join_group':
+      return [
+        queryKeys.groups.all,
+        queryKeys.groups.myGroups(),
+        queryKeys.groups.recommended(),
+        queryKeys.groups.invited(),
+      ];
+    default:
+      return [];
+  }
+};
+
+/**
+ * Deduplicates navigation buttons when the inline `user_restricted` privacy banner
+ * is already displayed on the same message, keeping manual data-screen buttons.
+ */
+export const filterAssistantNavigateActions = (
+  actions: AssistantNavigateAction[],
+  bannerState: PolicyBlockBannerState,
+  hidePrivacyAction = false,
+): AssistantNavigateAction[] => {
+  if (bannerState !== 'user_restricted' && !hidePrivacyAction) {
+    return actions;
+  }
+  return actions.filter(
+    (action) => action.payload.destinationId !== 'settings.privacy',
+  );
+};
+
+export interface PolicyBlockedRetryTarget {
+  messageId: string;
+  userPrompt: string;
+}
+
+/**
+ * Finds the most recent policy-blocked assistant message and the user prompt
+ * immediately preceding it, so the UI can offer a one-tap retry after granting FULL policy.
+ */
+export const findLatestPolicyBlockedRetryTarget = (
+  messages: ReadonlyArray<{
+    id: string;
+    role: string;
+    content: string;
+    metadata?: unknown;
+  }>,
+  userAiPolicy?: string,
+): PolicyBlockedRetryTarget | null => {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i];
+    if (msg.role !== 'assistant') continue;
+
+    const metaBlocked = Boolean(
+      msg.metadata &&
+        typeof msg.metadata === 'object' &&
+        (msg.metadata as { policyBlocked?: unknown }).policyBlocked === true,
+    );
+    const bannerState = getPolicyBlockBannerState(
+      msg.content,
+      msg.metadata,
+      userAiPolicy,
+    );
+    if (!metaBlocked && bannerState !== 'user_restricted') {
+      continue;
+    }
+
+    for (let j = i - 1; j >= 0; j -= 1) {
+      const prev = messages[j];
+      if (prev.role === 'user' && prev.content.trim().length > 0) {
+        return {
+          messageId: msg.id,
+          userPrompt: prev.content.trim(),
+        };
+      }
+      if (prev.role === 'assistant') {
+        break;
+      }
+    }
+    return null;
   }
 
   return null;

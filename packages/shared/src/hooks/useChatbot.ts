@@ -15,11 +15,17 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { chatbotService } from '../api/services/chatbot.service';
-import { getAssistantMessageActions } from '../navigation/actions';
+import {
+  executeInlineCardAction,
+  getAssistantMessageActions,
+  getQueryKeysToInvalidateForAssistantAction,
+  resolveCardInteraction,
+} from '../navigation/actions';
 import { queryKeys } from './query-keys';
 import type {
   AssistantProposeAction,
   AssistantRespondDataDTO,
+  AssistantShowCardAction,
   ChatbotClearHistoryResultDTO,
   ChatbotHistoryPageDTO,
   ChatbotHistoryMessageDTO,
@@ -746,6 +752,91 @@ export const useAssistantChatSession = (
     isHistoryError: historyQuery.isError,
     resetError,
     updateProposalStatus,
+  };
+};
+
+export type InlineCardActionState = {
+  status: 'idle' | 'executing' | 'done' | 'error';
+  label?: string;
+};
+
+export interface UseInlineCardActionsOptions {
+  onSuccess?: (message: string) => void;
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Shared in-session state machine for Interactive Mini Card inline Tier A actions.
+ */
+export const useInlineCardActions = (options?: UseInlineCardActionsOptions) => {
+  const queryClient = useQueryClient();
+  const [inlineStates, setInlineStates] = useState<
+    Record<string, InlineCardActionState>
+  >({});
+
+  const onSuccessRef = useRef(options?.onSuccess);
+  const onErrorRef = useRef(options?.onError);
+  onSuccessRef.current = options?.onSuccess;
+  onErrorRef.current = options?.onError;
+
+  const executeCardAction = useCallback(
+    async (card: AssistantShowCardAction) => {
+      const interaction = resolveCardInteraction(card);
+      if (
+        interaction.interactionMode !== 'inline_tier_a' ||
+        !interaction.inlineAction ||
+        !interaction.entityId
+      ) {
+        return;
+      }
+
+      const current = inlineStates[card.id];
+      if (current?.status === 'executing' || current?.status === 'done') {
+        return;
+      }
+
+      setInlineStates((prev) => ({
+        ...prev,
+        [card.id]: { status: 'executing' },
+      }));
+
+      try {
+        const result = await executeInlineCardAction(
+          interaction.inlineAction,
+          interaction.entityId,
+        );
+        setInlineStates((prev) => ({
+          ...prev,
+          [card.id]: {
+            status: 'done',
+            label:
+              result.status === 'already_done'
+                ? 'Đã thực hiện'
+                : interaction.doneLabel || 'Đã thực hiện',
+          },
+        }));
+        onSuccessRef.current?.(result.message);
+
+        const keysToInvalidate = getQueryKeysToInvalidateForAssistantAction(
+          interaction.inlineAction,
+        );
+        for (const queryKey of keysToInvalidate) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      } catch (err) {
+        setInlineStates((prev) => ({
+          ...prev,
+          [card.id]: { status: 'error', label: 'Thử lại' },
+        }));
+        onErrorRef.current?.(err);
+      }
+    },
+    [inlineStates, queryClient],
+  );
+
+  return {
+    inlineStates,
+    executeCardAction,
   };
 };
 

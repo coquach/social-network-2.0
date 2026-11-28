@@ -5,10 +5,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   AiAssistantPolicy,
   type ProactiveCheckinContext,
+  filterAssistantNavigateActions,
+  findLatestPolicyBlockedRetryTarget,
   getAssistantMessageActions,
   getAssistantMessageCards,
   getAssistantProposeActions,
   getPolicyBlockBannerState,
+  getQueryKeysToInvalidateForAssistantAction,
   queryKeys,
   resolveSurfaceFromPathname,
   useAssistantChatSession,
@@ -35,12 +38,12 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClickOutside } from '@/hooks/use-click-outside';
 import { ActionConfirmationCard } from './action-confirmation-card';
 import { AssistantActionButtons } from './assistant-action-buttons';
 import { AssistantCards } from './assistant-cards';
+import { AssistantPolicyBanner } from './assistant-policy-banner';
 import {
   BUTTON_SIZE,
   AssistantFloatingButton,
@@ -244,6 +247,13 @@ export function AssistantSheet() {
   const [pendingCrisisContext, setPendingCrisisContext] =
     useState<ProactiveCheckinContext | null>(null);
   const [showCrisisConfirm, setShowCrisisConfirm] = useState(false);
+  const [grantedFullPolicyForMessageId, setGrantedFullPolicyForMessageId] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setGrantedFullPolicyForMessageId(null);
+  }, [activeConversationId]);
 
   const handleStartNewChat = useCallback(() => {
     if (userId) {
@@ -323,6 +333,21 @@ export function AssistantSheet() {
     conversationId: activeConversationId ?? undefined,
     onConversationCreated: (newId) => setActiveConversationId(newId),
   });
+
+  const policyRetryTarget = useMemo(
+    () => findLatestPolicyBlockedRetryTarget(historyMessages, user?.privacySettings?.aiPolicy),
+    [historyMessages, user?.privacySettings?.aiPolicy],
+  );
+
+  const handleProposalExecuted = useCallback(
+    (result: { actionName: string }) => {
+      const keys = getQueryKeysToInvalidateForAssistantAction(result.actionName);
+      for (const queryKey of keys) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+    [queryClient],
+  );
 
   // Open sheet with 0-LLM local proactive check-in context when requested
   useEffect(() => {
@@ -858,92 +883,87 @@ export function AssistantSheet() {
                         </p>
                       ) : (
                         <>
-                          <FormattedAssistantText content={msg.content} />
-                          <AssistantCards
-                            cards={getAssistantMessageCards(msg.metadata)}
-                            onNavigate={(href) => {
-                              setIsOpen(false);
-                              router.push(href);
-                            }}
-                          />
-                          <ActionConfirmationCard
-                            proposals={getAssistantProposeActions(msg.metadata)}
-                            conversationId={msg.conversationId || activeConversationId || undefined}
-                            onStatusChange={updateProposalStatus}
-                          />
-                          <AssistantActionButtons
-                            actions={getAssistantMessageActions(msg.metadata)}
-                            onNavigate={(href) => {
-                              setIsOpen(false);
-                              router.push(href);
-                            }}
-                          />
-                          {/* Just-In-Time AI Privacy Policy Consent / Server Fail-Closed Banner */}
                           {(() => {
-                            const bannerState = !isUser
-                              ? getPolicyBlockBannerState(
-                                  msg.content,
-                                  msg.metadata,
-                                  user?.privacySettings?.aiPolicy,
-                                )
-                              : null;
-                            if (!bannerState) return null;
+                            const cards = getAssistantMessageCards(msg.metadata);
+                            const proposals = getAssistantProposeActions(msg.metadata);
+                            const bannerState = getPolicyBlockBannerState(
+                              msg.content,
+                              msg.metadata,
+                              user?.privacySettings?.aiPolicy,
+                            );
+                            const showRetryAfterGrant =
+                              user?.privacySettings?.aiPolicy === AiAssistantPolicy.FULL &&
+                              grantedFullPolicyForMessageId === msg.id &&
+                              policyRetryTarget?.messageId === msg.id;
+                            const navActions = filterAssistantNavigateActions(
+                              getAssistantMessageActions(msg.metadata),
+                              bannerState,
+                              showRetryAfterGrant,
+                            );
+
                             return (
-                              <div className="mt-3 p-3 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/90 to-purple-50/90 dark:from-indigo-950/40 dark:to-purple-950/40 text-xs">
-                                <div className="flex items-start gap-2.5">
-                                  <Sparkles className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
-                                  <div className="flex-1 space-y-1">
-                                    {bannerState === 'user_restricted' ? (
-                                      <>
-                                        <p className="font-semibold text-indigo-950 dark:text-indigo-200">
-                                          Chế độ Riêng tư tối đa đang bật
-                                        </p>
-                                        <p className="text-slate-600 dark:text-slate-400 leading-normal">
-                                          AI cần quyền Đầy đủ tính năng để tìm kiếm dữ liệu cá nhân hoặc hỗ trợ bạn thực hiện các thao tác.
-                                        </p>
-                                        <div className="pt-1.5 flex items-center justify-between gap-2">
-                                          <span className="text-[11px] font-medium text-indigo-900 dark:text-indigo-200">
-                                            Cho phép trợ lý truy cập dữ liệu
-                                          </span>
-                                          <Switch
-                                            checked={user?.privacySettings?.aiPolicy === AiAssistantPolicy.FULL}
-                                            disabled={isUpdatingProfile}
-                                            aria-label="Cho phép Trợ lý AI truy cập dữ liệu"
-                                            onCheckedChange={async (enabled) => {
-                                              try {
-                                                await updateProfile({
-                                                  privacySettings: {
-                                                    ...user?.privacySettings,
-                                                    aiPolicy: enabled
-                                                      ? AiAssistantPolicy.FULL
-                                                      : AiAssistantPolicy.RESTRICTED,
-                                                  },
-                                                });
-                                                toast.success(
-                                                  enabled
-                                                    ? 'Đã cấp quyền Đầy đủ tính năng cho Trợ lý AI!'
-                                                    : 'Đã giới hạn quyền truy cập của Trợ lý AI.',
-                                                );
-                                              } catch {
-                                                toast.error('Không thể cập nhật quyền riêng tư');
-                                              }
-                                            }}
-                                          />
-                                        </div>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <p className="font-semibold text-indigo-950 dark:text-indigo-200">
-                                          Quyền truy cập dữ liệu cá nhân tạm thời bị hạn chế
-                                        </p>
-                                        <p className="text-slate-600 dark:text-slate-400 leading-normal">
-                                          Hệ thống đang tạm giới hạn truy cập thông tin cá nhân để bảo vệ an toàn. Bạn có thể thử lại sau ít phút.
-                                        </p>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
+                              <>
+                                <FormattedAssistantText content={msg.content} />
+                                <AssistantCards
+                                  cards={cards}
+                                  onNavigate={(href) => {
+                                    setIsOpen(false);
+                                    router.push(href);
+                                  }}
+                                />
+                                <ActionConfirmationCard
+                                  proposals={proposals}
+                                  conversationId={
+                                    msg.conversationId || activeConversationId || undefined
+                                  }
+                                  onExecuted={handleProposalExecuted}
+                                  onStatusChange={updateProposalStatus}
+                                />
+                                <AssistantActionButtons
+                                  actions={navActions}
+                                  variant={cards.length > 0 ? 'secondary' : 'default'}
+                                  onNavigate={(href) => {
+                                    setIsOpen(false);
+                                    router.push(href);
+                                  }}
+                                />
+                                <AssistantPolicyBanner
+                                  bannerState={bannerState}
+                                  showRetryAfterGrant={showRetryAfterGrant}
+                                  userAiPolicy={user?.privacySettings?.aiPolicy}
+                                  isUpdatingProfile={isUpdatingProfile}
+                                  isResponding={isResponding}
+                                  onRetryPrompt={() => {
+                                    if (!policyRetryTarget) return;
+                                    setGrantedFullPolicyForMessageId(null);
+                                    void sendMessage(policyRetryTarget.userPrompt);
+                                  }}
+                                  onToggleFullPolicy={async (enabled) => {
+                                    try {
+                                      await updateProfile({
+                                        privacySettings: {
+                                          ...user?.privacySettings,
+                                          aiPolicy: enabled
+                                            ? AiAssistantPolicy.FULL
+                                            : AiAssistantPolicy.RESTRICTED,
+                                        },
+                                      });
+                                      if (enabled) {
+                                        setGrantedFullPolicyForMessageId(msg.id);
+                                      } else if (grantedFullPolicyForMessageId === msg.id) {
+                                        setGrantedFullPolicyForMessageId(null);
+                                      }
+                                      toast.success(
+                                        enabled
+                                          ? 'Đã cấp quyền Đầy đủ tính năng cho Trợ lý AI!'
+                                          : 'Đã giới hạn quyền truy cập của Trợ lý AI.',
+                                      );
+                                    } catch {
+                                      toast.error('Không thể cập nhật quyền riêng tư');
+                                    }
+                                  }}
+                                />
+                              </>
                             );
                           })()}
                           {msg.sources.length > 0 && (
