@@ -1,6 +1,8 @@
 import { AntDesign, Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
+  ASSISTANT_QUICK_PROMPTS,
   AiAssistantPolicy,
   filterAssistantNavigateActions,
   findLatestPolicyBlockedRetryTarget,
@@ -54,6 +56,7 @@ type AssistantMessageListProps = {
   onGrantFullPolicy?: (messageId: string) => void;
   onRetryPolicyBlockedPrompt?: (prompt: string) => void;
   onProposalExecuted?: (result: ExecuteActionResultDTO) => void;
+  onSelectPrompt?: (prompt: string) => void;
 };
 
 function AssistantMessageSkeleton() {
@@ -96,6 +99,7 @@ export function AssistantMessageList({
   onGrantFullPolicy,
   onRetryPolicyBlockedPrompt,
   onProposalExecuted,
+  onSelectPrompt,
 }: AssistantMessageListProps) {
   // Dữ liệu từ hook đã được chuẩn hóa theo thứ tự cũ -> mới.
   const orderedMessages = React.useMemo(() => messages, [messages]);
@@ -108,6 +112,15 @@ export function AssistantMessageList({
   const hasInitialScrollRef = React.useRef(false);
   const previousLastMessageIdRef = React.useRef<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = React.useState(false);
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  const handleCopyMessage = React.useCallback((id: string, text: string) => {
+    void Clipboard.setStringAsync(text);
+    setCopiedId(id);
+    setTimeout(() => {
+      setCopiedId((prev) => (prev === id ? null : prev));
+    }, 1800);
+  }, []);
 
   const lastMessage = orderedMessages.at(-1) ?? null;
 
@@ -173,8 +186,8 @@ export function AssistantMessageList({
   );
 
   return (
-    <View className="rounded-[24px] border border-app-border bg-app-surface-elevated px-3 py-3 dark:border-app-border-dark dark:bg-app-surface-elevated-dark">
-      <View className="h-full">
+    <View className="flex-1 bg-app-surface px-3 dark:bg-app-surface-dark">
+      <View className="flex-1">
         {isLoading && messages.length === 0 ? (
           <AssistantMessageSkeleton />
         ) : (
@@ -352,6 +365,25 @@ export function AssistantMessageList({
                         })()}
                       </>
                     )}
+                    {!isUser && !message.isPending && message.content ? (
+                      <View className="mt-2 flex-row items-center justify-end border-t border-app-border/40 pt-1.5 dark:border-app-border-dark/40">
+                        <TouchableOpacity
+                          onPress={() => handleCopyMessage(message.id, message.content)}
+                          className="flex-row items-center gap-1 py-0.5"
+                          accessibilityRole="button"
+                          accessibilityLabel="Sao chép phản hồi"
+                        >
+                          <Ionicons
+                            name={copiedId === message.id ? "checkmark" : "copy-outline"}
+                            size={12}
+                            color={copiedId === message.id ? "#10b981" : "#64748b"}
+                          />
+                          <Text className="text-[11px] text-app-muted-fg dark:text-app-muted-fg-dark">
+                            {copiedId === message.id ? "Đã chép" : "Sao chép"}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : null}
                     {message.isPending && isUser ? (
                       <Text className="mt-1 text-[11px] text-white/80">Đang gửi...</Text>
                     ) : null}
@@ -360,10 +392,35 @@ export function AssistantMessageList({
               );
             }}
             ListEmptyComponent={
-              <View className="flex-1 items-center justify-center px-4">
-                <Text className="text-center text-sm text-app-muted-fg dark:text-app-muted-fg-dark">
-                  Chưa có hội thoại. Hãy gửi câu hỏi đầu tiên.
+              <View className="flex-1 items-center justify-center px-3 py-6">
+                <View className="mb-3 h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15">
+                  <Ionicons name="sparkles" size={26} color="#0ea5e9" />
+                </View>
+                <Text className="text-center text-base font-bold text-app-fg dark:text-app-fg-dark">
+                  Xin chào! Tôi có thể giúp gì?
                 </Text>
+                <Text className="mt-1 text-center text-xs leading-5 text-app-muted-fg dark:text-app-muted-fg-dark">
+                  Chia sẻ cảm xúc, tìm kiếm bạn bè, nhóm hoặc hỏi về các tính năng Sentimeta.
+                </Text>
+                {onSelectPrompt ? (
+                  <View className="mt-5 w-full gap-2">
+                    {ASSISTANT_QUICK_PROMPTS.map((prompt, index) => (
+                      <TouchableOpacity
+                        key={`quick-prompt-${index}`}
+                        onPress={() => onSelectPrompt(prompt.text)}
+                        className="flex-row items-center gap-2.5 rounded-2xl border border-app-border bg-app-surface-elevated px-3.5 py-2.5 dark:border-app-border-dark dark:bg-app-surface-elevated-dark"
+                      >
+                        <Text className="text-base">{prompt.emoji}</Text>
+                        <Text
+                          numberOfLines={1}
+                          className="flex-1 text-xs font-medium text-app-fg dark:text-app-fg-dark"
+                        >
+                          {prompt.text}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             }
           />

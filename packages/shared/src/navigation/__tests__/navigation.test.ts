@@ -114,6 +114,7 @@ describe('resolveSurfaceFromPathname', () => {
     expect(resolveSurfaceFromPathname('/friends')).toEqual({ screen: 'friends' });
     expect(resolveSurfaceFromPathname('/friends/requests')).toEqual({ screen: 'friends.requests' });
     expect(resolveSurfaceFromPathname('/emotions')).toEqual({ screen: 'emotions' });
+    expect(resolveSurfaceFromPathname('/assistant')).toEqual({ screen: 'assistant' });
 
     // Entity extractions
     expect(resolveSurfaceFromPathname('/groups/ai-builders')).toEqual({

@@ -77,6 +77,12 @@ export const DESTINATION_CATALOG: Record<string, DestinationRouteConfig> = {
     webPath: () => '/conversations',
     nativePath: () => '/chat',
   },
+  assistant: {
+    id: 'assistant',
+    labelVi: 'Trợ lý AI',
+    webPath: (params) => `/assistant${buildQueryString(params)}`,
+    nativePath: () => '/newfeeds',
+  },
   notifications: {
     id: 'notifications',
     labelVi: 'Thông báo',

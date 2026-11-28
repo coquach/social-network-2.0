@@ -7,15 +7,27 @@ import { create } from 'zustand';
 import type { ProactiveCheckinContext } from '../types/chatbot.types';
 
 interface AssistantStoreState {
+  activeThreadId: string | null;
   pendingProactiveContext: ProactiveCheckinContext | null;
   openRequestSeq: number;
+  setActiveThreadId: (threadId: string | null) => void;
+  startNewThread: () => void;
   openWithProactiveContext: (context: ProactiveCheckinContext) => void;
   consumeProactiveContext: () => void;
 }
 
 export const useAssistantStore = create<AssistantStoreState>((set) => ({
+  activeThreadId: null,
   pendingProactiveContext: null,
   openRequestSeq: 0,
+  setActiveThreadId: (threadId) =>
+    set({
+      activeThreadId: threadId,
+    }),
+  startNewThread: () =>
+    set({
+      activeThreadId: 'new',
+    }),
   openWithProactiveContext: (context) =>
     set((state) => ({
       pendingProactiveContext: context,
