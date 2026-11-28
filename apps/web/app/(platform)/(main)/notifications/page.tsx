@@ -84,6 +84,7 @@ export default function NotificationsPage() {
             />
           )}
           sentinelRef={sentinelRef}
+          isFetchingNextPage={isFetchingNextPage}
           loadingMore={
             <div className="flex flex-col gap-2">
               {Array.from({ length: 2 }).map((_, i) => (

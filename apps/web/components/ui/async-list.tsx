@@ -30,7 +30,9 @@ export interface AsyncListProps<T> {
 
   /** Sentinel ref for infinite scroll */
   sentinelRef?: RefObject<HTMLDivElement | null> | ((node: HTMLDivElement | null) => void);
-  /** Loading more indicator (shown at end during infinite scroll fetch) */
+  /** Whether the next page is currently being fetched */
+  isFetchingNextPage?: boolean;
+  /** Loading more indicator (shown at end while isFetchingNextPage is true) */
   loadingMore?: ReactNode;
 
   /** Additional class for the list container */
@@ -58,6 +60,7 @@ export interface AsyncListProps<T> {
  *   skeletonCount={3}
  *   emptyState={<EmptyState />}
  *   sentinelRef={sentinelRef}
+ *   isFetchingNextPage={isFetchingNextPage}
  *   loadingMore={<PostCardFull.Skeleton />}
  *   stagger
  * />
@@ -74,6 +77,7 @@ export function AsyncList<T>({
   skeletonCount = 3,
   emptyState,
   sentinelRef,
+  isFetchingNextPage = false,
   loadingMore,
   className,
   animate = true,
@@ -120,7 +124,7 @@ export function AsyncList<T>({
       {sentinelRef && <div ref={sentinelRef} aria-hidden />}
 
       {/* Loading more indicator */}
-      {loadingMore && <div>{loadingMore}</div>}
+      {isFetchingNextPage && loadingMore && <div>{loadingMore}</div>}
     </div>
   );
 }

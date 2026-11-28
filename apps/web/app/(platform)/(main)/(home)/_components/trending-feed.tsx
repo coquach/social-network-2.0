@@ -53,6 +53,7 @@ export const TrendingFeed = ({
         ) : null;
       }}
       sentinelRef={sentinelRef}
+      isFetchingNextPage={isFetchingNextPage}
       loadingMore={<PostCardFull.Skeleton />}
       stagger
     />

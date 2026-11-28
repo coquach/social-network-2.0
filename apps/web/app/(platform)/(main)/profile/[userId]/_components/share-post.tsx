@@ -8,16 +8,23 @@ import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 export const UserSharePosts = ({ userId }: { userId: string }) => {
-  const { data, isLoading, isError, error, fetchNextPage, isFetchingNextPage } =
-    useUserShares(userId, { limit: 10 });
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useUserShares(userId, { limit: 10 });
 
   const { ref, inView } = useInView();
 
   useEffect(() => {
-    if (inView && !isFetchingNextPage) {
+    if (inView && hasNextPage && !isFetchingNextPage) {
       fetchNextPage();
     }
-  }, [inView, fetchNextPage, isFetchingNextPage, data]);
+  }, [inView, hasNextPage, fetchNextPage, isFetchingNextPage]);
 
   const allPosts = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],

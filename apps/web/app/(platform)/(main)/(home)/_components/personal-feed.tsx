@@ -55,6 +55,7 @@ export const PersonalFeed = ({
         );
       }}
       sentinelRef={sentinelRef}
+      isFetchingNextPage={isFetchingNextPage}
       loadingMore={<PostCardFull.Skeleton />}
       stagger
     />

@@ -46,6 +46,7 @@ export const UserPosts = ({ userId }: { userId: string }) => {
       }
       renderItem={(post) => <PostCardFull data={toPostSnapshot(post)} />}
       sentinelRef={sentinelRef}
+      isFetchingNextPage={isFetchingNextPage}
       loadingMore={<PostCardFull.Skeleton />}
       stagger
     />
