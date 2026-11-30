@@ -1,9 +1,16 @@
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
-import { CallType, MediaType, type AttachmentDTO, type MessageDTO } from "@repo/shared";
+import {
+  CallType,
+  MediaType,
+  isSafeExternalUrl,
+  useMediaDownloadUrl,
+  type AttachmentDTO,
+  type MessageDTO,
+} from "@repo/shared";
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React from "react";
-import { Image, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Image, Linking, Pressable, Text, View } from "react-native";
 
 import {
   buildAttachmentMeta,
@@ -344,13 +351,54 @@ export function ChatMessageBubble({
     isLastMessage &&
     (message.clientStatus === "sending" || seenUsers.length === 0);
 
-  const openAttachment = React.useCallback(async (url: string) => {
-    try {
-      await Linking.openURL(url);
-    } catch (error) {
-      console.warn("Failed to open attachment:", error);
-    }
-  }, []);
+  const { mutateAsync: requestDownloadUrl, isPending: isDownloading } =
+    useMediaDownloadUrl();
+
+  const openAttachment = React.useCallback(
+    async (attachment: AttachmentDTO) => {
+      if (isDownloading) return;
+
+      try {
+        const type = getAttachmentTypeFromMessage(attachment);
+        let targetUrl = attachment.url;
+
+        if (
+          type === MediaType.FILE &&
+          attachment.publicId &&
+          !attachment.publicId.startsWith("temp-attach-")
+        ) {
+          const { downloadUrl } = await requestDownloadUrl({
+            publicId: attachment.publicId,
+            conversationId: message.conversationId,
+          });
+          targetUrl = downloadUrl;
+        }
+
+        if (!isSafeExternalUrl(targetUrl)) {
+          Alert.alert("Không thể mở tệp", "Đường dẫn tệp không hợp lệ.");
+          return;
+        }
+
+        const supported = await Linking.canOpenURL(targetUrl);
+        if (!supported) {
+          Alert.alert(
+            "Không thể mở tệp",
+            "Thiết bị không hỗ trợ mở đường dẫn này.",
+          );
+          return;
+        }
+
+        await Linking.openURL(targetUrl);
+      } catch (error) {
+        console.warn("Failed to open attachment:", error);
+        Alert.alert(
+          "Không thể mở tệp",
+          "Tải liên kết tệp thất bại. Vui lòng thử lại.",
+        );
+      }
+    },
+    [isDownloading, message.conversationId, requestDownloadUrl],
+  );
 
   return (
     <View>
@@ -413,7 +461,7 @@ export function ChatMessageBubble({
                         <Pressable
                           key={key}
                           onPress={() => {
-                            void openAttachment(attachment.url);
+                            void openAttachment(attachment);
                           }}
                           className="overflow-hidden rounded-[22px] border border-white/10 bg-black/5"
                         >
@@ -435,7 +483,7 @@ export function ChatMessageBubble({
                         attachment={attachment}
                         isOwn={isOwn}
                         onPress={() => {
-                          void openAttachment(attachment.url);
+                          void openAttachment(attachment);
                         }}
                       />
                     );

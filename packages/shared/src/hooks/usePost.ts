@@ -30,7 +30,13 @@ import type {
   UpdatePostInput,
 } from '../types/post.types';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  extractPublicIdsFromUploadResults,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import {
   addItemToInfiniteCache,
   cancelQueries,
@@ -169,26 +175,37 @@ export const useCreatePost = () => {
     CreatePostInput & { uploadFiles?: UploadableFile[] }
   >({
     mutationFn: async ({ uploadFiles, ...input }) => {
-      // Upload files if provided and upload service available
-      if (uploadFiles && uploadFiles.length > 0 && uploadService) {
+      if (uploadFiles && uploadFiles.length > 0) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
+        let uploadedPublicIds: string[] = [];
+        let media: MediaDTO[];
+
         try {
           const uploadResults = await uploadService.uploadMultiple(
             uploadFiles,
             getRecommendedUploadBatchOptions(uploadFiles, {
+              purpose: MediaPurpose.POST_MEDIA,
               folder: 'posts',
             }),
           );
-
-          const media: MediaDTO[] = uploadResults.map((result) => ({
+          uploadedPublicIds = extractPublicIdsFromUploadResults(uploadResults);
+          media = uploadResults.map((result) => ({
             type: result.type,
             url: result.url,
             publicId: result.publicId,
           }));
-
-          return postService.createPost({ ...input, media });
         } catch (uploadError) {
-          // console.error('File upload failed:', uploadError);
-          throw new Error('Failed to upload files. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
+        }
+
+        try {
+          return await postService.createPost({ ...input, media });
+        } catch (submitError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw submitError;
         }
       }
 
@@ -239,26 +256,37 @@ export const useCreatePostInGroup = () => {
     CreatePostInput & { uploadFiles?: UploadableFile[] }
   >({
     mutationFn: async ({ uploadFiles, ...input }) => {
-      // Upload files if provided and upload service available
-      if (uploadFiles && uploadFiles.length > 0 && uploadService) {
+      if (uploadFiles && uploadFiles.length > 0) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
+        let uploadedPublicIds: string[] = [];
+        let media: MediaDTO[];
+
         try {
           const uploadResults = await uploadService.uploadMultiple(
             uploadFiles,
             getRecommendedUploadBatchOptions(uploadFiles, {
+              purpose: MediaPurpose.POST_MEDIA,
               folder: input.groupId ? `groups/${input.groupId}/posts` : 'posts',
             }),
           );
-
-          const media: MediaDTO[] = uploadResults.map((result) => ({
+          uploadedPublicIds = extractPublicIdsFromUploadResults(uploadResults);
+          media = uploadResults.map((result) => ({
             type: result.type,
             url: result.url,
             publicId: result.publicId,
           }));
-
-          return postService.createPostInGroup({ ...input, media });
         } catch (uploadError) {
-          // console.error('File upload failed:', uploadError);
-          throw new Error('Failed to upload files. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
+        }
+
+        try {
+          return await postService.createPostInGroup({ ...input, media });
+        } catch (submitError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw submitError;
         }
       }
 

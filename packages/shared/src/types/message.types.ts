@@ -14,6 +14,7 @@ export interface AttachmentDTO {
   mimeType?: string;
   fileName?: string;
   size?: number;
+  duration?: number;
   thumbnailUrl?: string;
 }
 

@@ -103,7 +103,7 @@ export const CommentInput = ({
             rootType: value.rootType,
             parentId: value.parentId,
             content: value.content.trim(),
-          media: media as any,
+          uploadFile: media,
         },
         {
           onSuccess: () => {
@@ -121,7 +121,13 @@ export const CommentInput = ({
         }
       );
 
-      toast.promise(promise, { loading: 'Đang đăng bình luận...' });
+      toast.promise(promise, {
+        loading: 'Đang đăng bình luận...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bình luận thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });

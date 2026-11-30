@@ -19,7 +19,12 @@ import {
 import { groupService } from '../api/services';
 import type { CursorPageResponse } from '../types';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import {
   CreateGroupInput,
   CreateGroupReportInput,
@@ -223,12 +228,21 @@ export const useCreateGroup = () => {
     }
   >({
     mutationFn: async ({ uploadAvatar, uploadCover, ...input }) => {
+      const uploadedPublicIds: string[] = [];
+
       // Upload avatar if provided
-      if (uploadAvatar && uploadService) {
+      if (uploadAvatar) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
         try {
           const avatarResult = await uploadService.uploadFile(uploadAvatar, {
+            purpose: MediaPurpose.GROUP_COVER,
             folder: 'groups/avatars',
           });
+          if (avatarResult.publicId) {
+            uploadedPublicIds.push(avatarResult.publicId);
+          }
 
           const avatar: MediaInput = {
             type: avatarResult.type,
@@ -239,7 +253,7 @@ export const useCreateGroup = () => {
           input.avatar = avatar;
         } catch (uploadError) {
           console.error('Avatar upload failed:', uploadError);
-          throw new Error('Failed to upload avatar. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       } else {
         // WORKAROUND: Prevent backend crash (Cannot read properties of null (reading 'url'))
@@ -247,11 +261,19 @@ export const useCreateGroup = () => {
       }
 
       // Upload cover image if provided
-      if (uploadCover && uploadService) {
+      if (uploadCover) {
+        if (!uploadService) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
         try {
           const coverResult = await uploadService.uploadFile(uploadCover, {
+            purpose: MediaPurpose.GROUP_COVER,
             folder: 'groups/covers',
           });
+          if (coverResult.publicId) {
+            uploadedPublicIds.push(coverResult.publicId);
+          }
 
           const coverImage: MediaInput = {
             type: coverResult.type,
@@ -261,15 +283,21 @@ export const useCreateGroup = () => {
 
           input.coverImage = coverImage;
         } catch (uploadError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
           console.error('Cover image upload failed:', uploadError);
-          throw new Error('Failed to upload cover image. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       } else {
         // WORKAROUND: Prevent backend crash (Cannot read properties of null (reading 'url'))
         input.coverImage = { type: MediaType.IMAGE, url: '' };
       }
 
-      return groupService.createGroup(input);
+      try {
+        return await groupService.createGroup(input);
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+        throw submitError;
+      }
     },
     onSuccess: (newGroup) => {
       // Add to my groups cache
@@ -312,12 +340,22 @@ export const useUpdateGroup = () => {
     }
   >({
     mutationFn: async ({ groupId, input, uploadAvatar, uploadCover }) => {
+      const uploadedPublicIds: string[] = [];
+      const payload: UpdateGroupInput = { ...input };
+
       // Upload avatar if provided
-      if (uploadAvatar && uploadService) {
+      if (uploadAvatar) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
         try {
           const avatarResult = await uploadService.uploadFile(uploadAvatar, {
+            purpose: MediaPurpose.GROUP_COVER,
             folder: `groups/${groupId}/avatars`,
           });
+          if (avatarResult.publicId) {
+            uploadedPublicIds.push(avatarResult.publicId);
+          }
 
           const avatar: MediaInput = {
             type: avatarResult.type,
@@ -325,19 +363,27 @@ export const useUpdateGroup = () => {
             publicId: avatarResult.publicId,
           };
 
-          input.avatar = avatar;
+          payload.avatar = avatar;
         } catch (uploadError) {
           console.error('Avatar upload failed:', uploadError);
-          throw new Error('Failed to upload avatar. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
       // Upload cover image if provided
-      if (uploadCover && uploadService) {
+      if (uploadCover) {
+        if (!uploadService) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
         try {
           const coverResult = await uploadService.uploadFile(uploadCover, {
+            purpose: MediaPurpose.GROUP_COVER,
             folder: `groups/${groupId}/covers`,
           });
+          if (coverResult.publicId) {
+            uploadedPublicIds.push(coverResult.publicId);
+          }
 
           const coverImage: MediaInput = {
             type: coverResult.type,
@@ -345,14 +391,20 @@ export const useUpdateGroup = () => {
             publicId: coverResult.publicId,
           };
 
-          input.coverImage = coverImage;
+          payload.coverImage = coverImage;
         } catch (uploadError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
           console.error('Cover image upload failed:', uploadError);
-          throw new Error('Failed to upload cover image. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
-      return groupService.updateGroup(groupId, input);
+      try {
+        return await groupService.updateGroup(groupId, payload);
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+        throw submitError;
+      }
     },
     onMutate: async ({ groupId }) => {
       await cancelQueries(queryClient, [

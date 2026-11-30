@@ -9,6 +9,7 @@ export * from './chat-normalizers';
 export * from './colors';
 export * from './theme';
 export * from './upload.utils';
+export * from './media-validation';
 export * from './notification-routes';
 export * from './date';
 export * from './assistant-threads';

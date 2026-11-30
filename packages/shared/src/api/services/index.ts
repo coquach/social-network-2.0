@@ -16,3 +16,4 @@ export * from './chatbot.service';
 export * from './music.service';
 export * from './call.service';
 export * from './share.service';
+export * from './media.service';

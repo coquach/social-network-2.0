@@ -38,6 +38,8 @@ import { countChars } from '@/utils/count-chars';
 import {
   Audience,
   Emotion,
+  MEDIA_PURPOSE_LIMITS,
+  MediaPurpose,
   MediaType,
 } from '@repo/shared';
 import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
@@ -51,7 +53,7 @@ interface CreatePostProps {
   isPrivacyChangeable?: boolean;
 }
 
-const MAX_MEDIA = 5;
+const MAX_MEDIA = MEDIA_PURPOSE_LIMITS[MediaPurpose.POST_MEDIA].maxFilesPerBatch ?? 6;
 const MAX_WORDS = 2000;
 
 // Hoisted constants to prevent re-renders
@@ -101,12 +103,12 @@ export const CreatePost = ({
 
     onSubmit: async ({ value }) => {
       const promise = createPost(
-        { 
+        {
           content: value.content.trim(),
           audience: value.audience,
           feeling: value.feeling,
           groupId: value.groupId,
-          media: media as any 
+          uploadFiles: media.length > 0 ? media : undefined,
         },
         {
           onSuccess: () => {
@@ -116,7 +118,13 @@ export const CreatePost = ({
         }
       );
 
-      toast.promise(promise, { loading: 'Đang đăng bài...' });
+      toast.promise(promise, {
+        loading: 'Đang đăng bài...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bài thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });

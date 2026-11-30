@@ -13,6 +13,8 @@ import { LiveRegion } from '@/components/ui/live-region';
 import {
   Audience,
   Emotion,
+  MEDIA_PURPOSE_LIMITS,
+  MediaPurpose,
   MediaType,
 } from '@repo/shared';
 import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
@@ -20,7 +22,7 @@ import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
 import { CreatePostContext } from './context';
 import { CreatePostProps } from './types';
 
-const MAX_MEDIA = 5;
+const MAX_MEDIA = MEDIA_PURPOSE_LIMITS[MediaPurpose.POST_MEDIA].maxFilesPerBatch ?? 6;
 const MAX_WORDS = 2000;
 
 const EMPTY_MEDIA: MediaItem[] = [];
@@ -77,7 +79,7 @@ export const CreatePostProvider = ({
           audience: value.audience,
           feeling: value.feeling,
           groupId: value.groupId,
-          media: media as any,
+          uploadFiles: media.length > 0 ? media : undefined,
         },
         {
           onSuccess: () => {
@@ -87,7 +89,13 @@ export const CreatePostProvider = ({
         }
       );
 
-      toast.promise(promise, { loading: 'Đang đăng bài...' });
+      toast.promise(promise, {
+        loading: 'Đang đăng bài...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bài thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });

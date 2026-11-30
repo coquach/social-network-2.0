@@ -70,6 +70,22 @@ export class ApiClient {
             config.headers.Authorization = `Bearer ${token}`;
           }
         }
+        if (
+          typeof FormData !== 'undefined' &&
+          config.data instanceof FormData &&
+          config.headers
+        ) {
+          const headers = config.headers as {
+            delete?: (key: string) => void;
+            [key: string]: unknown;
+          };
+          if (typeof headers.delete === 'function') {
+            headers.delete('Content-Type');
+          } else {
+            delete headers['Content-Type'];
+            delete headers['content-type'];
+          }
+        }
         return config;
       },
       (error) => {

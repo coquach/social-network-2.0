@@ -69,6 +69,7 @@ export * from './use-group-permissions';
 
 // Call hooks
 export * from './useCall';
+export * from './useMedia';
 
 // UI utility hooks (web-only, requires DOM)
 // Note: Import these directly from './useUI' in web apps only

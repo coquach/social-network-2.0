@@ -26,6 +26,7 @@ import { LiveRegion } from '@/components/ui/live-region';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useUser, useUpdateProfile } from '@repo/shared/hooks';
+import { MediaType } from '@repo/shared';
 import { ImageIcon, Pencil } from '@/lib/icons';
 import {
   INTEREST_OPTIONS,
@@ -87,14 +88,36 @@ export const ProfileModal = () => {
       },
     },
     onSubmit: async ({ value }) => {
-      const promise = updateUser(value as any, {
-        onSuccess: () => {
-          profileModal.onClose();
-          user?.reload();
-        },
-      });
+      const { avatarUrl, coverImageUrl, ...rest } = value;
+      const uploadAvatar = isFile(avatarUrl)
+        ? { file: avatarUrl, type: MediaType.IMAGE }
+        : undefined;
+      const uploadCover = isFile(coverImageUrl)
+        ? { file: coverImageUrl, type: MediaType.IMAGE }
+        : undefined;
 
-      toast.promise(promise, { loading: 'Đang cập nhật hồ sơ...' });
+      const promise = updateUser(
+        {
+          ...rest,
+          ...(typeof avatarUrl === 'string' ? { avatarUrl } : {}),
+          uploadAvatar,
+          uploadCover,
+        },
+        {
+          onSuccess: () => {
+            profileModal.onClose();
+            user?.reload();
+          },
+        }
+      );
+
+      toast.promise(promise, {
+        loading: 'Đang cập nhật hồ sơ...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Cập nhật hồ sơ thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });

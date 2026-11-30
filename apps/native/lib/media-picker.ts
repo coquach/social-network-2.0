@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 
-import { MediaType } from '@repo/shared';
+import { MAX_VIDEO_DURATION_SECONDS, MediaType } from '@repo/shared';
 
 type PermissionAlertOptions = {
   title: string;
@@ -46,7 +46,7 @@ export async function pickSingleImage({
   permissionAlert,
   allowsEditing = true,
   aspect = [1, 1],
-  quality = 1,
+  quality = 0.8,
 }: PickSingleImageOptions) {
   const hasPermission = await ensurePermission(source, permissionAlert);
   if (!hasPermission) {
@@ -80,7 +80,7 @@ export async function pickLibraryMediaAssets({
   mediaTypes,
   allowsMultipleSelection = true,
   selectionLimit,
-  quality = 1,
+  quality = 0.8,
 }: PickLibraryMediaOptions) {
   const hasPermission = await ensurePermission('library', permissionAlert);
   if (!hasPermission) {
@@ -92,6 +92,8 @@ export async function pickLibraryMediaAssets({
     allowsMultipleSelection,
     selectionLimit,
     quality,
+    videoMaxDuration: MAX_VIDEO_DURATION_SECONDS,
+    videoExportPreset: ImagePicker.VideoExportPreset.MediumQuality,
   });
 
   if (result.canceled) {
@@ -115,6 +117,8 @@ type PickedComposerMediaItem = {
     uri: string;
     name: string;
     type: string;
+    size?: number;
+    duration?: number;
   };
   type: MediaType;
 };
@@ -129,7 +133,7 @@ export async function pickComposerMediaAssets({
     mediaTypes: [mediaType],
     allowsMultipleSelection: true,
     selectionLimit,
-    quality: 0.9,
+    quality: 0.8,
   });
 
   return assets.map((asset, index) => {
@@ -139,6 +143,10 @@ export async function pickComposerMediaAssets({
     const fileType =
       asset.mimeType?.trim() ||
       (type === MediaType.VIDEO ? 'video/mp4' : 'image/jpeg');
+    const durationSeconds =
+      typeof asset.duration === 'number' && Number.isFinite(asset.duration)
+        ? Math.round(asset.duration / 1000)
+        : undefined;
 
     return {
       key: `${fileName}-${asset.fileSize ?? 'na'}-${asset.assetId ?? asset.uri}`,
@@ -148,6 +156,8 @@ export async function pickComposerMediaAssets({
         uri: asset.uri,
         name: fileName,
         type: fileType,
+        size: asset.fileSize ?? undefined,
+        duration: durationSeconds,
       },
       type,
     };

@@ -18,13 +18,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MessageDTO } from '@repo/shared';
+import {
+  MessageDTO,
+  formatMediaBytes,
+  isSafeExternalUrl,
+  useMediaDownloadUrl,
+  type AttachmentDTO,
+} from '@repo/shared';
 import { useChatStore, type MessageDTO as SharedMessageDTO } from '@repo/shared';
 import { useAuth } from '@clerk/nextjs';
 import clsx from 'clsx';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Copy, Info, MoreHorizontal, Pin, Reply, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, Info, MoreHorizontal, Pin, Reply, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { HiForward } from 'react-icons/hi2';
@@ -58,6 +64,55 @@ export const MessageBox = memo(function MessageBox({
 
   const handleReply = useCallback(() => setReplyTo(data as unknown as SharedMessageDTO), [data, setReplyTo]);
   const handleDeleteClick = useCallback(() => setOpenAlert(true), []);
+
+  const { mutateAsync: requestDownloadUrl, isPending: isDownloading } =
+    useMediaDownloadUrl();
+
+  const handleDownloadAttachment = useCallback(
+    async (att: AttachmentDTO) => {
+      if (isDownloading) return;
+
+      const needsSignedUrl =
+        Boolean(att.publicId) && !att.publicId!.startsWith('temp-attach-');
+
+      // Open placeholder tab synchronously inside the click gesture to avoid popup blockers.
+      // Note: Do NOT pass 'noopener' in windowFeatures or browsers return `null` and orphan the tab;
+      // instead sever `opener` immediately on the returned WindowProxy.
+      const pendingWindow = needsSignedUrl ? window.open('', '_blank') : null;
+      if (pendingWindow) {
+        pendingWindow.opener = null;
+      }
+
+      try {
+        let targetUrl = att.url;
+
+        if (needsSignedUrl && att.publicId) {
+          const { downloadUrl } = await requestDownloadUrl({
+            publicId: att.publicId,
+            conversationId: data.conversationId,
+          });
+          targetUrl = downloadUrl;
+        }
+
+        if (!isSafeExternalUrl(targetUrl)) {
+          pendingWindow?.close();
+          toast.error('Đường dẫn tải tệp không hợp lệ.');
+          return;
+        }
+
+        if (pendingWindow) {
+          pendingWindow.location.replace(targetUrl);
+        } else {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        }
+      } catch (error) {
+        pendingWindow?.close();
+        console.error('Failed to get attachment download URL:', error);
+        toast.error('Không thể tải tệp. Vui lòng thử lại.');
+      }
+    },
+    [data.conversationId, isDownloading, requestDownloadUrl]
+  );
 
   const handleCopy = useCallback(async () => {
     const text = data.content || '';
@@ -251,29 +306,41 @@ export const MessageBox = memo(function MessageBox({
                             : 'max-w-[220px]'
                         )}
                       >
-                        <button
-                          type="button"
-                          onClick={() => openImageViewer(att.url, att.fileName)}
-                          className="block w-full cursor-zoom-in"
-                          aria-label="Xem ảnh"
-                        >
-                          <Image
-                            src={att.url}
-                            alt={att.fileName || ''}
-                            width={360}
-                            height={360}
-                            loading="lazy"
+                        {att.url ? (
+                          <button
+                            type="button"
+                            onClick={() => openImageViewer(att.url, att.fileName)}
+                            className="block w-full cursor-zoom-in"
+                            aria-label="Xem ảnh"
+                          >
+                            <Image
+                              src={att.url}
+                              alt={att.fileName || ''}
+                              width={360}
+                              height={360}
+                              loading="lazy"
+                              className={clsx(
+                                'w-full object-cover',
+                                attachments.length === 1 ? 'h-64' : 'h-36'
+                              )}
+                            />
+                          </button>
+                        ) : (
+                          <div
                             className={clsx(
-                              'w-full object-cover',
-                              attachments.length === 1 ? 'h-64' : 'h-36'
+                              'flex items-center justify-center bg-gray-100 text-xs text-gray-500',
+                              attachments.length === 1 ? 'h-64 w-64' : 'h-36 w-36'
                             )}
-                          />
-                        </button>
+                          >
+                            Đang tải ảnh...
+                          </div>
+                        )}
                       </div>
-                    ) : (
+                    ) : att.mimeType?.startsWith('video') ? (
                       <video
                         key={`${att.url}-${i}`}
                         src={att.url}
+                        poster={att.thumbnailUrl}
                         controls
                         className={clsx(
                           'rounded-lg border bg-black/5 object-cover',
@@ -282,6 +349,34 @@ export const MessageBox = memo(function MessageBox({
                             : 'h-36 max-w-[220px]'
                         )}
                       />
+                    ) : att.mimeType?.startsWith('audio') ? (
+                      <div
+                        key={`${att.url}-${i}`}
+                        className="rounded-lg border bg-white/80 p-2 max-w-[320px]"
+                      >
+                        <audio controls src={att.url} className="w-full h-9" />
+                      </div>
+                    ) : (
+                      <button
+                        key={`${att.url}-${i}`}
+                        type="button"
+                        disabled={isDownloading}
+                        onClick={() => handleDownloadAttachment(att)}
+                        className="flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-gray-900 hover:bg-gray-50 disabled:opacity-60 transition max-w-[320px]"
+                      >
+                        <FileText className="h-5 w-5 shrink-0 text-sky-600" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-medium">
+                            {att.fileName || 'Tệp đính kèm'}
+                          </div>
+                          {att.size ? (
+                            <div className="text-[11px] text-gray-500">
+                              {formatMediaBytes(att.size)}
+                            </div>
+                          ) : null}
+                        </div>
+                        <Download className="h-4 w-4 shrink-0 text-gray-500" />
+                      </button>
                     )
                   )}
                 </div>

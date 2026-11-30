@@ -27,9 +27,9 @@ export const userService = {
   },
 
   /**
-   * Update user profile
+   * Update user profile (supports JSON or FormData when uploading avatarUrl for Clerk sync)
    */
-  async updateProfile(data: UpdateUserInput): Promise<UserDTO> {
+  async updateProfile(data: UpdateUserInput | FormData): Promise<UserDTO> {
     return getApiClient().patch('/users', data);
   },
 
