@@ -41,7 +41,7 @@ export function AssistantWorkspace() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const threadParam = searchParams.get('thread');
+  const threadParam = searchParams?.get('thread') ?? null;
 
   const surface = useMemo(
     () => resolveSurfaceFromPathname(pathname || '/assistant', 'web'),
