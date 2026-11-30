@@ -76,6 +76,7 @@ export const queryKeys = {
     list: (userId?: string) =>
       [
         ...queryKeys.notifications.all,
+        'list',
         ...(userId !== undefined ? [userId] : []),
       ] as const,
     unreadCount: () =>
@@ -157,13 +158,16 @@ export const queryKeys = {
   // ==================== Chatbot ====================
   chatbot: {
     all: ['chatbot'] as const,
-    history: (userId: string, pageSize?: number) =>
+    history: (userId: string, pageSize?: number, conversationId?: string) =>
       [
         ...queryKeys.chatbot.all,
         'history',
         userId,
         ...(typeof pageSize === 'number' ? [pageSize] : []),
+        ...(conversationId ? [conversationId] : []),
       ] as const,
+    conversations: (userId: string) =>
+      [...queryKeys.chatbot.all, 'conversations', userId] as const,
   },
 
   // ==================== Groups ====================

@@ -21,6 +21,7 @@ import { NotificationStatus } from '../types/enums';
 import {
   cancelQueries,
   invalidateQueries,
+  isInfiniteData,
   removeItemFromInfiniteCache,
 } from '../utils/cache-utils';
 import { queryConfigs } from '../utils/query-configs';
@@ -31,7 +32,10 @@ import { queryKeys } from './query-keys';
 /**
  * Get notifications list with infinite scroll
  */
-export const useNotifications = (params?: QueryParams & { type?: string; isRead?: boolean }) => {
+export const useNotifications = (
+  params?: QueryParams & { type?: string; isRead?: boolean },
+  options?: { enabled?: boolean },
+) => {
   return useInfiniteQuery<CursorPageResponse<NotificationDTO>>({
     queryKey: [...queryKeys.notifications.list(), params],
     queryFn: async ({ pageParam }) => {
@@ -40,8 +44,12 @@ export const useNotifications = (params?: QueryParams & { type?: string; isRead?
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasNextPage === false
+        ? undefined
+        : (lastPage.nextCursor ?? undefined),
     initialPageParam: undefined,
+    enabled: options?.enabled ?? true,
     ...queryConfigs.realtime,
   });
 };
@@ -108,27 +116,37 @@ export const useMarkNotificationAsRead = () => {
       await queryClient.cancelQueries({ queryKey: queryKeys.notifications.unreadCount() });
 
       // Optimistically update notification in cache
+      let foundInCache = false;
+      let wasUnread = false;
+
       queryClient.setQueriesData<{
         pages: CursorPageResponse<NotificationDTO>[];
       }>({ queryKey: queryKeys.notifications.list() }, (old) => {
-        if (!old) return old;
+        if (!isInfiniteData<NotificationDTO>(old)) return old;
 
         return {
           ...old,
           pages: old.pages.map((page) => ({
             ...page,
-            data: page.data.map((notif) =>
-              notif._id === notificationId ? { ...notif, isRead: true, status: NotificationStatus.READ } : notif,
-            ),
+            data: page.data.map((notif) => {
+              if (notif._id !== notificationId) return notif;
+              foundInCache = true;
+              if (notif.status !== NotificationStatus.READ) {
+                wasUnread = true;
+              }
+              return { ...notif, isRead: true, status: NotificationStatus.READ };
+            }),
           })),
         };
       });
 
-      // Optimistically decrement unread count
-      queryClient.setQueryData<number>(
-        queryKeys.notifications.unreadCount(),
-        (old) => (old ? Math.max(0, old - 1) : 0),
-      );
+      // Optimistically decrement unread count only if unread (or not found in cache)
+      if (!foundInCache || wasUnread) {
+        queryClient.setQueryData<number>(
+          queryKeys.notifications.unreadCount(),
+          (old) => (old ? Math.max(0, old - 1) : 0),
+        );
+      }
     },
     onError: () => {
       // Invalidate on error to refetch
@@ -160,7 +178,7 @@ export const useMarkAllNotificationsAsRead = () => {
       queryClient.setQueriesData<{
         pages: CursorPageResponse<NotificationDTO>[];
       }>({ queryKey: queryKeys.notifications.list() }, (old) => {
-        if (!old) return old;
+        if (!isInfiniteData<NotificationDTO>(old)) return old;
 
         return {
           ...old,

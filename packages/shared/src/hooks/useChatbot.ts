@@ -10,16 +10,26 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
 import { chatbotService } from '../api/services/chatbot.service';
+import {
+  executeInlineCardAction,
+  getAssistantMessageActions,
+  getQueryKeysToInvalidateForAssistantAction,
+  resolveCardInteraction,
+} from '../navigation/actions';
 import { queryKeys } from './query-keys';
 import type {
+  AssistantProposeAction,
   AssistantRespondDataDTO,
+  AssistantShowCardAction,
   ChatbotClearHistoryResultDTO,
   ChatbotHistoryPageDTO,
   ChatbotHistoryMessageDTO,
+  SurfaceContextDTO,
 } from '../types';
 
 /**
@@ -28,20 +38,76 @@ import type {
 export const useAssistantHistory = (
   userId: string,
   pageSize?: number,
+  conversationId?: string,
   enabled = true,
 ) => {
   return useInfiniteQuery<ChatbotHistoryPageDTO, Error>({
-    queryKey: queryKeys.chatbot.history(userId, pageSize),
+    queryKey: queryKeys.chatbot.history(userId, pageSize, conversationId),
     queryFn: ({ pageParam }) =>
       chatbotService.getHistory(userId, {
         limit: pageSize,
         cursor: pageParam as string | undefined,
+        conversationId,
       }),
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage ? lastPage.nextCursor ?? undefined : undefined,
     initialPageParam: undefined as string | undefined,
     enabled: enabled && !!userId,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
+};
+
+/**
+ * Manage assistant conversations (multi-session).
+ */
+export const useAssistantConversations = (
+  userId: string,
+  limit = 20,
+  enabled = true,
+) => {
+  const queryClient = useQueryClient();
+
+  const query = useQuery({
+    queryKey: queryKeys.chatbot.conversations(userId),
+    queryFn: () => chatbotService.getConversations({ limit }),
+    enabled: enabled && !!userId,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (title?: string) => chatbotService.createConversation(title),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.chatbot.conversations(userId),
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (conversationId: string) =>
+      chatbotService.deleteConversation(conversationId),
+    onSuccess: (_data, conversationId) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.chatbot.conversations(userId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.chatbot.history(userId),
+      });
+      queryClient.removeQueries({
+        queryKey: queryKeys.chatbot.history(userId, undefined, conversationId),
+      });
+    },
+  });
+
+  return {
+    ...query,
+    conversations: query.data?.items ?? [],
+    totalCount: query.data?.total ?? 0,
+    createConversation: createMutation.mutateAsync,
+    deleteConversation: deleteMutation.mutateAsync,
+    isCreating: createMutation.isPending,
+    isDeleting: deleteMutation.isPending,
+  };
 };
 
 /**
@@ -56,6 +122,9 @@ export const useClearAssistantHistory = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.chatbot.history(userId),
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.chatbot.conversations(userId),
+      });
     },
   });
 };
@@ -63,6 +132,9 @@ export const useClearAssistantHistory = () => {
 type UseAssistantChatSessionOptions = {
   limit?: number;
   enabled?: boolean;
+  surface?: SurfaceContextDTO;
+  conversationId?: string;
+  onConversationCreated?: (newConversationId: string) => void;
 };
 
 const LOCAL_CACHE_SOURCE = 'local-cache';
@@ -194,10 +266,14 @@ const waitForAssistantReplyPersistence = async (
   userId: string,
   reply: string,
   pageSize: number,
+  conversationId?: string,
 ): Promise<boolean> => {
   for (let attempt = 0; attempt < HISTORY_PERSISTENCE_CHECK_MAX_ATTEMPTS; attempt += 1) {
     try {
-      const page = await chatbotService.getHistory(userId, { limit: pageSize });
+      const page = await chatbotService.getHistory(userId, {
+        limit: pageSize,
+        conversationId,
+      });
       if (hasPersistedAssistantReply(page.data, reply)) {
         return true;
       }
@@ -218,6 +294,7 @@ const createLocalHistoryMessage = (
     userId: string;
     role: 'user' | 'assistant';
     content: string;
+    conversationId?: string;
     sources?: ChatbotHistoryMessageDTO['sources'];
     metadata?: Record<string, unknown>;
   },
@@ -226,7 +303,7 @@ const createLocalHistoryMessage = (
   const timestamp = Date.now() + offsetMs;
   return {
     id: `local:${params.role}:${timestamp}`,
-    conversationId: '',
+    conversationId: params.conversationId ?? '',
     userId: params.userId,
     role: params.role,
     content: params.content,
@@ -247,24 +324,40 @@ export const useAssistantChatSession = (
   options?: UseAssistantChatSessionOptions,
 ) => {
   const queryClient = useQueryClient();
+  const isNewDraft = options?.conversationId === 'new';
   const historyLimit = options?.limit ?? 20;
-  const historyEnabled = options?.enabled ?? true;
+  const historyEnabled = (options?.enabled ?? true) && !isNewDraft;
   const [lastError, setLastError] = useState<Error | null>(null);
   const [isSyncingHistory, setIsSyncingHistory] = useState(false);
   const [isResponding, setIsResponding] = useState(false);
   const isSendingMessageRef = useRef(false);
-  const historyQueryKey = queryKeys.chatbot.history(userId, historyLimit);
+  const resolvedConversationId = isNewDraft ? 'new' : options?.conversationId;
 
-  const historyQuery = useAssistantHistory(userId, historyLimit, historyEnabled);
+  const historyQueryKey = useMemo(
+    () => queryKeys.chatbot.history(userId, historyLimit, isNewDraft ? 'new' : options?.conversationId),
+    [userId, historyLimit, options?.conversationId, isNewDraft],
+  );
+
+  const historyQuery = useAssistantHistory(
+    userId,
+    historyLimit,
+    resolvedConversationId,
+    historyEnabled,
+  );
   const clearMutation = useClearAssistantHistory();
 
   const historyMessages = useMemo(() => {
+    if (isNewDraft) {
+      const cached = queryClient.getQueryData<InfiniteData<ChatbotHistoryPageDTO>>(historyQueryKey);
+      const raw = cached?.pages.flatMap((page) => page.data) ?? [];
+      return reconcileHistoryMessages(raw);
+    }
     const raw = historyQuery.data?.pages.flatMap((page) => page.data) ?? [];
     return reconcileHistoryMessages(raw);
-  }, [historyQuery.data?.pages]);
+  }, [historyQuery.data?.pages, isNewDraft, historyQueryKey, queryClient]);
 
   const sendMessage = useCallback(
-    async (message: string) => {
+    async (message: string, overrideSurface?: SurfaceContextDTO): Promise<boolean> => {
       const normalizedMessage = message.trim();
       if (
         !normalizedMessage ||
@@ -274,17 +367,20 @@ export const useAssistantChatSession = (
         isSendingMessageRef.current ||
         isSyncingHistory
       ) {
-        return;
+        return false;
       }
 
       isSendingMessageRef.current = true;
       setIsResponding(true);
       setLastError(null);
 
+      const targetConversationId = isNewDraft ? undefined : options?.conversationId;
+
       const optimisticUserMessage = createLocalHistoryMessage({
         userId,
         role: 'user',
         content: normalizedMessage,
+        conversationId: targetConversationId,
         metadata: {
           source: LOCAL_PENDING_SOURCE,
           isPending: true,
@@ -296,6 +392,7 @@ export const useAssistantChatSession = (
         userId,
         role: 'assistant',
         content: '',
+        conversationId: targetConversationId,
         metadata: {
           source: LOCAL_PENDING_SOURCE,
           isPending: true,
@@ -328,7 +425,18 @@ export const useAssistantChatSession = (
       let lastResult: AssistantRespondDataDTO | null = null;
 
       try {
-        const stream = chatbotService.streamRespond({ message: normalizedMessage });
+        const surface = overrideSurface ?? options?.surface;
+        const clientMessageId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `msg-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+
+        const stream = chatbotService.streamRespond({
+          message: normalizedMessage,
+          clientMessageId,
+          surface,
+          conversationId: targetConversationId,
+        });
 
         for await (const chunk of stream) {
           fullReply += chunk.reply;
@@ -347,7 +455,24 @@ export const useAssistantChatSession = (
                         ...page,
                         data: page.data.map(msg => 
                           msg.id === assistantMessageId 
-                            ? { ...msg, content: fullReply, sources: chunk.sources.length > 0 ? chunk.sources : msg.sources } 
+                            ? { 
+                                ...msg, 
+                                content: fullReply, 
+                                sources: chunk.sources && chunk.sources.length > 0 ? chunk.sources : msg.sources,
+                                metadata: {
+                                  ...msg.metadata,
+                                  actions: chunk.suggestedActions && chunk.suggestedActions.length > 0 
+                                    ? chunk.suggestedActions 
+                                    : getAssistantMessageActions(msg.metadata),
+                                  cards: chunk.cards && chunk.cards.length > 0
+                                    ? chunk.cards
+                                    : (msg.metadata as { cards?: unknown })?.cards,
+                                  proposals: chunk.proposals && chunk.proposals.length > 0
+                                    ? chunk.proposals
+                                    : (msg.metadata as { proposals?: unknown })?.proposals,
+                                  policyBlocked: chunk.policyBlocked ?? (msg.metadata as { policyBlocked?: boolean })?.policyBlocked,
+                                },
+                              } 
                             : msg
                         )
                       }
@@ -375,16 +500,33 @@ export const useAssistantChatSession = (
                         msg.id === assistantMessageId 
                           ? { 
                               ...msg, 
+                              conversationId: lastResult?.conversationId ?? msg.conversationId,
                               metadata: { 
                                 ...msg.metadata, 
                                 isPending: false, 
                                 source: LOCAL_CACHE_SOURCE,
                                 model: lastResult?.model,
-                                provider: lastResult?.provider
+                                provider: lastResult?.provider,
+                                requestId: lastResult?.requestId,
+                                latencyMs: lastResult?.latencyMs,
+                                actions: lastResult?.suggestedActions && lastResult.suggestedActions.length > 0
+                                  ? lastResult.suggestedActions
+                                  : getAssistantMessageActions(msg.metadata),
+                                cards: lastResult?.cards && lastResult.cards.length > 0
+                                  ? lastResult.cards
+                                  : (msg.metadata as { cards?: unknown })?.cards,
+                                proposals: lastResult?.proposals && lastResult.proposals.length > 0
+                                  ? lastResult.proposals
+                                  : (msg.metadata as { proposals?: unknown })?.proposals,
+                                policyBlocked: lastResult?.policyBlocked ?? (msg.metadata as { policyBlocked?: boolean })?.policyBlocked,
                               } 
                             } 
                           : msg.id === optimisticUserMessage.id
-                            ? { ...msg, metadata: { ...msg.metadata, isPending: false, source: LOCAL_CACHE_SOURCE } }
+                            ? {
+                                ...msg,
+                                conversationId: lastResult?.conversationId ?? msg.conversationId,
+                                metadata: { ...msg.metadata, isPending: false, source: LOCAL_CACHE_SOURCE },
+                              }
                             : msg
                       )
                     }
@@ -394,6 +536,30 @@ export const useAssistantChatSession = (
           },
         );
 
+        const isCreatingNewConversation =
+          (isNewDraft || !options?.conversationId) && !!lastResult.conversationId;
+
+        if (isCreatingNewConversation && lastResult.conversationId) {
+          const newKey = queryKeys.chatbot.history(userId, historyLimit, lastResult.conversationId);
+          const currentCached = queryClient.getQueryData<InfiniteData<ChatbotHistoryPageDTO>>(historyQueryKey);
+          if (currentCached) {
+            queryClient.setQueryData(newKey, currentCached);
+          }
+          if (isNewDraft) {
+            queryClient.removeQueries({ queryKey: historyQueryKey, exact: true });
+          }
+          if (options?.onConversationCreated) {
+            options.onConversationCreated(lastResult.conversationId);
+          }
+        }
+
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.chatbot.conversations(userId),
+        });
+
+        const effectiveConversationId =
+          lastResult.conversationId || (isNewDraft ? undefined : options?.conversationId);
+
         setIsSyncingHistory(true);
         void (async () => {
           try {
@@ -401,14 +567,25 @@ export const useAssistantChatSession = (
               userId,
               fullReply,
               historyLimit,
+              effectiveConversationId,
             );
             if (hasPersistedReply) {
-              await queryClient.invalidateQueries({ queryKey: historyQueryKey });
+              await queryClient.invalidateQueries({
+                queryKey: queryKeys.chatbot.history(
+                  userId,
+                  historyLimit,
+                  effectiveConversationId,
+                ),
+              });
             }
+            await queryClient.invalidateQueries({
+              queryKey: queryKeys.chatbot.conversations(userId),
+            });
           } finally {
             setIsSyncingHistory(false);
           }
         })();
+        return true;
       } catch (error) {
         // Rollback on error
         queryClient.setQueryData<InfiniteData<ChatbotHistoryPageDTO>>(
@@ -431,12 +608,13 @@ export const useAssistantChatSession = (
           },
         );
         setLastError(error as Error);
+        return false;
       } finally {
         isSendingMessageRef.current = false;
         setIsResponding(false);
       }
     },
-    [historyLimit, historyQueryKey, isResponding, isSyncingHistory, queryClient, userId, clearMutation.isPending],
+    [historyLimit, historyQueryKey, isResponding, isSyncingHistory, queryClient, userId, clearMutation.isPending, options?.conversationId, options?.surface, isNewDraft, options?.onConversationCreated],
   );
 
   const clearHistory = useCallback(async () => {
@@ -462,6 +640,81 @@ export const useAssistantChatSession = (
     setLastError(null);
     clearMutation.reset();
   }, [clearMutation]);
+
+  const updateProposalStatus = useCallback(
+    (
+      key: string,
+      status: 'idle' | 'executing' | 'success' | 'cancelled' | 'error',
+      message?: string,
+    ) => {
+      queryClient.setQueryData<InfiniteData<ChatbotHistoryPageDTO>>(
+        historyQueryKey,
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              data: page.data.map((msg) => {
+                const proposals = msg.metadata?.proposals as AssistantProposeAction[] | undefined;
+                const actions = msg.metadata?.actions as Array<Record<string, unknown>> | undefined;
+
+                const hasProposalMatch =
+                  Array.isArray(proposals) &&
+                  proposals.some((p) => (p.payload.idempotencyKey || p.id) === key);
+                const hasActionMatch =
+                  Array.isArray(actions) &&
+                  actions.some(
+                    (a) =>
+                      a?.type === 'propose_action' &&
+                      typeof a.payload === 'object' &&
+                      a.payload !== null &&
+                      (((a.payload as { idempotencyKey?: string }).idempotencyKey || (a.id as string)) === key),
+                  );
+
+                if (!hasProposalMatch && !hasActionMatch) return msg;
+
+                const applyStatus = (p: AssistantProposeAction): AssistantProposeAction => {
+                  if ((p.payload.idempotencyKey || p.id) === key) {
+                    return {
+                      ...p,
+                      payload: {
+                        ...p.payload,
+                        status,
+                        executionResult: {
+                          success: status === 'success',
+                          message,
+                        },
+                      },
+                    };
+                  }
+                  return p;
+                };
+
+                return {
+                  ...msg,
+                  metadata: {
+                    ...msg.metadata,
+                    ...(hasProposalMatch && proposals
+                      ? { proposals: proposals.map(applyStatus) }
+                      : {}),
+                    ...(hasActionMatch && actions
+                      ? {
+                          actions: actions.map((a) =>
+                            a?.type === 'propose_action' ? applyStatus(a as unknown as AssistantProposeAction) : a,
+                          ),
+                        }
+                      : {}),
+                  },
+                };
+              }),
+            })),
+          };
+        },
+      );
+    },
+    [historyQueryKey, queryClient],
+  );
 
   const retryHistory = useCallback(async () => {
     await historyQuery.refetch();
@@ -498,6 +751,92 @@ export const useAssistantChatSession = (
     error,
     isHistoryError: historyQuery.isError,
     resetError,
+    updateProposalStatus,
+  };
+};
+
+export type InlineCardActionState = {
+  status: 'idle' | 'executing' | 'done' | 'error';
+  label?: string;
+};
+
+export interface UseInlineCardActionsOptions {
+  onSuccess?: (message: string) => void;
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Shared in-session state machine for Interactive Mini Card inline Tier A actions.
+ */
+export const useInlineCardActions = (options?: UseInlineCardActionsOptions) => {
+  const queryClient = useQueryClient();
+  const [inlineStates, setInlineStates] = useState<
+    Record<string, InlineCardActionState>
+  >({});
+
+  const onSuccessRef = useRef(options?.onSuccess);
+  const onErrorRef = useRef(options?.onError);
+  onSuccessRef.current = options?.onSuccess;
+  onErrorRef.current = options?.onError;
+
+  const executeCardAction = useCallback(
+    async (card: AssistantShowCardAction) => {
+      const interaction = resolveCardInteraction(card);
+      if (
+        interaction.interactionMode !== 'inline_tier_a' ||
+        !interaction.inlineAction ||
+        !interaction.entityId
+      ) {
+        return;
+      }
+
+      const current = inlineStates[card.id];
+      if (current?.status === 'executing' || current?.status === 'done') {
+        return;
+      }
+
+      setInlineStates((prev) => ({
+        ...prev,
+        [card.id]: { status: 'executing' },
+      }));
+
+      try {
+        const result = await executeInlineCardAction(
+          interaction.inlineAction,
+          interaction.entityId,
+        );
+        setInlineStates((prev) => ({
+          ...prev,
+          [card.id]: {
+            status: 'done',
+            label:
+              result.status === 'already_done'
+                ? 'Đã thực hiện'
+                : interaction.doneLabel || 'Đã thực hiện',
+          },
+        }));
+        onSuccessRef.current?.(result.message);
+
+        const keysToInvalidate = getQueryKeysToInvalidateForAssistantAction(
+          interaction.inlineAction,
+        );
+        for (const queryKey of keysToInvalidate) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      } catch (err) {
+        setInlineStates((prev) => ({
+          ...prev,
+          [card.id]: { status: 'error', label: 'Thử lại' },
+        }));
+        onErrorRef.current?.(err);
+      }
+    },
+    [inlineStates, queryClient],
+  );
+
+  return {
+    inlineStates,
+    executeCardAction,
   };
 };
 

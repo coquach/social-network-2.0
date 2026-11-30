@@ -1,5 +1,5 @@
 'use client'
-import { HomeIcon, SquarePlay, UsersRound } from "lucide-react";
+import { HomeIcon, Sparkles, SquarePlay, UsersRound } from "lucide-react";
 import { TabItem } from "./tab-item";
 
 export const Tabs = () => {
@@ -18,6 +18,11 @@ export const Tabs = () => {
       label: 'Videos',
       href: '/videos',
       icon: SquarePlay,
+    },
+    {
+      label: 'Trợ lý AI',
+      href: '/assistant',
+      icon: Sparkles,
     },
   ];
   return (

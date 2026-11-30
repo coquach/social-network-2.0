@@ -5,12 +5,16 @@
 
 import { getApiClient } from '../client';
 import type {
+  AssistantConversationDTO,
+  AssistantConversationListDataDTO,
   AssistantMessageInput,
   AssistantRespondDataDTO,
   ChatbotClearHistoryResultDTO,
   ChatbotHistoryPageDTO,
   ChatbotHistoryQuery,
   ChatbotHistoryMessageDTO,
+  ExecuteActionInputDTO,
+  ExecuteActionResultDTO,
 } from '../../types';
 
 type ChatbotHistoryMessageRaw = {
@@ -104,6 +108,52 @@ const normalizeClearHistory = (
   sessionCleared: payload.sessionCleared ?? payload.session_cleared ?? false,
 });
 
+const normalizeConversationItem = (item: any): AssistantConversationDTO => ({
+  id: item?.id ?? '',
+  userId: item?.userId ?? item?.user_id ?? '',
+  title: item?.title ?? null,
+  status: item?.status ?? 'active',
+  turnCount: item?.turnCount ?? item?.turn_count ?? 0,
+  createdAt: item?.createdAt ?? item?.created_at ?? '',
+  updatedAt: item?.updatedAt ?? item?.updated_at ?? item?.createdAt ?? item?.created_at ?? '',
+  lastMessageAt: item?.lastMessageAt ?? item?.last_message_at ?? null,
+  messageCount: item?.messageCount ?? item?.message_count,
+});
+
+const normalizeStreamChunk = (value: unknown): AssistantRespondDataDTO => {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'reply' in value &&
+    typeof value.reply === 'string'
+  ) {
+    return value as AssistantRespondDataDTO;
+  }
+
+  if (
+    value &&
+    typeof value === 'object' &&
+    'error' in value &&
+    typeof value.error === 'object' &&
+    value.error &&
+    'message' in value.error &&
+    typeof value.error.message === 'string'
+  ) {
+    throw new Error(value.error.message);
+  }
+
+  if (
+    value &&
+    typeof value === 'object' &&
+    'message' in value &&
+    typeof value.message === 'string'
+  ) {
+    throw new Error(value.message);
+  }
+
+  throw new Error('Chat stream returned an invalid assistant response');
+};
+
 export const chatbotService = {
   /**
    * Stream response from assistant/chatbot
@@ -115,12 +165,19 @@ export const chatbotService = {
     
     const token = await client.getToken();
     
-    // Construct URL with query params for SSE GET request (matching API Gateway @Sse)
-    const url = new URL(`${baseURL}/assistant/messages-stream`);
-    url.searchParams.append('message', data.message);
-    if (data.clientMessageId) {
-      url.searchParams.append('clientMessageId', data.clientMessageId);
-    }
+    const url = `${baseURL}/assistant/respond-stream`;
+    const requestBody = {
+      message: data.message,
+      clientMessageId: data.clientMessageId,
+      conversationId: data.conversationId,
+      surface: data.surface
+        ? {
+          screen: data.surface.screen,
+          entityId: data.surface.entityId,
+          metadata: data.surface.metadata,
+        }
+        : undefined,
+    };
 
     // React Native Fallback: Use XMLHttpRequest since fetch() doesn't support ReadableStream
     if (
@@ -129,9 +186,10 @@ export const chatbotService = {
     ) {
       const XHR = (globalThis as any).XMLHttpRequest;
       const xhr = new XHR();
-      xhr.open('GET', url.toString(), true);
+      xhr.open('POST', url, true);
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       xhr.setRequestHeader('Accept', 'text/event-stream');
+      xhr.setRequestHeader('Content-Type', 'application/json');
 
       let lastIndex = 0;
       let buffer = '';
@@ -188,18 +246,20 @@ export const chatbotService = {
         }
       };
 
-      xhr.send();
+      xhr.send(JSON.stringify(requestBody));
 
       try {
         while (true) {
           if (queue.length > 0) {
             const jsonStr = queue.shift()!;
+            let parsed: unknown;
             try {
-              const chunk = JSON.parse(jsonStr);
-              yield chunk;
+              parsed = JSON.parse(jsonStr);
             } catch (e) {
               console.error('[chatbotService] Failed to parse SSE chunk:', e);
+              continue;
             }
+            yield normalizeStreamChunk(parsed);
           } else if (isDone) {
             if (streamError) throw streamError;
             break;
@@ -214,11 +274,14 @@ export const chatbotService = {
     }
 
     // Web Environment (Native fetch + ReadableStream)
-    const response = await fetch(url.toString(), {
+    const response = await fetch(url, {
+      method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Accept': 'text/event-stream',
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -249,12 +312,14 @@ export const chatbotService = {
           if (line.startsWith('data: ')) {
             const jsonStr = line.replace('data: ', '').trim();
             if (jsonStr) {
+              let parsed: unknown;
               try {
-                const chunk = JSON.parse(jsonStr);
-                yield chunk;
+                parsed = JSON.parse(jsonStr);
               } catch (e) {
                 console.error('[chatbotService] Failed to parse SSE chunk:', e);
+                continue;
               }
+              yield normalizeStreamChunk(parsed);
             }
           }
         }
@@ -273,6 +338,7 @@ export const chatbotService = {
   ): Promise<ChatbotHistoryPageDTO> {
     const params: Record<string, string | number> = {};
     if (query?.limit) params.page_size = query.limit;
+    if (query?.conversationId) params.conversation_id = query.conversationId;
 
     if (query?.cursor) {
       const decodedCursor = decodeHistoryCursor(query.cursor);
@@ -291,6 +357,54 @@ export const chatbotService = {
   },
 
   /**
+   * Get list of conversations for current user (up to 20)
+   */
+  async getConversations(query?: { limit?: number }): Promise<AssistantConversationListDataDTO> {
+    const params: Record<string, number> = {};
+    if (query?.limit) params.limit = query.limit;
+    const response = await getApiClient().get<any>(
+      `/assistant/conversations/me`,
+      { params }
+    );
+    const data = response?.data ?? response;
+    const rawItems = Array.isArray(data?.items)
+      ? data.items
+      : Array.isArray(data)
+      ? data
+      : Array.isArray(response?.items)
+      ? response.items
+      : [];
+    return {
+      items: rawItems.map(normalizeConversationItem),
+      total: data?.total ?? response?.total ?? rawItems.length,
+      maxLimit: data?.maxLimit ?? data?.max_limit ?? response?.max_limit ?? 20,
+    };
+  },
+
+  /**
+   * Create a new conversation session
+   */
+  async createConversation(title?: string): Promise<AssistantConversationDTO> {
+    const response = await getApiClient().post<any>(
+      `/assistant/conversations/me`,
+      { title }
+    );
+    const data = response?.data ?? response;
+    return normalizeConversationItem(data);
+  },
+
+  /**
+   * Delete a specific conversation session
+   */
+  async deleteConversation(conversationId: string): Promise<boolean> {
+    const response = await getApiClient().delete<any>(
+      `/assistant/conversations/me/${encodeURIComponent(conversationId)}`
+    );
+    const data = response?.data ?? response;
+    return data?.deleted ?? true;
+  },
+
+  /**
    * Clear assistant chat history for a user
    */
   async clearHistory(_userId: string): Promise<ChatbotClearHistoryResultDTO> {
@@ -299,5 +413,33 @@ export const chatbotService = {
     );
 
     return normalizeClearHistory(response);
+  },
+
+  /**
+   * Record click telemetry on an assistant suggested action button
+   */
+  async recordActionClick(actionId: string, destinationId: string): Promise<boolean> {
+    try {
+      const response = await getApiClient().post<{ success: boolean }>(
+        `/assistant/actions/click`,
+        { actionId, destinationId },
+      );
+      return response.success ?? true;
+    } catch {
+      return false;
+    }
+  },
+
+  /**
+   * Execute a user-confirmed write action with idempotency protection
+   */
+  async executeAction(
+    input: ExecuteActionInputDTO
+  ): Promise<ExecuteActionResultDTO> {
+    const response = await getApiClient().post<ExecuteActionResultDTO>(
+      `/assistant/actions/execute`,
+      input,
+    );
+    return response;
   },
 };
