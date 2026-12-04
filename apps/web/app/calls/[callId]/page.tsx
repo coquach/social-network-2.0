@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   CallControls,
   CallingState,
@@ -21,7 +21,7 @@ import Image from 'next/image';
 import { useSocket } from '@/components/providers/socket-provider';
 
 export default function CallPage() {
-  const { callId } = useParams() as { callId: string };
+  const { callId } = (useParams() as { callId: string } | null) ?? {};
   const searchParams = useSearchParams();
   const type = searchParams?.get('type') || 'video';
   
@@ -108,6 +108,59 @@ function CallViewContent() {
 
   const [callEnded, setCallEnded] = useState(false);
   const [isAccepted, setIsAccepted] = useState(false);
+  const isJoiningRef = useRef(false);
+
+  const ensureJoined = useCallback(async () => {
+    if (!call || isJoiningRef.current) return;
+    const state = call.state.callingState;
+    if (state === CallingState.JOINED || state === CallingState.JOINING) {
+      return;
+    }
+    isJoiningRef.current = true;
+    try {
+      await call.join();
+      const searchParams = new URLSearchParams(window.location.search);
+      if (searchParams.get('type') === 'audio') {
+        await call.camera.disable();
+      } else {
+        await call.camera.enable();
+      }
+      await call.microphone.enable();
+    } finally {
+      isJoiningRef.current = false;
+    }
+  }, [call]);
+
+  // Deduplicate participants by userId so each user appears only once
+  // even if multiple Stream sessions exist briefly (e.g. Strict Mode / reconnect / multi-tab).
+  const uniqueParticipants = useMemo(() => {
+    const byUserId = new Map<string, (typeof participants)[number]>();
+    for (const participant of participants) {
+      const key = participant.userId || participant.sessionId;
+      const existing = byUserId.get(key);
+      if (!existing) {
+        byUserId.set(key, participant);
+        continue;
+      }
+      const existingTracks = existing.publishedTracks?.length ?? 0;
+      const nextTracks = participant.publishedTracks?.length ?? 0;
+      if (nextTracks > existingTracks) {
+        byUserId.set(key, participant);
+      }
+    }
+    return Array.from(byUserId.values());
+  }, [participants]);
+
+  const allowedSessionIds = useMemo(
+    () => new Set(uniqueParticipants.map((p) => p.sessionId)),
+    [uniqueParticipants],
+  );
+
+  const filterUniqueParticipants = useCallback(
+    (participant: (typeof participants)[number]) =>
+      allowedSessionIds.has(participant.sessionId),
+    [allowedSessionIds],
+  );
 
   // Close window when call ends from Stream SDK state
   useEffect(() => {
@@ -132,19 +185,10 @@ function CallViewContent() {
       const callIdParam = window.location.pathname.split('/').pop() || '';
       if (payload.callId === callIdParam || payload.id === callIdParam || payload._id === callIdParam) {
         setIsAccepted(true);
-        if (call) {
-          try {
-            await call.join();
-            const searchParams = new URLSearchParams(window.location.search);
-            if (searchParams.get('type') === 'audio') {
-              await call.camera.disable();
-            } else {
-              await call.camera.enable();
-            }
-            await call.microphone.enable();
-          } catch (e) {
-            console.error('Failed to join after accepted:', e);
-          }
+        try {
+          await ensureJoined();
+        } catch (e) {
+          console.error('Failed to join after accepted:', e);
         }
       }
     };
@@ -157,7 +201,7 @@ function CallViewContent() {
       chatSocket.off('call.rejected', handleCallEnded);
       chatSocket.off('call.accepted', handleCallAccepted);
     };
-  }, [chatSocket, call]);
+  }, [chatSocket, ensureJoined]);
 
   // Fallback: Check Stream call state & listen to call events in case socket event was missed
   useEffect(() => {
@@ -170,14 +214,7 @@ function CallViewContent() {
       if (otherMembers.length > 0) {
         setIsAccepted(true);
         try {
-          await call.join();
-          const searchParams = new URLSearchParams(window.location.search);
-          if (searchParams.get('type') === 'audio') {
-            await call.camera.disable();
-          } else {
-            await call.camera.enable();
-          }
-          await call.microphone.enable();
+          await ensureJoined();
         } catch (e) {
           console.error('[CallPage] Stream auto-join error:', e);
         }
@@ -193,7 +230,7 @@ function CallViewContent() {
     return () => {
       unsubscribe();
     };
-  }, [call, isAccepted]);
+  }, [call, isAccepted, ensureJoined]);
 
   if (callEnded) {
     return <CallEndedView />;
@@ -225,7 +262,7 @@ function CallViewContent() {
                   <div className="h-3 w-[1px] bg-white/10" />
                   <div className="flex items-center gap-2 text-neutral-300">
                      <Users className="h-3.5 w-3.5" />
-                     <span className="text-[11px] font-bold tabular-nums leading-none">{participants.length}</span>
+                     <span className="text-[11px] font-bold tabular-nums leading-none">{uniqueParticipants.length}</span>
                   </div>
                </div>
             </div>
@@ -258,7 +295,7 @@ function CallViewContent() {
               }}
             />
           ) : (
-            <SpeakerLayout />
+            <SpeakerLayout filterParticipants={filterUniqueParticipants} />
           )}
         </div>
       </div>

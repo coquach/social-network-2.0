@@ -9,7 +9,7 @@ import PostActions from '@/components/post/post-action';
 
 import PostHeader from '@/components/post/post-header';
 import PostStats from '@/components/post/post-stats';
-import { usePost } from '@repo/shared/hooks';
+import { usePost, useUser } from '@repo/shared/hooks';
 import { cn } from '@/lib/utils';
 import { mapPostToSnapshot } from '@/utils/map-post-to-snapshot';
 import { MediaCarousel } from './_components/media-carousel';
@@ -17,6 +17,9 @@ import { TextCollapse } from '@/components/text-collapse';
 
 export default function PostDetailView({ postId }: { postId: string }) {
   const { data: post, isLoading, isError } = usePost(postId);
+  const { data: postAuthor } = useUser(post?.userId ?? '', {
+    enabled: !!post?.userId && !post?.user,
+  });
 
   if (isLoading) {
     return (
@@ -36,9 +39,12 @@ export default function PostDetailView({ postId }: { postId: string }) {
       </div>
     );
   }
-  const snapshot = mapPostToSnapshot(post, {
+  const baseSnapshot = mapPostToSnapshot(post, {
     previewLimit: post?.media?.length ?? 0,
   });
+  const snapshot = baseSnapshot.user || !postAuthor
+    ? baseSnapshot
+    : { ...baseSnapshot, user: postAuthor };
 
   const hasMedia = (post.media?.length ?? 0) > 0;
 

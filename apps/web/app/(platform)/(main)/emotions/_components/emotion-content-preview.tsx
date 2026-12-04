@@ -42,14 +42,14 @@ const isPostSummary = (
 ): summary is AnalysisSummaryDto & {
   targetType: TargetType.POST;
   content: PostDTO;
-} => summary.targetType === TargetType.POST;
+} => summary.targetType === TargetType.POST && Boolean(summary.content);
 
 const isCommentSummary = (
   summary: AnalysisSummaryDto,
 ): summary is AnalysisSummaryDto & {
   targetType: TargetType.COMMENT;
   content: CommentDTO;
-} => summary.targetType === TargetType.COMMENT;
+} => summary.targetType === TargetType.COMMENT && Boolean(summary.content);
 
 const ContentCardShell = ({
   title,
@@ -178,6 +178,22 @@ const CommentContentPreview = ({ content }: { content: CommentDTO }) => {
   );
 };
 
+const DeletedContentPreview = ({
+  targetType,
+}: {
+  targetType: TargetType;
+}) => (
+  <ContentCardShell
+    title="Nội dung gốc"
+    label={TARGET_LABELS[targetType] ?? targetType}
+  >
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-4 text-sm leading-6 text-slate-600">
+      Nội dung gốc đã bị xoá hoặc không còn khả dụng. Dữ liệu phân tích cảm
+      xúc vẫn được lưu giữ bên dưới.
+    </div>
+  </ContentCardShell>
+);
+
 const UnsupportedContentPreview = ({
   targetType,
 }: {
@@ -195,6 +211,10 @@ export const EmotionContentPreview = ({
 }: {
   summary: AnalysisSummaryDto;
 }) => {
+  if (!summary.content) {
+    return <DeletedContentPreview targetType={summary.targetType} />;
+  }
+
   if (isPostSummary(summary)) {
     return <PostContentPreview content={summary.content} />;
   }

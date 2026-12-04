@@ -4,7 +4,6 @@ import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetTextInput,
-  BottomSheetView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import {
@@ -312,7 +311,7 @@ export function AssistantChatModal({
       enableContentPanningGesture={false}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      android_keyboardInputMode="adjustPan"
       backdropComponent={renderBackdrop}
       onDismiss={() => {
         hasOpenedRef.current = false;
@@ -333,13 +332,12 @@ export function AssistantChatModal({
         width: 40,
       }}
     >
-      <BottomSheetView style={{ flex: 1 }}>
-        <View
-          className="flex-1 bg-app-surface dark:bg-app-surface-dark"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-        >
+      <View
+        className="min-h-0 flex-1 overflow-hidden bg-app-surface dark:bg-app-surface-dark"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+      >
           {/* Compact 1-Row Header (ChatGPT Mobile style) */}
-          <View className="flex-row items-center justify-between border-b border-app-border px-4 pb-3 pt-1 dark:border-app-border-dark">
+          <View className="shrink-0 flex-row items-center justify-between border-b border-app-border px-4 pb-3 pt-1 dark:border-app-border-dark">
             <TouchableOpacity
               onPress={() => setShowThreadsDrawer((prev) => !prev)}
               className="h-9 w-9 items-center justify-center rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark"
@@ -396,7 +394,7 @@ export function AssistantChatModal({
           </View>
 
           {/* Main Sheet Content */}
-          <View className="relative flex-1">
+          <View className="relative min-h-0 flex-1 overflow-hidden">
             {error ? (
               <View className="mx-3 mt-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-500/30 dark:bg-rose-500/10">
                 <Text className="text-xs text-rose-700 dark:text-rose-200">
@@ -457,7 +455,7 @@ export function AssistantChatModal({
               </View>
             ) : null}
 
-            <View className="flex-1">
+            <View className="min-h-0 flex-1 overflow-hidden">
               <AssistantMessageList
                 messages={messages}
                 isLoading={isLoading}
@@ -673,7 +671,7 @@ export function AssistantChatModal({
           </View>
 
           {/* Composer Footer */}
-          <View className="border-t border-app-border bg-app-surface px-3 pt-2.5 dark:border-app-border-dark dark:bg-app-surface-dark">
+          <View className="shrink-0 border-t border-app-border bg-app-surface px-3 pt-2.5 dark:border-app-border-dark dark:bg-app-surface-dark">
             <View className="flex-row items-end gap-2">
               <View className="flex-1 rounded-3xl border border-app-border bg-app-surface-elevated px-4 py-2 dark:border-app-border-dark dark:bg-app-surface-elevated-dark">
                 <BottomSheetTextInput
@@ -719,7 +717,6 @@ export function AssistantChatModal({
             </View>
           </View>
         </View>
-      </BottomSheetView>
     </BottomSheetModal>
   );
 }

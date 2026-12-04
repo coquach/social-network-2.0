@@ -53,6 +53,12 @@ export interface GroupInfoDTO {
   avatarUrl?: string;
 }
 
+export type PostModerationAction =
+  | 'ALLOW'
+  | 'ALLOW_WITH_WARNING'
+  | 'ALLOW_WITH_SUPPORT'
+  | 'HARD_BLOCK';
+
 /**
  * Complete post data transfer object
  */
@@ -72,6 +78,10 @@ export interface PostDTO {
   createdAt: Date;
   updatedAt: Date;
   reactedType?: ReactionType;
+  moderationAction?: PostModerationAction;
+  hasWarning?: boolean;
+  warningReason?: string;
+  needsMentalSupport?: boolean;
 }
 
 /**
@@ -91,6 +101,10 @@ export interface PostSnapshotDTO {
   postStat?: PostStatDTO;
   reactedType?: ReactionType;
   createdAt: Date;
+  moderationAction?: PostModerationAction;
+  hasWarning?: boolean;
+  warningReason?: string;
+  needsMentalSupport?: boolean;
 }
 
 export interface ShareSnapshotDTO {

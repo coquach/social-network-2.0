@@ -50,6 +50,11 @@ const UpdateSharePostModal = dynamic(
   { loading: () => null, ssr: false }
 );
 
+const CommentPostModal = dynamic(
+  () => import('../modals/comment-modal').then((mod) => ({ default: mod.CommentPostModal })),
+  { loading: () => null, ssr: false }
+);
+
 export const ModalProvider = () => {
   const [isMounted, setIsMounted] = useState(false);
 
@@ -70,6 +75,7 @@ export const ModalProvider = () => {
       <DeletePostModal />
       <UpdatePostModal />
       <UpdateSharePostModal />
+      <CommentPostModal />
     </>
   );
 };

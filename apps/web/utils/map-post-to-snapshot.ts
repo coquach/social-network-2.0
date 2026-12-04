@@ -16,6 +16,7 @@ export function mapPostToSnapshot(
   return {
     postId: post.id,
     userId: post.userId,
+    user: post.user,
     group: post.group,
 
     content: post.content,
@@ -35,5 +36,9 @@ export function mapPostToSnapshot(
     reactedType: post.reactedType,
 
     createdAt: post.createdAt,
+    moderationAction: post.moderationAction,
+    hasWarning: post.hasWarning,
+    warningReason: post.warningReason,
+    needsMentalSupport: post.needsMentalSupport,
   };
 }

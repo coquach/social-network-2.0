@@ -1,93 +1,147 @@
 'use client';
 
-import { NotificationCardCompact } from '@/components/notification-card-compact';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Bell } from 'lucide-react';
+import {
+  NotificationDTO,
+  useMarkAllNotificationsAsRead,
+  useMarkNotificationAsRead,
+  useNotifications,
+  useUnreadCount,
+} from '@repo/shared';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useNotifications, useUnreadCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from '@repo/shared/hooks';
-import { useAuth } from '@clerk/nextjs';
-import { Bell } from 'lucide-react';
-import Link from 'next/link';
-import { useState } from 'react';
+import { NotificationCardCompact } from '@/components/notification-card-compact';
+import { NotificationModerationDialog } from '@/components/notification-moderation-dialog';
 
 export const NotificationDropdown = () => {
-  const { userId } = useAuth();
   const [open, setOpen] = useState(false);
-  const { data, isLoading, fetchNextPage, hasNextPage } = useNotifications(
-    {},
-    { enabled: open }
-  );
+  const [moderationNotif, setModerationNotif] =
+    useState<NotificationDTO | null>(null);
+
+  const { data, isLoading } = useNotifications({}, { enabled: open });
   const notifications = data?.pages.flatMap((p) => p.data) ?? [];
   const { data: unreadCount } = useUnreadCount();
   const { mutate: markRead } = useMarkNotificationAsRead();
-  const { mutate: markReadAll } = useMarkAllNotificationsAsRead();
-  return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        <div className="relative h-full flex items-center justify-center p-2 hover:bg-sky-500/10 rounded-md cursor-pointer">
-          <Bell size={22} className="text-sky-400" fill="#38bdf8" />
-          {(unreadCount ?? 0) > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-xs w-4 h-4 flex items-center justify-center">
-              {unreadCount}
-            </span>
-          )}
-        </div>
-      </DropdownMenuTrigger>
+  const { mutate: markReadAll, isPending: isMarkingAll } =
+    useMarkAllNotificationsAsRead();
 
-      <DropdownMenuContent
-        className="w-96 bg-white shadow-xl rounded-xl border border-gray-200"
-        align="end"
-        sideOffset={8}
-      >
-        <div className="flex justify-between items-center px-3 py-2 border-b">
-          <span className="font-semibold text-sky-400">Thông báo</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              markReadAll();
-              setOpen(false);
-            }}
-            disabled={unreadCount === 0}
+  const unread = unreadCount ?? 0;
+
+  return (
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Thông báo"
+            className="relative h-full flex items-center justify-center p-2 hover:bg-sky-500/10 rounded-md cursor-pointer transition-colors"
           >
-            Đánh dấu đã đọc tất cả
-          </Button>
-        </div>
-        {/* Nội dung */}
-        <div className="flex flex-col gap-2 p-2">
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <NotificationCardCompact.Skeleton key={i} />
-            ))
-          ) : notifications.length === 0 ? (
-            <div className="p-3 text-sm text-gray-500 text-center">
-              Chưa có thông báo
+            <Bell size={22} className="text-sky-500" />
+            {unread > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white rounded-full text-[10px] font-semibold min-w-4 h-4 px-1 flex items-center justify-center ring-2 ring-white">
+                {unread > 99 ? '99+' : unread}
+              </span>
+            )}
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          className="w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100 bg-white p-0 overflow-hidden"
+          align="end"
+          sideOffset={8}
+        >
+          {/* Sticky Header */}
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-xs border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-slate-900">
+                Thông báo
+              </span>
+              {unread > 0 && (
+                <span className="px-2 py-0.5 text-[11px] rounded-full bg-sky-100 text-sky-700 font-semibold">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
             </div>
-          ) : (
-            notifications.slice(0, 5).map((notif) => (
-              <DropdownMenuItem
-                key={notif._id}
-                asChild
-                className="p-0 focus:bg-transparent"
+
+            <button
+              type="button"
+              onClick={() => markReadAll()}
+              disabled={unread === 0 || isMarkingAll}
+              className="text-xs font-medium text-sky-600 hover:text-sky-700 disabled:text-slate-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              Đánh dấu đã đọc tất cả
+            </button>
+          </div>
+
+          {/* Notification List */}
+          <div className="max-h-[420px] overflow-y-auto overflow-x-hidden divide-y divide-slate-100">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <NotificationCardCompact.Skeleton key={i} />
+              ))
+            ) : notifications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
+                <div className="w-11 h-11 rounded-full bg-sky-50 flex items-center justify-center mb-2.5">
+                  <Bell size={20} className="text-sky-400" />
+                </div>
+                <p className="text-sm font-medium text-slate-700">
+                  Chưa có thông báo
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Các cập nhật mới sẽ hiển thị tại đây.
+                </p>
+              </div>
+            ) : (
+              notifications.slice(0, 6).map((notif) => (
+                <DropdownMenuItem
+                  key={notif._id}
+                  asChild
+                  className="p-0 rounded-none focus:bg-transparent"
+                >
+                  <NotificationCardCompact
+                    notif={notif}
+                    onClick={(id) => {
+                      markRead(id);
+                      setOpen(false);
+                    }}
+                    onOpenModeration={(item) => {
+                      setOpen(false);
+                      setModerationNotif(item);
+                    }}
+                  />
+                </DropdownMenuItem>
+              ))
+            )}
+          </div>
+
+          {/* Sticky Footer */}
+          <div className="sticky bottom-0 z-10 border-t border-slate-100 bg-slate-50/50">
+            <DropdownMenuItem asChild className="p-0 rounded-none focus:bg-transparent">
+              <Link
+                href="/notifications"
+                onClick={() => setOpen(false)}
+                className="w-full flex items-center justify-center bg-slate-50/50 hover:bg-sky-50 text-sky-600 font-medium text-xs py-3 transition-colors cursor-pointer"
               >
-                <NotificationCardCompact notif={notif} onClick={markRead} />
-              </DropdownMenuItem>
-            ))
-          )}
-        </div>
-        <DropdownMenuItem asChild>
-          <Link
-            href="/notifications"
-            className="w-full flex items-center justify-center py-2 text-sm text-sky-500 hover:bg-sky-500/10 cursor-pointer"
-          >
-            Xem tất cả
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+                Xem tất cả thông báo
+              </Link>
+            </DropdownMenuItem>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <NotificationModerationDialog
+        notif={moderationNotif}
+        open={Boolean(moderationNotif)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setModerationNotif(null);
+        }}
+      />
+    </>
   );
 };

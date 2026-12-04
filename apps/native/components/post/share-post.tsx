@@ -18,7 +18,7 @@ export interface SharePostProps {
 
 function SharePostComponent({
   data,
-  author: _author,
+  author,
   originalAuthor,
   compact = false,
 }: SharePostProps) {
@@ -30,6 +30,7 @@ function SharePostComponent({
     >
       <PostHeader
         data={data}
+        author={author}
         postId={data.post?.postId ?? ''}
         shareId={data.shareId}
         createdAt={data.createdAt}

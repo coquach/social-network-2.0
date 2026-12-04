@@ -5,7 +5,7 @@ import { useToast } from 'heroui-native/toast';
 import React from 'react';
 import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { useGroupPermission } from '@repo/shared';
+import { getGroupCategoryLabel, useGroupPermission } from '@repo/shared';
 import {
   useAcceptGroupInvite,
   useCurrentUser,
@@ -27,6 +27,7 @@ import {
   UserDTO,
 } from '@repo/shared/types';
 
+import { GroupAvatarImage, GroupCoverImage } from '~/components/groups/group-media';
 import { AppLoadingBlock } from '~/components/ui/app-loading';
 import { AppModal } from '~/components/ui/app-modal';
 import { AppToast } from '~/components/ui/app-toast';
@@ -175,18 +176,23 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
   return (
     <View className="rounded-3xl bg-app-surface pb-4 dark:bg-app-surface-dark">
       <View className="h-44 w-full overflow-hidden rounded-t-3xl bg-slate-200 dark:bg-slate-800">
-        {group.coverImageUrl ? (
-          <Image
-            source={{ uri: group.coverImageUrl }}
-            className="h-full w-full"
-            resizeMode="cover"
-          />
-        ) : null}
+        <GroupCoverImage
+          uri={group.coverImageUrl}
+          groupId={group.id}
+          groupName={group.name}
+          iconSize={64}
+        />
       </View>
 
       <View className="px-4">
         <View className="-mt-12 h-24 w-24 overflow-hidden rounded-3xl border-4 border-app-surface bg-slate-100 shadow-sm dark:border-app-surface-dark">
-          <Image source={{ uri: group.avatarUrl }} className="h-full w-full" />
+          <GroupAvatarImage
+            uri={group.avatarUrl}
+            groupId={group.id}
+            groupName={group.name}
+            textClassName="text-3xl"
+            iconSize={36}
+          />
         </View>
 
         <View className="mt-3">
@@ -207,6 +213,27 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
           <Text className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             {group.description || 'Chưa có mô tả'}
           </Text>
+          {group.category || (group.tags && group.tags.length > 0) ? (
+            <View className="mt-2.5 flex-row flex-wrap items-center gap-1.5">
+              {group.category ? (
+                <View className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 dark:border-sky-800/60 dark:bg-sky-950/40">
+                  <Text className="text-xs font-medium text-sky-700 dark:text-sky-300">
+                    {getGroupCategoryLabel(group.category)}
+                  </Text>
+                </View>
+              ) : null}
+              {group.tags?.filter(Boolean).map((tag) => (
+                <View
+                  key={tag}
+                  className="rounded-full bg-slate-100 px-2.5 py-0.5 dark:bg-slate-800"
+                >
+                  <Text className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    #{tag}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <View className="mt-5 gap-2">

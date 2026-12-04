@@ -9,6 +9,7 @@ import { Skeleton } from '../ui/skeleton';
 import PostActions from './post-action';
 import PostHeader from './post-header';
 import PostMedia from './post-media';
+import { PostSupportBanner, PostWarningNotice } from './post-moderation';
 import PostStats from './post-stats';
 
 interface PostCardFullProps {
@@ -21,6 +22,7 @@ interface PostCardFullProps {
  */
 const PostCardFullComponent = ({ data }: PostCardFullProps) => {
   const router = useRouter();
+
   const goToPost = useCallback(() => {
     if (!data?.postId) return;
     router.push(`/posts/${data.postId}`);
@@ -35,14 +37,30 @@ const PostCardFullComponent = ({ data }: PostCardFullProps) => {
         audience={data.audience}
         createdAt={data.createdAt}
       />
-      <TextCollapse
-        text={data.content}
-        maxLength={100}
-        className="min-w-0 text-[15px] leading-6 text-card-foreground"
-        textClassName="wrap-break-word"
-        buttonClassName="mt-1 text-sm"
+
+      {data.needsMentalSupport ? (
+        <PostSupportBanner postId={data.postId} authorId={data.userId} />
+      ) : null}
+
+      <div className="space-y-4">
+        <TextCollapse
+          text={data.content}
+          maxLength={100}
+          className="min-w-0 text-[15px] leading-6 text-card-foreground"
+          textClassName="wrap-break-word"
+          buttonClassName="mt-1 text-sm"
+        />
+        <PostMedia media={data.mediaPreviews} onClick={goToPost} />
+      </div>
+
+      <PostWarningNotice
+        authorId={data.userId}
+        hasWarning={data.hasWarning}
+        warningReason={data.warningReason}
+        needsMentalSupport={data.needsMentalSupport}
+        moderationAction={data.moderationAction}
       />
-      <PostMedia media={data.mediaPreviews} onClick={goToPost} />
+
       <PostStats
         targetId={data.postId}
         targetType={TargetType.POST}
@@ -109,6 +127,10 @@ export const PostCardFull = Object.assign(
   React.memo(PostCardFullComponent, (prev, next) => {
     return (
       prev.data.postId === next.data.postId &&
+      prev.data.user?.id === next.data.user?.id &&
+      prev.data.user?.firstName === next.data.user?.firstName &&
+      prev.data.user?.lastName === next.data.user?.lastName &&
+      prev.data.user?.avatarUrl === next.data.user?.avatarUrl &&
       prev.data.content === next.data.content &&
       prev.data.audience === next.data.audience &&
       prev.data.reactedType === next.data.reactedType &&
@@ -116,7 +138,11 @@ export const PostCardFull = Object.assign(
       prev.data.mediaPreviews?.length === next.data.mediaPreviews?.length &&
       prev.data.postStat?.reactions === next.data.postStat?.reactions &&
       prev.data.postStat?.comments === next.data.postStat?.comments &&
-      prev.data.postStat?.shares === next.data.postStat?.shares
+      prev.data.postStat?.shares === next.data.postStat?.shares &&
+      prev.data.hasWarning === next.data.hasWarning &&
+      prev.data.warningReason === next.data.warningReason &&
+      prev.data.needsMentalSupport === next.data.needsMentalSupport &&
+      prev.data.moderationAction === next.data.moderationAction
     );
   }),
   {

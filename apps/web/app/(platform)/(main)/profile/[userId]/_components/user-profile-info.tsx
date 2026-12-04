@@ -45,7 +45,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 
 export const UserProfileInfo = () => {
-  const { userId } = useParams<{ userId?: string }>() ?? {};
+  const params = useParams<{ userId: string }>();
+  const userId = params?.userId;
   const router = useRouter();
   const {
     data: fetchedUser,

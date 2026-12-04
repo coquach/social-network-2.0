@@ -1,22 +1,89 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  NotificationDTO,
   extractProactiveCheckinContext,
   getNotificationRoute,
+  resolveNotificationDisplay,
   useAssistantStore,
+  useDeleteNotification,
   useMarkAllNotificationsAsRead,
   useMarkNotificationAsRead,
   useNotifications,
+  useUnreadCount,
 } from '@repo/shared';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import { AppBackButton, AppHeader, AppHeaderIconButton } from '~/components/ui/app-header';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { NotificationAvatar } from '~/components/notifications/notification-avatar';
+import { NotificationModerationModal } from '~/components/notifications/notification-moderation-modal';
+import {
+  AppBackButton,
+  AppHeader,
+  AppHeaderIconButton,
+} from '~/components/ui/app-header';
 import { AppScreen } from '~/components/ui/app-screen';
-import { formatFriendlyTime } from '~/utils/format-relative-time';
+
+type NotificationFilterKey =
+  | 'all'
+  | 'unread'
+  | 'moderation'
+  | 'wellness'
+  | 'interaction';
+
+interface FilterTab {
+  key: NotificationFilterKey;
+  label: string;
+  params: { isRead?: boolean; category?: string };
+}
+
+const FILTER_TABS: FilterTab[] = [
+  { key: 'all', label: 'Tất cả', params: {} },
+  { key: 'unread', label: 'Chưa đọc', params: { isRead: false } },
+  { key: 'moderation', label: 'Kiểm duyệt', params: { category: 'MODERATION' } },
+  {
+    key: 'wellness',
+    label: 'Hỗ trợ & Sức khỏe',
+    params: { category: 'WELLNESS' },
+  },
+  {
+    key: 'interaction',
+    label: 'Tương tác',
+    params: { category: 'INTERACTION' },
+  },
+];
+
+function NotificationRowSkeleton() {
+  return (
+    <View className="flex-row items-start px-4 py-3.5 border-b border-slate-100 dark:border-app-border-dark bg-white dark:bg-app-bg-dark">
+      <View className="w-11 h-11 rounded-xl bg-slate-200/80 dark:bg-slate-800 mr-3" />
+      <View className="flex-1 gap-2">
+        <View className="flex-row justify-between items-center">
+          <View className="h-3.5 w-36 rounded bg-slate-200/80 dark:bg-slate-800" />
+          <View className="h-3 w-16 rounded bg-slate-100 dark:bg-slate-800/70" />
+        </View>
+        <View className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800/70" />
+        <View className="h-3 w-3/4 rounded bg-slate-100 dark:bg-slate-800/70" />
+      </View>
+    </View>
+  );
+}
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const [filterUnread, setFilterUnread] = useState<boolean>(false);
+  const [activeFilter, setActiveFilter] =
+    useState<NotificationFilterKey>('all');
+  const [moderationNotif, setModerationNotif] =
+    useState<NotificationDTO | null>(null);
+
+  const currentTab =
+    FILTER_TABS.find((t) => t.key === activeFilter) ?? FILTER_TABS[0];
 
   const {
     data,
@@ -25,56 +92,34 @@ export default function NotificationsScreen() {
     hasNextPage,
     fetchNextPage,
     refetch,
-    isRefetching
+    isRefetching,
   } = useNotifications({
-    type: undefined,
-    isRead: filterUnread ? false : undefined,
-    limit: 20
+    ...currentTab.params,
+    limit: 20,
   });
 
-  const { mutate: markAllRead } = useMarkAllNotificationsAsRead();
+  const { data: unreadCount } = useUnreadCount();
+  const { mutate: markAllRead, isPending: isMarkingAll } =
+    useMarkAllNotificationsAsRead();
   const { mutate: markAsRead } = useMarkNotificationAsRead();
+  const { mutate: deleteNotif } = useDeleteNotification();
+  const openWithProactiveContext = useAssistantStore(
+    (s) => s.openWithProactiveContext,
+  );
 
   const notifications = data?.pages.flatMap((page) => page.data) ?? [];
+  const unread = unreadCount ?? 0;
 
-  const getNotificationProps = (type: string) => {
-    switch (type) {
-      case 'friendship_request':
-        return { title: 'Yêu cầu kết bạn', icon: 'person-add', color: '#0ea5e9', bg: 'bg-sky-500/10' };
-      case 'friendship_accept':
-        return { title: 'Chấp nhận kết bạn', icon: 'person-add-outline', color: '#10b981', bg: 'bg-emerald-500/10' };
-      case 'reaction':
-        return { title: 'Tương tác mới', icon: 'heart', color: '#ef4444', bg: 'bg-red-500/10' };
-      case 'comment':
-        return { title: 'Bình luận mới', icon: 'chatbubble', color: '#3b82f6', bg: 'bg-blue-500/10' };
-      case 'reply_comment':
-        return { title: 'Phản hồi bình luận', icon: 'chatbubbles', color: '#3b82f6', bg: 'bg-blue-500/10' };
-      case 'share':
-        return { title: 'Lượt chia sẻ mới', icon: 'share-social', color: '#8b5cf6', bg: 'bg-violet-500/10' };
-      case 'follow':
-        return { title: 'Người theo dõi mới', icon: 'person-circle', color: '#14b8a6', bg: 'bg-teal-500/10' };
-      case 'group_noti':
-        return { title: 'Thông báo nhóm', icon: 'people', color: '#f59e0b', bg: 'bg-amber-500/10' };
-      case 'group_invite':
-        return { title: 'Lời mời vào nhóm', icon: 'mail-open', color: '#f59e0b', bg: 'bg-amber-500/10' };
-      case 'post_mention':
-        return { title: 'Lượt nhắc đến', icon: 'at', color: '#f59e0b', bg: 'bg-amber-500/10' };
-      case 'proactive_intervention':
-        return { title: 'Gợi ý đồng hành', icon: 'sparkles', color: '#6366f1', bg: 'bg-indigo-500/10' };
-      case 'system':
-        return { title: 'Hệ thống', icon: 'information-circle', color: '#64748b', bg: 'bg-slate-500/10' };
-      default:
-        return { title: 'Thông báo mới', icon: 'notifications', color: '#0ea5e9', bg: 'bg-sky-500/10' };
+  const handlePressItem = (item: NotificationDTO) => {
+    const display = resolveNotificationDisplay(item);
+    if (display.isUnread) {
+      markAsRead(item._id);
     }
-  };
 
-
-
-  const openWithProactiveContext = useAssistantStore((s) => s.openWithProactiveContext);
-
-  const handlePressItem = (item: any) => {
-    const isRead = item.isRead ?? item.status === 'read';
-    if (!isRead) markAsRead(item._id);
+    if (display.isContentBlocked) {
+      setModerationNotif(item);
+      return;
+    }
 
     const proactiveCtx = extractProactiveCheckinContext(item);
     if (proactiveCtx) {
@@ -83,92 +128,171 @@ export default function NotificationsScreen() {
     }
 
     const route = getNotificationRoute(item, 'native');
-    if (route && route !== '/notifications' && route !== '/(stack)/notifications') {
-      router.push(route as any);
+    if (
+      route &&
+      route !== '/notifications' &&
+      route !== '/(stack)/notifications'
+    ) {
+      router.push(route as never);
     }
   };
 
-  const renderItem = ({ item }: { item: any }) => {
-    const isRead = item.isRead ?? item.status === 'read';
-    const props = getNotificationProps(item.type);
-    
+  const renderItem = ({ item }: { item: NotificationDTO }) => {
+    const display = resolveNotificationDisplay(item);
+
     return (
       <Pressable
         onPress={() => handlePressItem(item)}
-        className={`p-4 border-b border-app-border dark:border-app-border-dark flex-row items-start ${isRead ? 'bg-app-bg dark:bg-app-bg-dark opacity-80' : 'bg-sky-500/5'}`}
+        className={`px-4 py-3.5 border-b border-slate-100 dark:border-app-border-dark flex-row items-start ${
+          display.isUnread
+            ? 'bg-sky-50/60 dark:bg-sky-500/10'
+            : 'bg-white dark:bg-app-bg-dark'
+        }`}
       >
-        <View className={`h-11 w-11 rounded-full ${props.bg} items-center justify-center mr-3 mt-0.5`}>
-          <Ionicons name={props.icon as any} size={22} color={props.color} />
+        <NotificationAvatar display={display} />
+
+        <View className="flex-1 min-w-0">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row items-center gap-1.5 flex-1 min-w-0">
+              <Text
+                numberOfLines={1}
+                className="text-sm font-semibold text-slate-900 dark:text-app-fg-dark shrink"
+              >
+                {display.displayTitle}
+              </Text>
+              {display.isUnread && (
+                <View className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
+              )}
+            </View>
+
+            <Text className="text-[11px] text-slate-400 shrink-0">
+              {display.relativeTime}
+            </Text>
+          </View>
+
+          {display.displayMessage ? (
+            <Text className="text-[13px] text-slate-600 dark:text-app-fg-muted-dark leading-5 mt-1">
+              {display.displayMessage}
+            </Text>
+          ) : null}
         </View>
-        <View className="flex-1">
-          <Text className="text-sm font-bold text-app-fg dark:text-app-fg-dark">
-            {props.title}
-          </Text>
-          <Text 
-            className={`text-sm mt-1 leading-5 ${isRead ? 'text-app-fg-muted dark:text-app-fg-muted-dark' : 'text-app-fg dark:text-app-fg-dark'}`}
-          >
-            {item.message || 'Bạn có một thông báo mới'}
-          </Text>
-          <Text className="text-xs text-app-fg-muted dark:text-app-fg-muted-dark mt-2 font-medium">
-            {formatFriendlyTime(item.createdAt)}
-          </Text>
-        </View>
-        {!isRead && (
-          <View className="h-2.5 w-2.5 rounded-full bg-app-primary mt-2 ml-2" />
-        )}
+
+        <Pressable
+          hitSlop={8}
+          onPress={(e) => {
+            e.stopPropagation();
+            deleteNotif(item._id);
+          }}
+          className="ml-2 p-1.5 rounded-lg active:bg-rose-50 dark:active:bg-rose-500/15"
+          accessibilityLabel="Xóa thông báo"
+        >
+          <Ionicons name="trash-outline" size={16} color="#94a3b8" />
+        </Pressable>
       </Pressable>
     );
   };
 
   return (
     <AppScreen className="px-0 py-0">
-      <View className="flex-1 bg-app-bg dark:bg-app-bg-dark">
+      <View className="flex-1 bg-slate-50 dark:bg-app-bg-dark">
         <AppHeader
           leading={<AppBackButton />}
           trailing={
             <AppHeaderIconButton
               icon="settings-outline"
               variant="ghost"
-              onPress={() => router.push('/(stack)/notification-settings')}
+              onPress={() => router.push('/(stack)/settings/notification-settings' as never)}
             />
           }
           contentClassName="items-center justify-center"
         >
-          <Text className="text-center text-[22px] font-extrabold tracking-tight text-app-fg dark:text-app-fg-dark">
-            Thông báo
-          </Text>
+          <View className="flex-row items-center justify-center gap-2">
+            <Text className="text-center text-[20px] font-extrabold tracking-tight text-slate-900 dark:text-app-fg-dark">
+              Thông báo
+            </Text>
+            {unread > 0 && (
+              <View className="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20">
+                <Text className="text-xs font-semibold text-sky-700 dark:text-sky-300">
+                  {unread > 99 ? '99+' : unread}
+                </Text>
+              </View>
+            )}
+          </View>
         </AppHeader>
 
-        <View className="flex-row px-4 py-2 gap-2 border-b border-app-border dark:border-app-border-dark">
-          <Pressable
-            onPress={() => setFilterUnread(!filterUnread)}
-            className={`px-4 py-1.5 rounded-full border ${filterUnread ? 'bg-app-primary border-app-primary' : 'border-app-border dark:border-app-border-dark'}`}
+        {/* Filter Tabs & Mark All Read */}
+        <View className="bg-white dark:bg-app-bg-dark border-b border-slate-100 dark:border-app-border-dark pt-2 pb-2.5">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
           >
-            <Text className={`text-sm font-medium ${filterUnread ? 'text-white' : 'text-app-fg dark:text-app-fg-dark'}`}>
-              Chưa đọc
-            </Text>
-          </Pressable>
-          <View className="flex-1" />
-          <Pressable
-            onPress={() => markAllRead()}
-            className="px-2 py-1.5 justify-center"
-          >
-            <Text className="text-sm font-medium text-app-primary">
-              Đánh dấu tất cả đã đọc
-            </Text>
-          </Pressable>
+            {FILTER_TABS.map((tab) => {
+              const isActive = tab.key === activeFilter;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setActiveFilter(tab.key)}
+                  className={`px-3.5 py-1.5 rounded-full border ${
+                    isActive
+                      ? 'bg-sky-500 border-sky-500'
+                      : 'bg-white dark:bg-app-surface-dark border-slate-200 dark:border-app-border-dark'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-medium ${
+                      isActive
+                        ? 'text-white font-semibold'
+                        : 'text-slate-600 dark:text-app-fg-muted-dark'
+                    }`}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {unread > 0 && (
+            <View className="flex-row justify-end px-4 mt-2">
+              <Pressable
+                onPress={() => markAllRead()}
+                disabled={isMarkingAll}
+                className="flex-row items-center gap-1 py-0.5"
+              >
+                <Ionicons name="checkmark-done" size={15} color="#0284c7" />
+                <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">
+                  Đánh dấu tất cả đã đọc
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
+        {/* List */}
         <View className="flex-1">
           {isLoading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator size="large" color="#0ea5e9" />
+            <View>
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <NotificationRowSkeleton key={idx} />
+              ))}
             </View>
           ) : notifications.length === 0 ? (
             <View className="flex-1 items-center justify-center p-8">
-              <Ionicons name="notifications-off-outline" size={48} color="#94a3b8" />
-              <Text className="text-center text-app-fg-muted dark:text-app-fg-muted-dark mt-4 text-base">
-                Không có thông báo nào
+              <View className="w-16 h-16 rounded-full bg-sky-50 dark:bg-sky-500/15 items-center justify-center mb-4">
+                <Ionicons
+                  name="notifications-outline"
+                  size={30}
+                  color="#38bdf8"
+                />
+              </View>
+              <Text className="text-base font-semibold text-slate-800 dark:text-app-fg-dark text-center">
+                {activeFilter === 'all'
+                  ? 'Chưa có thông báo nào'
+                  : `Không có thông báo trong mục "${currentTab.label}"`}
+              </Text>
+              <Text className="text-sm text-slate-500 dark:text-app-muted-fg-dark text-center mt-1.5">
+                Các hoạt động mới, tương tác và cập nhật từ Sentimeta sẽ xuất hiện ở đây.
               </Text>
             </View>
           ) : (
@@ -196,6 +320,12 @@ export default function NotificationsScreen() {
           )}
         </View>
       </View>
+
+      <NotificationModerationModal
+        notif={moderationNotif}
+        visible={Boolean(moderationNotif)}
+        onClose={() => setModerationNotif(null)}
+      />
     </AppScreen>
   );
 }

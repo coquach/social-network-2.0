@@ -48,28 +48,28 @@ export const userService = {
    * Send friend request
    */
   async sendFriendRequest(userId: string): Promise<void> {
-    return getApiClient().post(`/users/${userId}/friend-request`);
+    return getApiClient().post(`/social/request/${userId}`, {});
   },
 
   /**
    * Accept friend request
    */
-  async acceptFriendRequest(requestId: string): Promise<void> {
-    return getApiClient().post(`/friend-requests/${requestId}/accept`);
+  async acceptFriendRequest(requesterId: string): Promise<void> {
+    return getApiClient().post(`/social/accept/${requesterId}`, {});
   },
 
   /**
    * Reject friend request
    */
-  async rejectFriendRequest(requestId: string): Promise<void> {
-    return getApiClient().post(`/friend-requests/${requestId}/reject`);
+  async rejectFriendRequest(requesterId: string): Promise<void> {
+    return getApiClient().post(`/social/decline/${requesterId}`, {});
   },
 
   /**
    * Remove friend
    */
   async removeFriend(userId: string): Promise<void> {
-    return getApiClient().delete(`/users/${userId}/friend`);
+    return getApiClient().post(`/social/remove/${userId}`, {});
   },
 
   /**
@@ -79,20 +79,20 @@ export const userService = {
     cursor?: string;
     limit?: number;
   }): Promise<CursorPageResponse<any>> {
-    return getApiClient().getCursorPage('/friend-requests', { params });
+    return getApiClient().getCursorPage('/social/requests', { params });
   },
 
   /**
    * Block user
    */
   async blockUser(userId: string): Promise<void> {
-    return getApiClient().post(`/users/${userId}/block`);
+    return getApiClient().post(`/social/block/${userId}`, {});
   },
 
   /**
    * Unblock user
    */
   async unblockUser(userId: string): Promise<void> {
-    return getApiClient().delete(`/users/${userId}/block`);
+    return getApiClient().post(`/social/unblock/${userId}`, {});
   },
 };

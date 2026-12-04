@@ -29,7 +29,7 @@ export default function SearchPageClient() {
 
   const rawQ = params?.get('q') ?? '';
   const q = rawQ.trim();
-  const paramType = params?.get('type') as SearchType | null;
+  const paramType = (params?.get('type') ?? null) as SearchType | null;
   const type: SearchType = SEARCH_TYPES.includes(paramType ?? 'posts')
     ? (paramType as SearchType)
     : 'posts';
@@ -39,8 +39,8 @@ export default function SearchPageClient() {
   const emotion = emotionParam ? (emotionParam as Emotion) : undefined;
 
   // group filters
-  const privacyParam = params?.get('privacy') as GroupPrivacy | null;
-  const sortByParam = params?.get('sortBy') as SearchGroupSortBy | null;
+  const privacyParam = (params?.get('privacy') ?? null) as GroupPrivacy | null;
+  const sortByParam = (params?.get('sortBy') ?? null) as SearchGroupSortBy | null;
   const privacy = privacyParam ?? undefined;
   const sortBy = sortByParam ?? undefined;
 

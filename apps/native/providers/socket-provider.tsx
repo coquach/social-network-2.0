@@ -57,6 +57,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
     }
 
     let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let serverDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const socket = io(`${wsURL}/chat`, {
       transports: ["websocket"],
@@ -111,6 +112,23 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       setChatConnected(false);
       debugLog("disconnected", { socketId: socket.id, reason });
       stopHeartbeat();
+
+      // Socket.IO does not auto-reconnect after "io server disconnect"
+      if (
+        reason === "io server disconnect" &&
+        appStateRef.current === "active"
+      ) {
+        if (serverDisconnectTimer) {
+          clearTimeout(serverDisconnectTimer);
+        }
+        serverDisconnectTimer = setTimeout(() => {
+          serverDisconnectTimer = null;
+          if (!socket.connected && appStateRef.current === "active") {
+            debugLog("reconnecting after io server disconnect");
+            socket.connect();
+          }
+        }, 1_500);
+      }
     });
 
     socket.on("connect_error", (error) => {
@@ -160,6 +178,10 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
           debugLog("app background, disconnecting socket", {
             socketId: socket.id,
           });
+          if (serverDisconnectTimer) {
+            clearTimeout(serverDisconnectTimer);
+            serverDisconnectTimer = null;
+          }
           stopHeartbeat();
 
           if (socket.connected || socket.active) {
@@ -174,6 +196,10 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
 
     return () => {
       debugLog("cleanup socket provider", { socketId: socket.id });
+      if (serverDisconnectTimer) {
+        clearTimeout(serverDisconnectTimer);
+        serverDisconnectTimer = null;
+      }
       stopHeartbeat();
 
       appStateSubscription.remove();

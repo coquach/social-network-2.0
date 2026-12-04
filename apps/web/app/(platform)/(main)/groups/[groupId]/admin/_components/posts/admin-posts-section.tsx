@@ -46,7 +46,16 @@ export const GroupAdminPostsSection = ({ groupId }: Props) => {
 
   const allPosts: PostSnapshotDTO[] = useMemo(() => {
     if (!data?.pages) return [];
-    return data.pages.flatMap((p) => (p.data ?? []).map((post) => ({ ...post, postId: post.id } as unknown as PostSnapshotDTO)));
+    return data.pages.flatMap((p) =>
+      (p.data ?? []).map((post) => {
+        const raw = post as typeof post & { postId?: string; _id?: string };
+        const resolvedId = raw.postId ?? raw.id ?? raw._id;
+        return {
+          ...post,
+          postId: resolvedId,
+        } as unknown as PostSnapshotDTO;
+      }),
+    );
   }, [data]);
 
   // Sentinel cho infinite scroll ngang (ở cuối carousel)
@@ -176,8 +185,15 @@ export const GroupAdminPostsSection = ({ groupId }: Props) => {
             </div>
 
             <CarouselContent >
-              {allPosts.map((post) => (
-                <CarouselItem key={post.postId} className="md:basis-full">
+              {allPosts.map((post, idx) => (
+                <CarouselItem
+                  key={
+                    post.postId ??
+                    (post as typeof post & { id?: string }).id ??
+                    idx
+                  }
+                  className="md:basis-full"
+                >
                   <ModerationPostSlide groupId={groupId} post={post} />
                 </CarouselItem>
               ))}

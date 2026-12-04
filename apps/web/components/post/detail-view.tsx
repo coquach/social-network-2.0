@@ -10,6 +10,7 @@ import PostStats from '@/components/post/post-stats';
 import { cn } from '@/lib/utils';
 import { TextCollapse } from '@/components/text-collapse';
 import { PostDTO, SharePostDTO, PostSnapshotDTO, SharePostSnapshotDTO } from '@repo/shared';
+import { useUser } from '@repo/shared/hooks';
 import { mapPostToSnapshot } from '@/utils/map-post-to-snapshot';
 import { mapShareToSnapshot } from '@/utils/map-share-to-snapshot';
 import SharedPostPreview from './share-post-review';
@@ -26,6 +27,12 @@ interface DetailViewProps {
 }
 
 export function DetailView({ type, post, share, isLoading, isError, isModal }: DetailViewProps) {
+  const authorId = type === RootType.POST ? post?.userId : share?.userId;
+  const hasAuthor = type === RootType.POST ? !!post?.user : !!share?.user;
+  const { data: fetchedAuthor } = useUser(authorId ?? '', {
+    enabled: !!authorId && !hasAuthor,
+  });
+
   if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-6">
@@ -37,11 +44,23 @@ export function DetailView({ type, post, share, isLoading, isError, isModal }: D
     );
   }
 
-  const data = type === RootType.POST && post
+  const mappedData = type === RootType.POST && post
     ? mapPostToSnapshot(post, { previewLimit: post.media?.length ?? 0 })
     : type === RootType.SHARE && share
       ? mapShareToSnapshot(share, { previewLimit: share.post?.media?.length ?? 0 })
       : null;
+
+  const data = mappedData && !mappedData.user && fetchedAuthor
+    ? {
+        ...mappedData,
+        user: {
+          id: fetchedAuthor.id,
+          firstName: fetchedAuthor.firstName,
+          lastName: fetchedAuthor.lastName,
+          avatarUrl: fetchedAuthor.avatarUrl,
+        },
+      }
+    : mappedData;
 
   if (isError || !data) {
     return (

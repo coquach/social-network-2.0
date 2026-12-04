@@ -39,6 +39,16 @@ export const getNotificationRoute = (
     return '/notifications';
   }
 
+  // 0. Prefer backend actionUrl on web if it is a valid internal path
+  if (
+    platform === 'web' &&
+    'actionUrl' in data &&
+    typeof data.actionUrl === 'string' &&
+    data.actionUrl.startsWith('/')
+  ) {
+    return data.actionUrl;
+  }
+
   // 1. Extract type
   const type = typeof data.type === 'string' ? data.type : '';
   if (!type) {

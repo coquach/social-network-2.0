@@ -39,18 +39,29 @@ const getWebNotificationRoute = (data) => {
   }
 };
 
-// Initialize Firebase with dynamic config
-const initFirebase = async () => {
+// Initialize Firebase synchronously on initial worker evaluation
+// (required so Firebase's push / notificationclick listeners register synchronously)
+const params = new URL(self.location.href).searchParams;
+const firebaseConfig = {
+  apiKey: params.get('apiKey') || '',
+  authDomain: params.get('authDomain') || '',
+  projectId: params.get('projectId') || '',
+  storageBucket: params.get('storageBucket') || '',
+  messagingSenderId: params.get('messagingSenderId') || '',
+  appId: params.get('appId') || '',
+};
+
+if (
+  firebaseConfig.apiKey &&
+  firebaseConfig.projectId &&
+  firebaseConfig.messagingSenderId &&
+  firebaseConfig.appId
+) {
   try {
-    const response = await fetch('/api/firebase-config');
-    if (!response.ok) throw new Error('Failed to fetch firebase config');
-    
-    const firebaseConfig = await response.json();
-    
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
-    
+
     messaging = firebase.messaging();
 
     // Handle background messages
@@ -73,10 +84,9 @@ const initFirebase = async () => {
   } catch (error) {
     console.error('[firebase-messaging-sw.js] Initialization error:', error);
   }
-};
-
-// Start initialization
-initFirebase();
+} else {
+  console.warn('[firebase-messaging-sw.js] Missing Firebase config in SW URL params');
+}
 
 // Handle notification click
 self.addEventListener('notificationclick', (event) => {

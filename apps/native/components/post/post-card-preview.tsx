@@ -6,6 +6,10 @@ import { cn } from '~/lib/cn';
 import { PostContent } from './post-content';
 import { PostHeader } from './post-header';
 import { PostMedia } from './post-media';
+import {
+  NativePostSupportBanner,
+  NativePostWarningNotice,
+} from './post-moderation';
 import type { PostSnapshotDTO, UserSnapshotDTO } from '@repo/shared';
 
 export interface PostCardPreviewProps {
@@ -22,7 +26,7 @@ export interface PostCardPreviewProps {
 
 export function PostCardPreview({
   data,
-  author: _author,
+  author,
   embedded = false,
   showSettings = true,
   collapsedLines,
@@ -56,12 +60,20 @@ export function PostCardPreview({
     <AppCard className={cardClassName}>
       <PostHeader
         data={data}
+        author={author}
         postId={data.postId}
         createdAt={data.createdAt}
         audience={data.audience}
         compact={embedded}
         showSettings={showSettings}
       />
+
+      {data.needsMentalSupport ? (
+        <NativePostSupportBanner
+          postId={data.postId}
+          authorId={data.userId}
+        />
+      ) : null}
 
       <PostContent text={data.content} collapsedLines={contentLines} />
 
@@ -70,6 +82,14 @@ export function PostCardPreview({
         mediaRemaining={data.mediaRemaining}
         size={mediaSize}
         onPressMedia={handlePressMedia}
+      />
+
+      <NativePostWarningNotice
+        authorId={data.userId}
+        hasWarning={data.hasWarning}
+        warningReason={data.warningReason}
+        needsMentalSupport={data.needsMentalSupport}
+        moderationAction={data.moderationAction}
       />
     </AppCard>
   );

@@ -4,6 +4,7 @@
  */
 
 import { getApiClient } from '../client';
+import { GroupCategory } from '../../types/enums';
 import type {
   GroupDTO,
   InvitedGroupDTO,
@@ -23,6 +24,36 @@ import type {
   GroupRole,
   GroupPermission,
 } from '../../types';
+
+export const GROUP_CATEGORY_LABELS: Record<GroupCategory, string> = {
+  [GroupCategory.MENTAL_SUPPORT]: 'Hỗ trợ tinh thần / Tâm lý',
+  [GroupCategory.MINDFULNESS]: 'Thiền, chánh niệm, thư giãn',
+  [GroupCategory.MUSIC]: 'Âm nhạc',
+  [GroupCategory.ART_CREATIVE]: 'Nghệ thuật, sáng tạo',
+  [GroupCategory.STUDY_CAREER]: 'Học tập, nghề nghiệp',
+  [GroupCategory.TECHNOLOGY]: 'Công nghệ, lập trình',
+  [GroupCategory.SPORTS_HEALTH]: 'Thể thao, sức khỏe',
+  [GroupCategory.GAMING]: 'Trò chơi điện tử',
+  [GroupCategory.BOOKS_WRITING]: 'Đọc sách, viết lách',
+  [GroupCategory.LIFESTYLE]: 'Đời sống, du lịch, ẩm thực',
+  [GroupCategory.VOLUNTEER]: 'Tình nguyện, cộng đồng',
+  [GroupCategory.ENTERTAINMENT]: 'Giải trí, phim ảnh',
+  [GroupCategory.OTHER]: 'Khác',
+};
+
+export const GROUP_CATEGORY_OPTIONS: { value: GroupCategory; label: string }[] = (
+  Object.values(GroupCategory) as GroupCategory[]
+).map((value) => ({
+  value,
+  label: GROUP_CATEGORY_LABELS[value],
+}));
+
+export function getGroupCategoryLabel(
+  category?: GroupCategory | string | null,
+): string | null {
+  if (!category) return null;
+  return GROUP_CATEGORY_LABELS[category as GroupCategory] ?? category;
+}
 
 export const groupService = {
   // ==================== Group CRUD ====================

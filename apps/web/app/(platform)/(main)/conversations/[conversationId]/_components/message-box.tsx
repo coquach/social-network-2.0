@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  CallType,
   MessageDTO,
   formatMediaBytes,
   isSafeExternalUrl,
@@ -26,11 +27,12 @@ import {
   type AttachmentDTO,
 } from '@repo/shared';
 import { useChatStore, type MessageDTO as SharedMessageDTO } from '@repo/shared';
+import { useCallActions } from '@/hooks/use-call-actions';
 import { useAuth } from '@clerk/nextjs';
 import clsx from 'clsx';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Copy, Download, FileText, Info, MoreHorizontal, Pin, Reply, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, Info, MoreHorizontal, Phone, Pin, Reply, Trash2, Video } from 'lucide-react';
 import Image from 'next/image';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { HiForward } from 'react-icons/hi2';
@@ -39,6 +41,106 @@ import { MessageReply } from './message-reply';
 import { useImageViewerModal } from '@/store/use-image-viewer-modal';
 
 const MAX_SEEN_AVATARS = 3;
+
+interface SystemCallMeta {
+  callType?: string;
+  durationSec?: number;
+  endedReason?: string;
+  callStatus?: string;
+}
+
+function formatCallDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function CallMessageCard({
+  message,
+  isOwn,
+  onStartCall,
+}: {
+  message: MessageDTO;
+  isOwn: boolean;
+  onStartCall: (type: CallType) => void;
+}) {
+  const meta = (message as unknown as { systemMeta?: SystemCallMeta }).systemMeta;
+  const isVideo = meta?.callType === 'video' || meta?.callType === 'VIDEO';
+  const duration = meta?.durationSec;
+  const endedReason = meta?.endedReason;
+  const callStatus = meta?.callStatus;
+
+  const isMissed =
+    callStatus === 'MISSED' ||
+    endedReason === 'MISSED' ||
+    endedReason === 'REJECTED';
+  const isCancelled = callStatus === 'CANCELLED' || endedReason === 'CANCELLED';
+
+  let statusText: string;
+  if (isMissed) {
+    statusText = isVideo ? 'Cuộc gọi video nhỡ' : 'Cuộc gọi nhỡ';
+  } else if (isCancelled) {
+    statusText = isVideo ? 'Cuộc gọi video đã hủy' : 'Cuộc gọi thoại đã hủy';
+  } else {
+    statusText = isVideo
+      ? 'Cuộc gọi video đã kết thúc'
+      : 'Cuộc gọi thoại đã kết thúc';
+  }
+
+  const durationStr =
+    duration && duration > 0 ? formatCallDuration(duration) : null;
+
+  return (
+    <div className="flex items-center gap-3 py-0.5 min-w-[210px]">
+      <div className="flex-1 min-w-0">
+        <div
+          className={clsx(
+            'text-sm font-semibold leading-snug',
+            isOwn ? 'text-white' : 'text-slate-900'
+          )}
+        >
+          {statusText}
+        </div>
+        {durationStr ? (
+          <div
+            className={clsx(
+              'text-[11px] mt-0.5',
+              isOwn ? 'text-white/80' : 'text-slate-500'
+            )}
+          >
+            Thời lượng: {durationStr}
+          </div>
+        ) : (
+          <div
+            className={clsx(
+              'text-[11px] mt-0.5 opacity-80',
+              isOwn ? 'text-white/75' : 'text-slate-500'
+            )}
+          >
+            {isMissed ? 'Nhấn để gọi lại' : 'Nhấn để gọi'}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onStartCall(isVideo ? CallType.VIDEO : CallType.AUDIO)}
+        aria-label={isVideo ? 'Gọi video' : 'Gọi thoại'}
+        className={clsx(
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors cursor-pointer',
+          isOwn
+            ? 'bg-white/20 text-white hover:bg-white/30'
+            : 'bg-white text-sky-500 shadow-xs hover:bg-slate-200/70'
+        )}
+      >
+        {isVideo ? (
+          <Video className="h-4 w-4" />
+        ) : (
+          <Phone className="h-4 w-4" />
+        )}
+      </button>
+    </div>
+  );
+}
 
 export const MessageBox = memo(function MessageBox({
   data,
@@ -173,7 +275,10 @@ export const MessageBox = memo(function MessageBox({
 
 
   const { onOpen: openImageViewer } = useImageViewerModal();
+  const { startCall } = useCallActions();
   const attachments = data.attachments ?? [];
+  const isSystemCall =
+    (data as unknown as { messageType?: string }).messageType === 'system_call';
   return (
     <div className={clsx(container, 'group')}>
       <MediumAvatar userId={data.senderId} hasBorder />
@@ -382,7 +487,29 @@ export const MessageBox = memo(function MessageBox({
                 </div>
               )}
 
-              {data.content && (
+              {isSystemCall && (
+                <div
+                  className={clsx(
+                    'rounded-2xl px-3 py-2 max-w-full',
+                    isOwn
+                      ? 'bg-sky-500 text-white'
+                      : 'bg-slate-100 text-slate-900'
+                  )}
+                >
+                  <CallMessageCard
+                    message={data}
+                    isOwn={isOwn}
+                    onStartCall={async (type) => {
+                      const res = await startCall(data.conversationId, type);
+                      if (!res.ok) {
+                        toast.error(res.message);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
+              {data.content && !isSystemCall && (
                 <div
                   className={clsx(
                     'text-sm inline-block overflow-hidden py-2 px-3 whitespace-pre-line break-all',

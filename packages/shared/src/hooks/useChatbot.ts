@@ -374,7 +374,7 @@ export const useAssistantChatSession = (
       setIsResponding(true);
       setLastError(null);
 
-      const targetConversationId = isNewDraft ? undefined : options?.conversationId;
+      const targetConversationId = resolvedConversationId;
 
       const optimisticUserMessage = createLocalHistoryMessage({
         userId,

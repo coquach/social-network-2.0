@@ -92,7 +92,7 @@ export const useUserPosts = (
   userId: string,
   params?: { feeling?: Emotion },
 ) => {
-  return useInfiniteQuery<CursorPageResponse<PostDTO>>({
+  return useInfiniteQuery<CursorPageResponse<PostSnapshotDTO>>({
     queryKey: queryKeys.posts.list(userId),
     queryFn: async ({ pageParam }) => {
       return postService.getUserPosts(userId, {
@@ -292,11 +292,12 @@ export const useCreatePostInGroup = () => {
 
       return postService.createPostInGroup(input);
     },
-    onSuccess: (response) => {
+    onSuccess: (response, variables) => {
       const { post, status } = response;
+      const targetGroupId = post.group?.id ?? variables.groupId;
 
       // If published immediately, add to caches
-      if (status === PostGroupStatus.PUBLISHED && post.group?.id) {
+      if (status === PostGroupStatus.PUBLISHED && targetGroupId) {
         // Add to detail cache
         queryClient.setQueryData<PostDTO>(
           queryKeys.posts.detail(post.id),
@@ -306,7 +307,7 @@ export const useCreatePostInGroup = () => {
         // Add to group posts list
         addItemToInfiniteCache(
           queryClient,
-          [...queryKeys.posts.byGroup(post.group.id)] as unknown[],
+          [...queryKeys.posts.byGroup(targetGroupId)] as unknown[],
           post,
         );
 
@@ -315,9 +316,9 @@ export const useCreatePostInGroup = () => {
       }
 
       // Always invalidate group posts to refresh pending status
-      if (post.group?.id) {
+      if (targetGroupId) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.posts.byGroup(post.group.id),
+          queryKey: queryKeys.posts.byGroup(targetGroupId),
         });
       }
     },
@@ -465,7 +466,8 @@ export const useApproveGroupPost = () => {
       removeItemFromInfiniteCache(
         queryClient,
         [...queryKeys.posts.byGroup(groupId), PostGroupStatus.PENDING],
-        (item: PostDTO) => item.id === postId,
+        (item: PostDTO & { postId?: string }) =>
+          (item.id ?? item.postId) === postId,
       );
 
       // Invalidate to refresh
@@ -493,7 +495,8 @@ export const useRejectGroupPost = () => {
       removeItemFromInfiniteCache(
         queryClient,
         [...queryKeys.posts.byGroup(groupId), PostGroupStatus.PENDING],
-        (item: PostDTO) => item.id === postId,
+        (item: PostDTO & { postId?: string }) =>
+          (item.id ?? item.postId) === postId,
       );
 
       // Invalidate post details

@@ -196,7 +196,6 @@ export function AssistantMessageList({
             data={orderedMessages}
             keyExtractor={(item: AssistantMessageItem) => item.id}
             maintainVisibleContentPosition={{
-              startRenderingFromBottom: true,
               autoscrollToBottomThreshold: 0.2,
               animateAutoScrollToBottom: true,
             }}

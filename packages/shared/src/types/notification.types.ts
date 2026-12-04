@@ -19,6 +19,27 @@ export interface NotificationPayload {
 }
 
 /**
+ * Notification category from backend NotificationResponseDto
+ */
+export type NotificationCategory =
+  | 'MODERATION'
+  | 'WELLNESS'
+  | 'INTERACTION'
+  | 'SOCIAL'
+  | 'GROUP'
+  | 'SYSTEM'
+  | (string & {});
+
+/**
+ * Notification severity from backend NotificationResponseDto
+ */
+export type NotificationSeverity =
+  | 'INFO'
+  | 'WARNING'
+  | 'CRITICAL'
+  | (string & {});
+
+/**
  * Notification data transfer object
  */
 export interface NotificationDTO {
@@ -26,8 +47,14 @@ export interface NotificationDTO {
   requestId?: string;
   userId: string;
   type: string;
+  category?: NotificationCategory;
+  severity?: NotificationSeverity;
+  title?: string;
   message?: string;
   payload: NotificationPayload;
+  metadata?: Record<string, unknown>;
+  actionUrl?: string;
+  isRead?: boolean;
   channels?: string[];
   status: NotificationStatus;
   retries?: number;

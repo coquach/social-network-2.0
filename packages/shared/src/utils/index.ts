@@ -11,5 +11,6 @@ export * from './theme';
 export * from './upload.utils';
 export * from './media-validation';
 export * from './notification-routes';
+export * from './notification-display';
 export * from './date';
 export * from './assistant-threads';

@@ -29,7 +29,8 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 
-import { useCreatePost } from '@repo/shared/hooks';
+import { useCreatePost, useCreatePostInGroup } from '@repo/shared/hooks';
+import { PostGroupStatus } from '@repo/shared';
 import { feelingMap } from '@/lib/types/feeling';
 import { MediaItem } from '@/lib/types/media';
 import { cn } from '@/lib/utils';
@@ -37,10 +38,12 @@ import { countChars } from '@/utils/count-chars';
 
 import {
   Audience,
+  type CreatePostInGroupResponse,
   Emotion,
   MEDIA_PURPOSE_LIMITS,
   MediaPurpose,
   MediaType,
+  type PostDTO,
 } from '@repo/shared';
 import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
 
@@ -83,7 +86,10 @@ export const CreatePost = ({
   const feelingWrapRef = useRef<HTMLDivElement>(null!);
   const feelingButtonRef = useRef<HTMLButtonElement>(null!);
 
-  const { mutateAsync: createPost, isPending } = useCreatePost();
+  const { mutateAsync: createPost, isPending: isCreatingPost } = useCreatePost();
+  const { mutateAsync: createPostInGroup, isPending: isCreatingGroupPost } =
+    useCreatePostInGroup();
+  const isPending = groupId ? isCreatingGroupPost : isCreatingPost;
 
   const defaultFormValues = useMemo(
     () => getDefaultFormValues(groupId),
@@ -102,24 +108,47 @@ export const CreatePost = ({
     },
 
     onSubmit: async ({ value }) => {
-      const promise = createPost(
-        {
-          content: value.content.trim(),
-          audience: value.audience,
-          feeling: value.feeling,
-          groupId: value.groupId,
-          uploadFiles: media.length > 0 ? media : undefined,
-        },
-        {
-          onSuccess: () => {
-            form.reset(getDefaultFormValues(groupId));
-            setMedia(EMPTY_MEDIA);
-          },
-        }
-      );
+      const targetGroupId = value.groupId ?? groupId;
+      const uploadFiles = media.length > 0 ? media : undefined;
+      const resetForm = () => {
+        form.reset(getDefaultFormValues(groupId));
+        setMedia(EMPTY_MEDIA);
+      };
+
+      const promise: Promise<PostDTO | CreatePostInGroupResponse> = targetGroupId
+        ? createPostInGroup(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              groupId: targetGroupId,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          )
+        : createPost(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          );
 
       toast.promise(promise, {
         loading: 'Đang đăng bài...',
+        success: (res) => {
+          if (
+            res &&
+            typeof res === 'object' &&
+            'status' in res &&
+            res.status === PostGroupStatus.PENDING
+          ) {
+            return 'Bài viết đã được gửi và đang chờ duyệt!';
+          }
+          return 'Đăng bài thành công!';
+        },
         error: (err) =>
           err instanceof Error && err.message
             ? err.message

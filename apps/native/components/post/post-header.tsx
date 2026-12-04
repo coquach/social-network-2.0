@@ -8,6 +8,7 @@ import type {
   Audience,
   PostSnapshotDTO,
   SharePostSnapshotDTO,
+  UserSnapshotDTO,
 } from '@repo/shared';
 
 import { usePostOptionsStore } from '~/store/use-post-options-store';
@@ -18,11 +19,13 @@ export interface PostHeaderProps {
   postId?: string;
   shareId?: string;
   data: PostSnapshotDTO | SharePostSnapshotDTO;
+  author?: UserSnapshotDTO;
   createdAt: Date;
   audience: Audience;
   isShared?: boolean;
   showSettings?: boolean;
   compact?: boolean;
+  showContentWarningBadge?: boolean;
 }
 
 // ─── Component ─────────────────────────────────────────
@@ -31,18 +34,20 @@ function PostHeaderComponent({
   postId,
   shareId,
   data,
+  author: authorProp,
   createdAt,
   audience,
   isShared = false,
   showSettings = true,
   compact = false,
+  showContentWarningBadge = false,
 }: PostHeaderProps) {
   const { userId: currentUserId } = useAuth();
   const router = useRouter();
   const openPostOptions = usePostOptionsStore((s) => s.openPostOptions);
 
   // User
-  const author = data.user;
+  const author = data.user ?? authorProp;
 
   const isOwner = currentUserId === data.userId;
 
@@ -243,6 +248,14 @@ function PostHeaderComponent({
               <Text className="text-[12px] text-app-muted-fg">
                 {createdText}
               </Text>
+
+              {showContentWarningBadge ? (
+                <View className="rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 dark:border-amber-700/60 dark:bg-amber-950/40">
+                  <Text className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                    ⚠ Lưu ý nội dung
+                  </Text>
+                </View>
+              ) : null}
 
               <Text className="text-[12px] text-app-muted-fg">•</Text>
 
