@@ -1,10 +1,10 @@
 'use client';
 
+import { GroupAvatarImage, GroupCoverImage } from '@/components/group-media';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GroupDTO } from '@repo/shared';
+import { GroupDTO, getGroupCategoryLabel } from '@repo/shared';
 import clsx from 'clsx';
-import { Globe, Lock, Users, Calendar } from 'lucide-react';
-import Image from 'next/image';
+import { Globe, HeartHandshake, Lock, Sparkles, Tag, Users, Calendar } from 'lucide-react';
 import Link from 'next/link';
 
 interface GroupCardProps {
@@ -25,36 +25,67 @@ export const GroupCardSummary = ({
 
    
 
+  const categoryLabel = getGroupCategoryLabel(group.category);
+  const tags = group.tags?.filter(Boolean).slice(0, 3) ?? [];
+  const reasons = group.recommendationReasons?.filter(Boolean) ?? [];
+  const friendMemberCount = group.friendMemberCount ?? 0;
+
   return (
     <Link
       href={`/groups/${group.id}`}
       className={clsx(
-        'block w-full rounded-2xl overflow-hidden border bg-white hover:shadow-md transition-all duration-200',
+        'flex flex-col w-full h-full rounded-2xl overflow-hidden border bg-white hover:shadow-md transition-all duration-200',
         className
       )}
     >
       {/* COVER + AVATAR */}
-      <div className="relative w-full h-36 bg-gray-200">
-        <Image
-          src={group.coverImageUrl || '/images/placeholder-bg.png'}
-          alt={`${group.name} cover`}
-          fill
-          loading="lazy"
-          className="object-cover"
+      <div className="relative w-full h-36 bg-slate-100">
+        <GroupCoverImage
+          uri={group.coverImageUrl}
+          groupId={group.id}
+          groupName={group.name}
+          iconSize={48}
         />
         <div className="absolute -bottom-5 left-4 h-16 w-16 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
-          <Image
-            src={group.avatarUrl || '/images/placeholder.png'}
-            alt={`${group.name} avatar`}
-            fill
-            loading="lazy"
-            className="object-cover"
+          <GroupAvatarImage
+            uri={group.avatarUrl}
+            groupId={group.id}
+            groupName={group.name}
+            textClassName="text-xl"
+            iconSize={26}
           />
         </div>
       </div>
 
       {/* INFO BELOW */}
-      <div className="p-4 pt-7">
+      <div className="flex flex-1 flex-col p-4 pt-7">
+        {reasons.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {reasons.slice(0, 2).map((reason) => {
+              const isSupportive =
+                reason === 'Không gian chia sẻ & hỗ trợ tinh thần';
+              return (
+                <span
+                  key={reason}
+                  className={clsx(
+                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                    isSupportive
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-violet-200 bg-violet-50 text-violet-700'
+                  )}
+                >
+                  {isSupportive ? (
+                    <HeartHandshake size={12} className="shrink-0" />
+                  ) : (
+                    <Sparkles size={12} className="shrink-0" />
+                  )}
+                  <span className="line-clamp-1">{reason}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex items-center gap-2 mb-1">
           <h3 className="font-semibold text-gray-900 text-sm line-clamp-1">
             {group.name}
@@ -62,16 +93,40 @@ export const GroupCardSummary = ({
           <PrivacyIcon size={15} className="text-gray-500 shrink-0" />
         </div>
 
-      
-          <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-3">
-            {group.description && group.description.trim().length > 0
-              ? group.description
-              : 'Chưa có mô tả nào.'}
+        {categoryLabel && (
+          <div className="mb-2 flex items-center gap-1 text-[11px] font-medium text-sky-700">
+            <Tag size={11} className="shrink-0" />
+            <span className="truncate">{categoryLabel}</span>
+          </div>
+        )}
+
+        <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-3">
+          {group.description && group.description.trim().length > 0
+            ? group.description
+            : 'Chưa có mô tả nào.'}
+        </p>
+
+        {tags.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {friendMemberCount > 0 && (
+          <p className="mb-2 text-[11px] font-medium text-slate-600">
+            {friendMemberCount} bạn bè đang tham gia
           </p>
-      
+        )}
 
         {/* FOOTER INFO */}
-        <div className="flex items-center justify-between gap-4 text-xs text-gray-500">
+        <div className="mt-auto flex items-center justify-between gap-4 text-xs text-gray-500">
           <span className="flex items-center gap-1">
             <Users size={13} className="text-gray-400" />
             {group.members}

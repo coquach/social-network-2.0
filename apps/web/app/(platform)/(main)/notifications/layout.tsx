@@ -5,16 +5,16 @@ export const metadata: Metadata = {
   description: 'Cập nhật thông báo mới nhất.',
 };
 
-const NoticationsLayout = ({
+const NotificationsLayout = ({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) => {
   return (
-    <div className="relative overflow-hidden bg-gray-50 p-6">
-      <div className="container lg:px-20 xl:px-80  mx-auto">{children}</div>
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50">
+      {children}
     </div>
   );
 };
 
-export default NoticationsLayout;
+export default NotificationsLayout;

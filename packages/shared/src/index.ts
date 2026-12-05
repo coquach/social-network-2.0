@@ -33,3 +33,5 @@ export { z } from 'zod';
 
 // Lib exports
 export * from './lib';
+
+export * from './policy-documents';

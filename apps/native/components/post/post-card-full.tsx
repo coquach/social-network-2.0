@@ -8,6 +8,10 @@ import { PostAction } from './post-action';
 import { PostContent } from './post-content';
 import { PostHeader } from './post-header';
 import { PostMedia } from './post-media';
+import {
+  NativePostSupportBanner,
+  NativePostWarningNotice,
+} from './post-moderation';
 import { PostStats } from './post-stats';
 
 import type { PostSnapshotDTO, UserSnapshotDTO } from '@repo/shared';
@@ -17,7 +21,7 @@ export interface PostCardFullProps {
   author?: UserSnapshotDTO;
 }
 
-function PostCardFullComponent({ data }: PostCardFullProps) {
+function PostCardFullComponent({ data, author }: PostCardFullProps) {
   const router = useRouter();
 
   const goToPost = React.useCallback(() => {
@@ -33,10 +37,18 @@ function PostCardFullComponent({ data }: PostCardFullProps) {
     <AppCard className="rounded-[28px] border-transparent bg-app-surface/95 px-3 py-3 shadow-none dark:bg-app-surface-dark/95 sm:px-4 sm:py-4">
       <PostHeader
         data={data}
+        author={author}
         postId={data.postId}
         createdAt={data.createdAt}
         audience={data.audience}
       />
+
+      {data.needsMentalSupport ? (
+        <NativePostSupportBanner
+          postId={data.postId}
+          authorId={data.userId}
+        />
+      ) : null}
 
       <View className="mt-1.5">
         <PostContent text={data.content} />
@@ -49,6 +61,14 @@ function PostCardFullComponent({ data }: PostCardFullProps) {
           onPressMedia={handlePressMedia}
         />
       </View>
+
+      <NativePostWarningNotice
+        authorId={data.userId}
+        hasWarning={data.hasWarning}
+        warningReason={data.warningReason}
+        needsMentalSupport={data.needsMentalSupport}
+        moderationAction={data.moderationAction}
+      />
 
       <View className="mt-1.5">
         <PostStats

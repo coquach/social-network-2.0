@@ -18,6 +18,7 @@ export const notificationService = {
     limit?: number;
     isRead?: boolean;
     type?: string;
+    category?: string;
   }): Promise<CursorPageResponse<NotificationDTO>> {
     return getApiClient().getCursorPage('/notifications', { params });
   },
@@ -50,7 +51,7 @@ export const notificationService = {
    * Delete notification
    */
   async deleteNotification(notificationId: string): Promise<void> {
-    return getApiClient().delete(`/notifications/${notificationId}`);
+    return getApiClient().delete(`/notifications/delete/${notificationId}`);
   },
 
   /**

@@ -7,10 +7,15 @@ import { toast } from 'sonner';
 import { PencilLine, UserCircle2 } from 'lucide-react';
 
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
-import { GroupPermission } from '@repo/shared/types/enums';
-import { UpdateGroupInputSchema } from '@repo/shared';
+import { GroupTagsInput } from '@/components/group-tags-input';
+import {
+  GROUP_CATEGORY_OPTIONS,
+  GroupCategory,
+  GroupPermission,
+  MediaType,
+  UpdateGroupInputSchema,
+} from '@repo/shared';
 import type { UpdateGroupInput as UpdateGroupInputValues } from '@repo/shared';
-import { MediaType } from '@repo/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +25,13 @@ import {
   FieldGroup,
   FieldTitle,
 } from '@/components/ui/field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   InputGroup,
@@ -76,6 +88,8 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
     defaultValues: {
       name: group?.name ?? '',
       description: group?.description ?? '',
+      category: group?.category ?? GroupCategory.OTHER,
+      tags: group?.tags ?? [],
     } satisfies UpdateGroupInputValues,
 
     validators: {
@@ -83,6 +97,8 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
         const result = UpdateGroupInputSchema.safeParse({
           name: value.name?.trim() || undefined,
           description: value.description?.trim() || undefined,
+          category: value.category,
+          tags: value.tags,
         });
         if (result.success) return undefined;
         return result.error.issues.map((i) => i.message);
@@ -99,6 +115,8 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
             input: {
               name: value.name.trim(),
               description: value.description?.trim() || undefined,
+              category: value.category,
+              tags: value.tags ?? [],
             },
             uploadAvatar: avatarMedia ?? undefined,
             uploadCover: coverMedia ?? undefined,
@@ -126,6 +144,8 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
     form.reset({
       name: group.name ?? '',
       description: group.description ?? '',
+      category: group.category ?? GroupCategory.OTHER,
+      tags: group.tags ?? [],
     });
     setAvatarMedia(null);
     setAvatarPreview(null);
@@ -393,6 +413,45 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
                       </Field>
                     );
                   }}
+                </form.Field>
+
+                <form.Field name="category">
+                  {(field) => (
+                    <div className="space-y-1.5">
+                      <FieldTitle>Danh mục nhóm</FieldTitle>
+                      <Select
+                        value={(field.state.value as GroupCategory) || GroupCategory.OTHER}
+                        onValueChange={(v) =>
+                          field.handleChange(v as GroupCategory)
+                        }
+                        disabled={!canEditInfo}
+                      >
+                        <SelectTrigger className="rounded-xl">
+                          <SelectValue placeholder="Chọn danh mục nhóm" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GROUP_CATEGORY_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </form.Field>
+
+                <form.Field name="tags">
+                  {(field) => (
+                    <div className="space-y-1.5">
+                      <FieldTitle>Thẻ chủ đề</FieldTitle>
+                      <GroupTagsInput
+                        value={(field.state.value as string[]) ?? []}
+                        onChange={(tags) => field.handleChange(tags)}
+                        disabled={!canEditInfo}
+                      />
+                    </div>
+                  )}
                 </form.Field>
               </FieldGroup>
 

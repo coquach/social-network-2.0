@@ -1,4 +1,4 @@
-import { ClerkProvider } from '@clerk/expo';
+import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '~/lib/token-cache';
 import { useFonts } from 'expo-font';
 import 'expo-keep-awake';
@@ -16,6 +16,7 @@ import { NativeChatRealtimeProvider } from '~/providers/chat-realtime-provider';
 import { NativePresenceProvider } from '~/providers/presence-provider';
 import { NativeQueryProvider } from '~/providers/query-provider';
 import { NativeSharedProvider } from '~/providers/shared-provider';
+import { NativePolicyProvider, useNativeAppPolicyReady } from '~/providers/policy-provider';
 import { NativeSocketProvider } from '~/providers/socket-provider';
 import '../global.css';
 
@@ -98,33 +99,23 @@ export default function RootLayout() {
               <AppThemeProvider>
                 <HeroUINativeProvider config={heroUIConfig}>
                   <NativeSharedProvider>
-                    <NotificationProvider>
-                      <NativeSocketProvider>
-                        <NativeChatRealtimeProvider>
-                          <CallProvider>
-                            <CallRealtimeProvider>
-                              <NativePresenceProvider>
-                                <BottomSheetModalProvider>
-                                  <Stack screenOptions={{ headerShown: false }}>
-                                    <Stack.Screen name="index" />
-                                    <Stack.Screen name="sso-callback" />
-                                    <Stack.Screen name="(onboarding)" />
-                                    <Stack.Screen name="(auth)" />
-                                    <Stack.Screen name="(main)" />
-                                    <Stack.Screen name="chat" />
-                                    <Stack.Screen name="(stack)" />
-                                  </Stack>
-                                  <ModalProvider />
-                                  <AssistantOverlay />
-                                  <CallManager />
-                                  <CallMiniOverlay />
-                                </BottomSheetModalProvider>
-                              </NativePresenceProvider>
-                            </CallRealtimeProvider>
-                          </CallProvider>
-                        </NativeChatRealtimeProvider>
-                      </NativeSocketProvider>
-                    </NotificationProvider>
+                    <NativePolicyProvider>
+                      <NotificationProvider>
+                        <NativeSocketProvider>
+                          <NativeChatRealtimeProvider>
+                            <CallProvider>
+                              <CallRealtimeProvider>
+                                <NativePresenceProvider>
+                                  <BottomSheetModalProvider>
+                                    <AppNavigator />
+                                  </BottomSheetModalProvider>
+                                </NativePresenceProvider>
+                              </CallRealtimeProvider>
+                            </CallProvider>
+                          </NativeChatRealtimeProvider>
+                        </NativeSocketProvider>
+                      </NotificationProvider>
+                    </NativePolicyProvider>
                   </NativeSharedProvider>
                 </HeroUINativeProvider>
               </AppThemeProvider>
@@ -133,5 +124,36 @@ export default function RootLayout() {
         </SafeAreaProvider>
       </ClerkProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function AppNavigator() {
+  const { isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
+  return (
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="sso-callback" />
+        <Stack.Screen name="(onboarding)" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Protected guard={!!isSignedIn && !appReady}>
+          <Stack.Screen name="policy-onboarding" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={appReady}>
+          <Stack.Screen name="(main)" />
+          <Stack.Screen name="chat" />
+          <Stack.Screen name="(stack)" />
+        </Stack.Protected>
+      </Stack>
+      {appReady && (
+        <>
+          <ModalProvider />
+          <AssistantOverlay />
+          <CallManager />
+          <CallMiniOverlay />
+        </>
+      )}
+    </>
   );
 }

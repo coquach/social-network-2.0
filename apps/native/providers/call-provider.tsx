@@ -7,6 +7,7 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrentUser, useIssueUserMediaToken } from '@repo/shared';
 import { AppLoadingOverlay } from '~/components/ui/app-loading';
+import { useNativeAppPolicyReady } from './policy-provider';
 
 const apiKey = process.env.EXPO_PUBLIC_STREAM_API_KEY!;
 
@@ -22,21 +23,22 @@ export function useCallClient() {
 
 export function CallProvider({ children }: CallProviderProps) {
   const { userId, isLoaded } = useAuth();
-  const { data: currentUser } = useCurrentUser();
+  const appReady = useNativeAppPolicyReady();
+  const { data: currentUser } = useCurrentUser({ enabled: appReady });
   const { mutateAsync: issueToken } = useIssueUserMediaToken();
   const [client, setClient] = useState<StreamVideoClient | null>(null);
   // Track previous userId so we can force-disconnect on identity change
   const prevUserIdRef = useRef<string | null>(null);
 
   const user = useMemo<User | null>(() => {
-    if (!userId || !currentUser) return null;
+    if (!appReady || !userId || !currentUser) return null;
     return {
       id: userId,
       type: 'authenticated',
       name: `${currentUser.firstName} ${currentUser.lastName}`.trim() || userId,
       image: currentUser.avatarUrl ?? undefined,
     };
-  }, [userId, currentUser]);
+  }, [appReady, userId, currentUser]);
 
   useEffect(() => {
     let active = true;

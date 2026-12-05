@@ -27,7 +27,9 @@ export const ModerationPostSlide = ({ groupId, post }: any) => {
                     onPress: async () => {
                         try {
                             // 2. Truyền object { postId, groupId } vào mutation đúng như định nghĩa của hook
-                            const payload = { postId: post.id, groupId };
+                            const resolvedPostId = post.postId ?? post.id ?? post._id;
+                            if (!resolvedPostId) return;
+                            const payload = { postId: resolvedPostId, groupId };
 
                             if (isApprove) {
                                 await approveMutation(payload);

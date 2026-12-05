@@ -56,6 +56,7 @@ interface PostHeaderProps {
   audience: Audience;
   isShared?: boolean;
   showSettings?: boolean;
+  showContentWarningBadge?: boolean;
 }
 
 export default function PostHeader({
@@ -67,6 +68,7 @@ export default function PostHeader({
   audience,
   isShared,
   showSettings = true,
+  showContentWarningBadge = false,
 }: PostHeaderProps) {
   const { userId: currentUserId } = useAuth();
   const router = useRouter();
@@ -202,6 +204,12 @@ export default function PostHeader({
 
             <div className="mt-0.5 flex items-center flex-wrap gap-2 text-xs text-neutral-500">
               <span>{createdAtText}</span>
+
+              {showContentWarningBadge ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                  ⚠ Lưu ý nội dung
+                </span>
+              ) : null}
 
               <span className="text-neutral-300">•</span>
               <Tooltip>

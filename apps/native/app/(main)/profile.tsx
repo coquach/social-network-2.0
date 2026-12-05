@@ -10,6 +10,7 @@ import {
   type PostSnapshotDTO,
   type SharePostSnapshotDTO,
   type UploadableFile,
+  type UserSnapshotDTO,
   toPostSnapshot,
   formatAbsoluteTime,
 } from '@repo/shared';
@@ -48,7 +49,13 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
 
-  const { data: currentUser } = useCurrentUser();
+  const {
+    data: currentUser,
+    isLoading: isCurrentUserLoading,
+    isError: isCurrentUserError,
+    error: currentUserError,
+    refetch: refetchCurrentUser,
+  } = useCurrentUser();
   const updateProfile = useUpdateProfile();
 
   const {
@@ -96,6 +103,21 @@ export default function ProfileScreen() {
   const coverImage =
     currentUser?.coverImage?.url || currentUser?.coverImageUrl || DEFAULT_COVER;
   const bioText = currentUser?.bio?.trim() || DEFAULT_BIO;
+
+  const userSnapshot = React.useMemo<UserSnapshotDTO | undefined>(() => {
+    if (!currentUser) return undefined;
+    return {
+      id: currentUser.id,
+      firstName: currentUser.firstName,
+      lastName: currentUser.lastName,
+      avatarUrl: currentUser.avatarUrl,
+    };
+  }, [
+    currentUser?.id,
+    currentUser?.firstName,
+    currentUser?.lastName,
+    currentUser?.avatarUrl,
+  ]);
 
   const myPostItems = React.useMemo(
     () => (myPostsData?.pages ?? []).flatMap((page) => page.data),
@@ -212,6 +234,7 @@ export default function ProfileScreen() {
     activePostTab === 'posts' ? isRefetchingMyPosts : isRefetchingMyShares;
 
   const handleRefresh = React.useCallback(async () => {
+    await refetchCurrentUser();
     if (activePostTab === 'posts') {
       await refetchMyPosts({
         refetchPage: (_page: unknown, index: number) => index === 0,
@@ -222,7 +245,7 @@ export default function ProfileScreen() {
     await refetchMyShares({
       refetchPage: (_page: unknown, index: number) => index === 0,
     } as never);
-  }, [activePostTab, refetchMyPosts, refetchMyShares]);
+  }, [activePostTab, refetchCurrentUser, refetchMyPosts, refetchMyShares]);
 
   const handleLoadMore = React.useCallback(() => {
     if (activePostTab === 'posts') {
@@ -236,12 +259,17 @@ export default function ProfileScreen() {
   const renderItem = React.useCallback(
     ({ item }: { item: ProfileFeedItem }) => {
       if (item.type === 'post') {
-        return <PostCardFull data={toPostSnapshot(item.data)} />;
+        return (
+          <PostCardFull
+            data={toPostSnapshot(item.data)}
+            author={userSnapshot}
+          />
+        );
       }
 
-      return <SharePost data={item.data} />;
+      return <SharePost data={item.data} author={userSnapshot} />;
     },
-    [],
+    [userSnapshot],
   );
 
   const keyExtractor = React.useCallback((item: ProfileFeedItem) => {
@@ -513,6 +541,35 @@ export default function ProfileScreen() {
       router,
     ],
   );
+
+  if (isCurrentUserLoading && !currentUser) {
+    return (
+      <View className="flex-1 items-center justify-center bg-app-bg dark:bg-app-bg-dark">
+        <ActivityIndicator size="large" color="#0ea5e9" />
+      </View>
+    );
+  }
+
+  if (isCurrentUserError && !currentUser) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-app-bg px-6 dark:bg-app-bg-dark">
+        <Text className="text-center text-base font-semibold text-app-fg dark:text-app-fg-dark">
+          Không thể tải thông tin cá nhân
+        </Text>
+        <Text className="text-center text-sm text-app-muted-fg dark:text-app-muted-fg-dark">
+          {currentUserError instanceof Error
+            ? currentUserError.message
+            : 'Vui lòng kiểm tra kết nối mạng và thử lại.'}
+        </Text>
+        <Pressable
+          onPress={() => void refetchCurrentUser()}
+          className="mt-1 rounded-full bg-app-primary px-5 py-2.5 active:opacity-80 dark:bg-app-primary-dark"
+        >
+          <Text className="text-sm font-semibold text-white">Thử lại</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { useAuth } from '@clerk/expo';
+import { useNativeAppPolicyReady } from './policy-provider';
 import notifee, { EventType } from 'react-native-notify-kit';
 import { notificationService, queryKeys } from '@repo/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -93,6 +94,7 @@ export const NotificationProvider = ({
 }: NotificationProviderProps) => {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const registeredTokenRef = useRef<string | null>(null);
@@ -107,6 +109,7 @@ export const NotificationProvider = ({
 
   // Handle FCM foreground messages
   useEffect(() => {
+    if (!appReady) return;
     const unsubscribe = onMessage(getMessaging(), async (remoteMessage) => {
       const incomingData = remoteMessage.data as NotificationData | undefined;
 
@@ -163,10 +166,11 @@ export const NotificationProvider = ({
     });
 
     return unsubscribe;
-  }, []);
+  }, [appReady]);
 
   // Handle Notifee display events & taps
   useEffect(() => {
+    if (!appReady) return;
     const unsubscribe = notifee.onForegroundEvent(({ type, detail }) => {
       if (type !== EventType.PRESS && type !== EventType.ACTION_PRESS) {
         return;
@@ -339,11 +343,11 @@ export const NotificationProvider = ({
       unsubscribe();
       appStateSubscription.remove();
     };
-  }, [router]);
+  }, [appReady, router]);
 
   // Sync Token and Auth transitions
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
+    if (!isLoaded || !isSignedIn || !appReady) {
       return;
     }
 
@@ -416,7 +420,7 @@ export const NotificationProvider = ({
       isCancelled = true;
       unsubscribeTokenRefresh();
     };
-  }, [isLoaded, isSignedIn]);
+  }, [appReady, isLoaded, isSignedIn]);
 
   // Handle Sign Out token cleanup (Backend owns token invalidation upon session termination)
   useEffect(() => {

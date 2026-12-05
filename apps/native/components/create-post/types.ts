@@ -9,6 +9,8 @@ export type ComposerUploadFile = {
   uri: string;
   name: string;
   type: string;
+  size?: number;
+  duration?: number;
 };
 
 export type ComposerMediaItem = UploadableFile & {

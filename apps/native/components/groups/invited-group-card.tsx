@@ -1,5 +1,6 @@
 ﻿import React from 'react';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { GroupAvatarImage } from '~/components/groups/group-media';
 import { AppInlineLoading } from '~/components/ui/app-loading';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -22,7 +23,15 @@ export const InvitedGroupCard = ({ group }: InvitedGroupCardProps) => {
   return (
     <View className="mb-3 rounded-3xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <View className="flex-row items-center gap-3">
-        <Image source={{ uri: group.avatarUrl }} className="h-14 w-14 rounded-2xl bg-slate-100" />
+        <View className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <GroupAvatarImage
+            uri={group.avatarUrl}
+            groupId={group.id}
+            groupName={group.name}
+            textClassName="text-lg"
+            iconSize={22}
+          />
+        </View>
         <View className="flex-1">
           <Text className="text-base font-bold text-slate-900 dark:text-white" numberOfLines={1}>
             {group.name}

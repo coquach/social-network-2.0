@@ -34,6 +34,7 @@ export const toPostSnapshot = (
   const normalized: PostSnapshotDTO = {
     postId: post.id,
     userId: post.userId,
+    user: post.user,
     group: post.group,
     content: post.content,
     audience: post.audience,
@@ -44,6 +45,10 @@ export const toPostSnapshot = (
     postStat: post.postStat,
     reactedType: post.reactedType,
     createdAt: parseSafeDate(post.createdAt),
+    moderationAction: post.moderationAction,
+    hasWarning: post.hasWarning,
+    warningReason: post.warningReason,
+    needsMentalSupport: post.needsMentalSupport,
   };
 
   postSnapshotCache.set(post as object, normalized);

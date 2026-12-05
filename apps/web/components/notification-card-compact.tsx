@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -10,41 +9,39 @@ import {
   getNotificationRoute,
   useAssistantStore,
 } from '@repo/shared';
-import { getNotificationTypeLabel } from '@/lib/notification-type-labels';
-import { BLUR_PLACEHOLDERS } from '@/lib/blur-placeholder';
+import { resolveNotificationDisplay } from '@/lib/notification-display';
+import { NotificationAvatar } from '@/components/notification-avatar';
+import { NotificationMessage } from '@/components/notification-message';
 
 interface NotificationCardCompactProps {
   notif: NotificationDTO;
   onClick?: (id: string) => void;
+  onOpenModeration?: (notif: NotificationDTO) => void;
 }
 
 /**
- * NotificationCardCompact - Compact notification card with truncated text
- * Used in notification dropdown/popover where space is limited
+ * NotificationCardCompact - Compact notification item for the Navbar Dropdown.
  */
 export const NotificationCardCompact = ({
   notif,
   onClick,
+  onOpenModeration,
 }: NotificationCardCompactProps) => {
-  const { payload, message, status, createdAt } = notif;
+  const display = resolveNotificationDisplay(notif);
   const href = getNotificationRoute(notif, 'web');
-  const safePayload =
-    payload && typeof payload === 'object'
-      ? (payload as Record<string, unknown>)
-      : null;
-  const actorAvatar =
-    typeof safePayload?.actorAvatar === 'string'
-      ? safePayload.actorAvatar
-      : '/images/placeholder.png';
-  const content =
-    typeof message === 'string' && message.length > 0
-      ? message
-      : typeof safePayload?.content === 'string'
-      ? safePayload.content
-      : '';
-  const openWithProactiveContext = useAssistantStore((s) => s.openWithProactiveContext);
+  const openWithProactiveContext = useAssistantStore(
+    (s) => s.openWithProactiveContext,
+  );
+
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(notif._id);
+
+    if (display.isContentBlocked) {
+      e.preventDefault();
+      onOpenModeration?.(notif);
+      return;
+    }
+
     const proactiveCtx = extractProactiveCheckinContext(notif);
     if (proactiveCtx) {
       e.preventDefault();
@@ -57,59 +54,46 @@ export const NotificationCardCompact = ({
       href={href}
       onClick={handleClick}
       className={cn(
-        'flex items-start gap-3 p-4 rounded-xl border border-transparent transition-colors',
-        status !== 'read'
-          ? 'bg-sky-50 hover:bg-sky-100'
-          : 'bg-white hover:bg-sky-100'
+        'flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50/80 w-full min-w-0 overflow-hidden',
+        display.isUnread ? 'bg-sky-50/40' : 'bg-white',
       )}
     >
-      {/* Avatar */}
-      <div className="relative shrink-0">
-        <Image
-          src={actorAvatar}
-          alt="avatar"
-          width={40}
-          height={40}
-          loading="lazy"
-          placeholder="blur"
-          blurDataURL={BLUR_PLACEHOLDERS.avatar}
-          className="rounded-full border border-gray-200 object-cover"
-        />
+      <NotificationAvatar display={display} alt={display.displayTitle} />
+
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-semibold text-slate-800 leading-snug truncate">
+          {display.displayTitle}
+        </p>
+        {display.displayMessage && (
+          <NotificationMessage
+            message={display.displayMessage}
+            metadata={display.metadata}
+            className="line-clamp-2 text-xs text-slate-600 leading-relaxed mt-0.5 break-words"
+          />
+        )}
+        <p className="text-[11px] text-slate-400 mt-1">
+          {display.relativeTime}
+        </p>
       </div>
 
-      {/* Nội dung */}
-      <div className="flex flex-col flex-1 min-w-0 gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wide text-sky-500">
-            {getNotificationTypeLabel(notif.type)}
-          </span>
-        </div>
-        <span className="text-sm text-gray-800 max-w-full truncate">
-          {content || 'Thông báo mới'}
-        </span>
-        <span className="text-xs text-gray-400 text-right mt-1">
-          {new Date(createdAt).toLocaleString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            day: '2-digit',
-            month: '2-digit',
-          })}
-        </span>
-      </div>
+      {display.isUnread && (
+        <span
+          aria-label="Chưa đọc"
+          className="w-2 h-2 rounded-full bg-sky-500 shrink-0 mt-1.5"
+        />
+      )}
     </Link>
   );
 };
 
 NotificationCardCompact.Skeleton = function NotificationCardCompactSkeleton() {
   return (
-    <div className="flex items-start gap-3 p-3 rounded-xl border-b border-gray-100 animate-pulse">
-      {/* Avatar skeleton */}
-      <div className="w-10 h-10 rounded-full bg-gray-200 shrink-0" />
-
-      {/* Content skeleton */}
-      <div className="flex flex-col flex-1 gap-2">
-        <div className="h-4 w-3/4 bg-gray-200 rounded" />
-        <div className="h-3 w-1/2 bg-gray-200 rounded mt-1" />
+    <div className="flex items-start gap-3 p-3.5 animate-pulse">
+      <div className="w-10 h-10 rounded-xl bg-slate-200/80 shrink-0" />
+      <div className="flex flex-col flex-1 gap-1.5">
+        <div className="h-3.5 w-2/3 bg-slate-200/80 rounded" />
+        <div className="h-3 w-full bg-slate-100 rounded" />
+        <div className="h-2.5 w-1/3 bg-slate-100 rounded mt-0.5" />
       </div>
     </div>
   );

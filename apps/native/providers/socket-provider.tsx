@@ -3,6 +3,7 @@ import React from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { io, type Socket } from "socket.io-client";
 import { getFreshClerkToken } from "~/utils/clerk-auth";
+import { useNativeAppPolicyReady } from "./policy-provider";
 
 type SocketContextValue = {
   chatSocket: Socket | null;
@@ -20,6 +21,7 @@ type SocketProviderProps = {
 
 export function NativeSocketProvider({ children }: SocketProviderProps) {
   const { getToken, isLoaded, isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
   const getTokenRef = React.useRef(getToken);
   const appStateRef = React.useRef<AppStateStatus>(AppState.currentState);
   const [chatConnected, setChatConnected] = React.useState(false);
@@ -43,7 +45,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
   }, [getToken]);
 
   React.useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
+    if (!isLoaded || !isSignedIn || !appReady) {
       setChatSocket(null);
       setChatConnected(false);
       return;
@@ -57,6 +59,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
     }
 
     let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let serverDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const socket = io(`${wsURL}/chat`, {
       transports: ["websocket"],
@@ -111,6 +114,23 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       setChatConnected(false);
       debugLog("disconnected", { socketId: socket.id, reason });
       stopHeartbeat();
+
+      // Socket.IO does not auto-reconnect after "io server disconnect"
+      if (
+        reason === "io server disconnect" &&
+        appStateRef.current === "active"
+      ) {
+        if (serverDisconnectTimer) {
+          clearTimeout(serverDisconnectTimer);
+        }
+        serverDisconnectTimer = setTimeout(() => {
+          serverDisconnectTimer = null;
+          if (!socket.connected && appStateRef.current === "active") {
+            debugLog("reconnecting after io server disconnect");
+            socket.connect();
+          }
+        }, 1_500);
+      }
     });
 
     socket.on("connect_error", (error) => {
@@ -160,6 +180,10 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
           debugLog("app background, disconnecting socket", {
             socketId: socket.id,
           });
+          if (serverDisconnectTimer) {
+            clearTimeout(serverDisconnectTimer);
+            serverDisconnectTimer = null;
+          }
           stopHeartbeat();
 
           if (socket.connected || socket.active) {
@@ -174,13 +198,17 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
 
     return () => {
       debugLog("cleanup socket provider", { socketId: socket.id });
+      if (serverDisconnectTimer) {
+        clearTimeout(serverDisconnectTimer);
+        serverDisconnectTimer = null;
+      }
       stopHeartbeat();
 
       appStateSubscription.remove();
       socket.off("connect_error");
       socket.disconnect();
     };
-  }, [debugLog, isLoaded, isSignedIn]);
+  }, [appReady, debugLog, isLoaded, isSignedIn]);
 
   React.useEffect(() => {
     if (isLoaded && isSignedIn) {

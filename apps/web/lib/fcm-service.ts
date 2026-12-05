@@ -39,9 +39,34 @@ export const registerServiceWorker = async (): Promise<ServiceWorkerRegistration
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+    const params = new URLSearchParams();
+    if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+      params.set('apiKey', process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+    }
+    if (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN) {
+      params.set('authDomain', process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN);
+    }
+    if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) {
+      params.set('projectId', process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+    }
+    if (process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) {
+      params.set('storageBucket', process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
+    }
+    if (process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID) {
+      params.set('messagingSenderId', process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID);
+    }
+    if (process.env.NEXT_PUBLIC_FIREBASE_APP_ID) {
+      params.set('appId', process.env.NEXT_PUBLIC_FIREBASE_APP_ID);
+    }
+
+    const swUrl = params.toString()
+      ? `/firebase-messaging-sw.js?${params.toString()}`
+      : '/firebase-messaging-sw.js';
+
+    const registration = await navigator.serviceWorker.register(swUrl, {
       scope: '/',
     });
+    await navigator.serviceWorker.ready;
     console.log('✅ FCM Service Worker registered:', registration.scope);
     return registration;
   } catch (error) {

@@ -1,5 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
-import { initializeApiClient, isApiClientInitialized } from '@repo/shared';
+import { gatewayBaseUrl, initializeApiClient, isApiClientInitialized } from '@repo/shared';
 
 /**
  * Initializes the API client on the Next.js Server (Node.js).
@@ -11,7 +11,7 @@ import { initializeApiClient, isApiClientInitialized } from '@repo/shared';
 export const initServerApi = () => {
   if (!isApiClientInitialized()) {
     initializeApiClient({
-      baseURL: process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:3001',
+      baseURL: gatewayBaseUrl(process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:3001'),
       getAuthToken: async () => {
         try {
           const { getToken } = await auth();

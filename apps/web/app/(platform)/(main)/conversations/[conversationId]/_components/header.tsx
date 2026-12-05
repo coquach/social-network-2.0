@@ -9,17 +9,30 @@ import { useAuth } from '@clerk/nextjs';
 import { formatDistanceToNow } from 'date-fns';
 import { vi as viVN } from 'date-fns/locale';
 
-import { ConversationDTO } from '@repo/shared';
-import { ProfileDrawer } from './drawer/profile-drawer';
-
-import { usePresenceStore } from '@repo/shared';
+import { CallType, ConversationDTO, useCallStore, usePresenceStore } from '@repo/shared';
 import { useUser as useGetUser } from '@repo/shared/hooks';
+import { toast } from 'sonner';
+
+import { useCallActions } from '@/hooks/use-call-actions';
+import { ProfileDrawer } from './drawer/profile-drawer';
 import { GroupAvatar } from '../../_components/group-avatar';
 import { DirectAvatar } from '../../_components/direct-avatar';
 
 export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
   const { userId: currentUserId } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { startCall } = useCallActions();
+  const activeCall = useCallStore((s) => s.activeCall);
+  const outgoingCall = useCallStore((s) => s.outgoingCall);
+  const incomingCall = useCallStore((s) => s.incomingCall);
+  const isCallBusy = Boolean(activeCall || outgoingCall || incomingCall);
+
+  const handleStartCall = async (type: CallType) => {
+    const result = await startCall(conversation._id, type);
+    if (!result.ok && result.message) {
+      toast.error(result.message);
+    }
+  };
 
   /** ----------- OTHER USER (1–1) ----------- */
   const otherUserId = useMemo(() => {
@@ -141,12 +154,29 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
           )}
         </div>
 
-        <div className="flex items-center gap-4 text-sky-500 cursor-pointer  transition">
-          <MdCall size={24} className="hover:text-sky-600" />
-          <IoMdVideocam size={24} className="hover:text-sky-600" />
-          <Search size={24} className="hover:text-sky-600" />
+        <div className="flex items-center gap-4 text-sky-500 transition">
+          <button
+            type="button"
+            disabled={isCallBusy}
+            onClick={() => void handleStartCall(CallType.AUDIO)}
+            aria-label="Gọi thoại"
+            className="cursor-pointer hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <MdCall size={24} />
+          </button>
+          <button
+            type="button"
+            disabled={isCallBusy}
+            onClick={() => void handleStartCall(CallType.VIDEO)}
+            aria-label="Gọi video"
+            className="cursor-pointer hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <IoMdVideocam size={24} />
+          </button>
+          <Search size={24} className="cursor-pointer hover:text-sky-600" />
           <Ellipsis
             size={32}
+            className="cursor-pointer hover:text-sky-600"
             onClick={() => {
               setDrawerOpen(true);
             }}

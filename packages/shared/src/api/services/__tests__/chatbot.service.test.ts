@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+const onPolicyFailure = vi.hoisted(() => vi.fn());
 vi.mock('../../client', () => ({
   getApiClient: () => ({
     getAxiosInstance: () => ({ defaults: { baseURL: 'https://api.example.com' } }),
     getToken: async () => 'test-token',
+    onPolicyFailure,
   }),
 }));
 
@@ -24,6 +26,7 @@ const collectStream = async (input: Parameters<typeof chatbotService.streamRespo
 
 describe('chatbotService.streamRespond surface serialization', () => {
   beforeEach(() => {
+    onPolicyFailure.mockClear();
     capturedRequests.length = 0;
     vi.stubGlobal(
       'fetch',
@@ -118,5 +121,29 @@ describe('chatbotService.streamRespond surface serialization', () => {
     await expect(collectStream({ message: 'hello' })).rejects.toThrow(
       'invalid assistant response',
     );
+  });
+
+  it.each(['web', 'native'])('reports a JSON policy error before opening the %s stream', async (platform) => {
+    const body = {
+      code: 'POLICY_ACCEPTANCE_REQUIRED',
+      requiredPolicies: [{ type: 'ai_chat_disclaimer', version: '1.0', acceptedAt: null }],
+    };
+    if (platform === 'web') {
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status: 403 })));
+    } else {
+      vi.stubGlobal('navigator', { product: 'ReactNative' });
+      vi.stubGlobal('XMLHttpRequest', class {
+        onreadystatechange?: () => void;
+        status = 403;
+        readyState = 4;
+        responseText = JSON.stringify(body);
+        open() {}
+        setRequestHeader() {}
+        send() { this.onreadystatechange?.(); }
+        abort() {}
+      });
+    }
+    await expect(collectStream({ message: 'hello' })).rejects.toThrow('403');
+    expect(onPolicyFailure).toHaveBeenCalledExactlyOnceWith(403, body, true);
   });
 });

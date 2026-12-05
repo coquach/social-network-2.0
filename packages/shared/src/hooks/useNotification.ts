@@ -33,7 +33,7 @@ import { queryKeys } from './query-keys';
  * Get notifications list with infinite scroll
  */
 export const useNotifications = (
-  params?: QueryParams & { type?: string; isRead?: boolean },
+  params?: QueryParams & { type?: string; isRead?: boolean; category?: string },
   options?: { enabled?: boolean },
 ) => {
   return useInfiniteQuery<CursorPageResponse<NotificationDTO>>({

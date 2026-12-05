@@ -41,6 +41,7 @@ export interface ApiConfig {
 export class ApiClient {
   private client: AxiosInstance;
   private getAuthToken?: () => Promise<string | null>;
+  onPolicyFailure?: (status: number, body: unknown, stream?: boolean) => void;
 
   constructor(config: ApiConfig) {
     this.getAuthToken = config.getAuthToken;
@@ -61,13 +62,36 @@ export class ApiClient {
    * Setup request and response interceptors
    */
   private setupInterceptors() {
+    const policyListeners = new WeakMap<
+      InternalAxiosRequestConfig,
+      NonNullable<ApiClient['onPolicyFailure']>
+    >();
     // Request interceptor - inject auth token
     this.client.interceptors.request.use(
       async (config: InternalAxiosRequestConfig) => {
+        if (this.onPolicyFailure) {
+          policyListeners.set(config, this.onPolicyFailure);
+        }
         if (this.getAuthToken) {
           const token = await this.getAuthToken();
           if (token && config.headers) {
             config.headers.Authorization = `Bearer ${token}`;
+          }
+        }
+        if (
+          typeof FormData !== 'undefined' &&
+          config.data instanceof FormData &&
+          config.headers
+        ) {
+          const headers = config.headers as {
+            delete?: (key: string) => void;
+            [key: string]: unknown;
+          };
+          if (typeof headers.delete === 'function') {
+            headers.delete('Content-Type');
+          } else {
+            delete headers['Content-Type'];
+            delete headers['content-type'];
           }
         }
         return config;
@@ -85,6 +109,20 @@ export class ApiClient {
         const requestUrl = error.config?.url ?? 'unknown-url';
         const status = error.response?.status;
         const responseData = error.response?.data;
+        const loggedResponseData =
+          typeof responseData === 'string' && /^\s*</.test(responseData)
+            ? {
+                type: 'html',
+                length: responseData.length,
+                code: responseData.match(/ERR_NGROK_\d+/)?.[0],
+              }
+            : responseData;
+
+        if (error.config && (status === 403 || status === 409)) {
+          if (!requestUrl.includes('/me/policy-')) {
+            policyListeners.get(error.config)?.(status, responseData);
+          }
+        }
 
         if (error.response?.status === 401) {
           // Token expired or invalid - platform will handle logout
@@ -99,7 +137,7 @@ export class ApiClient {
           method,
           url: requestUrl,
           status,
-          responseData,
+          responseData: loggedResponseData,
         });
 
         return Promise.reject(error);

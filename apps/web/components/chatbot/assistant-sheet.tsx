@@ -8,6 +8,7 @@ import {
   getQueryKeysToInvalidateForAssistantAction,
   queryKeys,
   resolveSurfaceFromPathname,
+  useAssistantPolicyGate,
   useAssistantChatSession,
   useAssistantConversations,
   useAssistantStore,
@@ -31,6 +32,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useClickOutside } from '@/hooks/use-click-outside';
+import { AssistantPolicyDialog } from '@/components/policies/assistant-policy-dialog';
 import { AssistantComposer } from './assistant-composer';
 import { AssistantDialogs, ProactiveSwitchModal } from './assistant-dialogs';
 import {
@@ -180,6 +182,8 @@ export function AssistantSheet() {
   const floatingButtonContainerRef = useRef<HTMLDivElement | null>(null);
 
   const widgetEnabled = isOpen && !isOnWorkspace;
+  const policyGate = useAssistantPolicyGate(widgetEnabled);
+  const { canWrite } = policyGate;
 
   const {
     conversations: threads,
@@ -227,6 +231,7 @@ export function AssistantSheet() {
     resetError,
     updateProposalStatus,
   } = useAssistantChatSession(userId ?? '', {
+    canSend: canWrite,
     limit: 30,
     enabled: widgetEnabled,
     surface: effectiveSurface,
@@ -293,11 +298,11 @@ export function AssistantSheet() {
       }
       setIsOpen(false);
     },
-    widgetEnabled,
+    widgetEnabled && !policyGate.show,
   );
 
   useEffect(() => {
-    if (!widgetEnabled) return;
+    if (!widgetEnabled || policyGate.show) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsOpen(false);
@@ -305,7 +310,7 @@ export function AssistantSheet() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [widgetEnabled]);
+  }, [policyGate.show, widgetEnabled]);
 
   useEffect(() => {
     if (scrollRef.current && widgetEnabled) {
@@ -327,7 +332,7 @@ export function AssistantSheet() {
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
-    if (!text || isChatBusy) return;
+    if (!text || isChatBusy || !canWrite) return;
     const sent = await sendMessage(text);
     if (sent) {
       setInput('');
@@ -336,7 +341,7 @@ export function AssistantSheet() {
       }
       setActiveProactiveContext(null);
     }
-  }, [input, isChatBusy, sendMessage]);
+  }, [canWrite, input, isChatBusy, sendMessage]);
 
   const handleToggleFullPolicy = useCallback(
     async (messageId: string, enabled: boolean) => {
@@ -486,6 +491,7 @@ export function AssistantSheet() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary cursor-pointer"
+                      disabled={!canWrite}
                       onClick={handleStartNewThread}
                       aria-label="Cuộc trò chuyện mới"
                     >
@@ -574,6 +580,7 @@ export function AssistantSheet() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        disabled={!canWrite}
                         onClick={handleStartNewThread}
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
                       >
@@ -642,6 +649,7 @@ export function AssistantSheet() {
 
             {/* Messages */}
             <AssistantMessageList
+              proposalsDisabled={!canWrite}
               messages={historyMessages}
               isLoading={isLoading}
               isResponding={isResponding}
@@ -653,7 +661,7 @@ export function AssistantSheet() {
               userAiPolicy={user?.privacySettings?.aiPolicy}
               isUpdatingProfile={isUpdatingProfile}
               grantedFullPolicyForMessageId={grantedFullPolicyForMessageId}
-              policyRetryTarget={policyRetryTarget}
+              policyRetryTarget={canWrite ? policyRetryTarget : null}
               onSelectPrompt={(text) => {
                 setInput(text);
                 textareaRef.current?.focus();
@@ -675,10 +683,13 @@ export function AssistantSheet() {
             />
 
             {/* Composer */}
+            <AssistantPolicyDialog gate={policyGate} onBack={() => setIsOpen(false)} />
             <AssistantComposer
               value={input}
               onChange={setInput}
               onSend={() => void handleSend()}
+              onReviewPolicy={() => policyGate.setReviewing(true)}
+              showInput={canWrite}
               disabled={isChatBusy}
               textareaRef={textareaRef}
               variant="widget"
@@ -686,7 +697,7 @@ export function AssistantSheet() {
 
             {/* Proactive Switch Confirmation */}
             <ProactiveSwitchModal
-              open={showCrisisConfirm}
+              open={canWrite && showCrisisConfirm}
               onStay={() => {
                 setShowCrisisConfirm(false);
                 setPendingCrisisContext(null);

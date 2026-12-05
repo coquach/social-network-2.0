@@ -279,7 +279,7 @@ export default function ChatConversationScreen() {
     showScreenAlert({
       title: "Thiếu cấu hình upload",
       description:
-        "Thêm EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME và EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET để gửi tệp trong cuộc trò chuyện.",
+        "Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.",
       variant: "warning",
     });
     return false;
@@ -343,13 +343,24 @@ export default function ChatConversationScreen() {
         durationMs: asset.duration ?? undefined,
         previewUri: asset.uri,
         uploadFile: {
-          file: buildFileDescriptor({
-            uri: asset.uri,
-            name,
-            mimeType,
-          }),
+          file: {
+            ...buildFileDescriptor({
+              uri: asset.uri,
+              name,
+              mimeType,
+            }),
+            size: asset.fileSize ?? undefined,
+            duration:
+              typeof asset.duration === "number" && Number.isFinite(asset.duration)
+                ? Math.round(asset.duration / 1000)
+                : undefined,
+          },
           type,
           previewUri: asset.uri,
+          duration:
+            typeof asset.duration === "number" && Number.isFinite(asset.duration)
+              ? Math.round(asset.duration / 1000)
+              : undefined,
         },
       } satisfies ChatComposerAttachment;
     });
@@ -387,11 +398,14 @@ export default function ChatConversationScreen() {
         size: asset.fileSize,
         previewUri: asset.uri,
         uploadFile: {
-          file: buildFileDescriptor({
-            uri: asset.uri,
-            name,
-            mimeType,
-          }),
+          file: {
+            ...buildFileDescriptor({
+              uri: asset.uri,
+              name,
+              mimeType,
+            }),
+            size: asset.fileSize ?? undefined,
+          },
           type: MediaType.IMAGE,
           previewUri: asset.uri,
         },
@@ -425,11 +439,14 @@ export default function ChatConversationScreen() {
         size: asset.size ?? undefined,
         previewUri: type === MediaType.IMAGE ? asset.uri : undefined,
         uploadFile: {
-          file: buildFileDescriptor({
-            uri: asset.uri,
-            name: asset.name,
-            mimeType: asset.mimeType ?? undefined,
-          }),
+          file: {
+            ...buildFileDescriptor({
+              uri: asset.uri,
+              name: asset.name,
+              mimeType: asset.mimeType ?? undefined,
+            }),
+            size: asset.size ?? undefined,
+          },
           type,
           previewUri: type === MediaType.IMAGE ? asset.uri : undefined,
         },
@@ -456,6 +473,10 @@ export default function ChatConversationScreen() {
       }
 
       const fileName = `voice-note-${Date.now()}.m4a`;
+      const durationSeconds =
+        typeof recordingDurationMs === "number" && Number.isFinite(recordingDurationMs)
+          ? Math.round(recordingDurationMs / 1000)
+          : undefined;
       appendAttachments([
         {
           id: createAttachmentId(),
@@ -465,13 +486,17 @@ export default function ChatConversationScreen() {
           durationMs: recordingDurationMs,
           previewUri: audioRecorder.uri,
           uploadFile: {
-            file: buildFileDescriptor({
-              uri: audioRecorder.uri,
-              name: fileName,
-              mimeType: "audio/m4a",
-            }),
+            file: {
+              ...buildFileDescriptor({
+                uri: audioRecorder.uri,
+                name: fileName,
+                mimeType: "audio/m4a",
+              }),
+              duration: durationSeconds,
+            },
             type: MediaType.AUDIO,
             previewUri: audioRecorder.uri,
+            duration: durationSeconds,
           },
         },
       ]);
@@ -557,7 +582,10 @@ export default function ChatConversationScreen() {
       console.error("Failed to send message:", error);
       showToast({
         title: "Không thể gửi tin nhắn",
-        message: "Vui lòng kiểm tra kết nối mạng và thử lại.",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Vui lòng kiểm tra kết nối mạng và thử lại.",
         variant: "error",
       });
     }

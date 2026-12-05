@@ -14,6 +14,7 @@ vi.mock('socket.io-client', () => {
   return {
     io: vi.fn(() => ({
       on: mockSocketOn,
+      off: vi.fn(),
       disconnect: mockSocketDisconnect,
     })),
   };

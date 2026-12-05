@@ -70,18 +70,15 @@ export function CallProvider({ children }: CallProviderProps) {
 
         if (!active) return;
 
-        // In web we use new StreamVideoClient
-        const streamClient = new StreamVideoClient({
+        // Use getOrCreateInstance so React Strict Mode / re-renders never spawn duplicate Stream clients
+        const streamClient = StreamVideoClient.getOrCreateInstance({
           apiKey,
           user: user as any,
           tokenProvider,
         });
 
         prevUserIdRef.current = user.id ?? null;
-        setClient((prevClient) => {
-          if (prevClient) prevClient.disconnectUser();
-          return streamClient;
-        });
+        setClient(streamClient);
       } catch (error) {
         console.error('[CallProvider] Failed to initialize Stream client:', error);
       }

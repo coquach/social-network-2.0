@@ -6,6 +6,7 @@ import notifee, {
   type AndroidMessagingStyleMessage,
 } from 'react-native-notify-kit';
 import { Platform } from 'react-native';
+import { NotificationStatus, resolveNotificationDisplay } from '@repo/shared';
 
 import {
   toChatNotificationPayload,
@@ -174,8 +175,26 @@ export async function displayRegularNotification(data: NotificationData) {
   await ensureChatThreadNotificationInfrastructure();
 
   const notificationId = (typeof data.messageId === 'string' ? data.messageId : undefined) || `regular:${Date.now()}`;
-  const title = (typeof data.title === 'string' ? data.title : undefined) || 'Thông báo mới';
-  const body = (typeof data.body === 'string' ? data.body : undefined) || '';
+  const nowIso = new Date().toISOString();
+  const display = resolveNotificationDisplay({
+    _id: notificationId,
+    userId: typeof data.userId === 'string' ? data.userId : '',
+    type: typeof data.type === 'string' ? data.type : 'base_noti',
+    category: typeof data.category === 'string' ? data.category : undefined,
+    severity: typeof data.severity === 'string' ? data.severity : undefined,
+    title: typeof data.title === 'string' ? data.title : undefined,
+    message: typeof data.body === 'string' ? data.body : undefined,
+    status: NotificationStatus.UNREAD,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    payload: {
+      actorAvatar: typeof data.actorAvatar === 'string' ? data.actorAvatar : undefined,
+      content: typeof data.body === 'string' ? data.body : undefined,
+    },
+  });
+
+  const title = display.displayTitle;
+  const body = display.displayMessage || (typeof data.body === 'string' ? data.body : '');
 
   // Coerce all values to string for Notifee's flat data structure
   const flatData: Record<string, string> = {};
@@ -192,6 +211,7 @@ export async function displayRegularNotification(data: NotificationData) {
     data: flatData,
     android: {
       channelId: REGULAR_CHANNEL_ID,
+      ...(display.actorAvatar ? { largeIcon: display.actorAvatar } : {}),
       pressAction: {
         id: 'open-regular-notification',
       },

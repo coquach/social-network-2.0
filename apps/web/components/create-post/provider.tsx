@@ -5,22 +5,27 @@ import { useForm } from '@tanstack/react-form';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { useCreatePost } from '@repo/shared/hooks';
+import { useCreatePost, useCreatePostInGroup } from '@repo/shared/hooks';
+import { PostGroupStatus } from '@repo/shared';
 import { feelingMap } from '@/lib/types/feeling';
 import { MediaItem } from '@/lib/types/media';
 import { LiveRegion } from '@/components/ui/live-region';
 
 import {
   Audience,
+  type CreatePostInGroupResponse,
   Emotion,
+  MEDIA_PURPOSE_LIMITS,
+  MediaPurpose,
   MediaType,
+  type PostDTO,
 } from '@repo/shared';
 import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
 
 import { CreatePostContext } from './context';
 import { CreatePostProps } from './types';
 
-const MAX_MEDIA = 5;
+const MAX_MEDIA = MEDIA_PURPOSE_LIMITS[MediaPurpose.POST_MEDIA].maxFilesPerBatch ?? 6;
 const MAX_WORDS = 2000;
 
 const EMPTY_MEDIA: MediaItem[] = [];
@@ -52,7 +57,10 @@ export const CreatePostProvider = ({
 
   const [openFeeling, setOpenFeeling] = useState(false);
 
-  const { mutateAsync: createPost, isPending } = useCreatePost();
+  const { mutateAsync: createPost, isPending: isCreatingPost } = useCreatePost();
+  const { mutateAsync: createPostInGroup, isPending: isCreatingGroupPost } =
+    useCreatePostInGroup();
+  const isPending = groupId ? isCreatingGroupPost : isCreatingPost;
 
   const defaultFormValues = useMemo(
     () => getDefaultFormValues(groupId),
@@ -71,23 +79,52 @@ export const CreatePostProvider = ({
     },
 
     onSubmit: async ({ value }) => {
-      const promise = createPost(
-        {
-          content: value.content.trim(),
-          audience: value.audience,
-          feeling: value.feeling,
-          groupId: value.groupId,
-          media: media as any,
-        },
-        {
-          onSuccess: () => {
-            form.reset(getDefaultFormValues(groupId));
-            setMedia(() => EMPTY_MEDIA);
-          },
-        }
-      );
+      const targetGroupId = value.groupId ?? groupId;
+      const uploadFiles = media.length > 0 ? media : undefined;
+      const resetForm = () => {
+        form.reset(getDefaultFormValues(groupId));
+        setMedia(() => EMPTY_MEDIA);
+      };
 
-      toast.promise(promise, { loading: 'Đang đăng bài...' });
+      const promise: Promise<PostDTO | CreatePostInGroupResponse> = targetGroupId
+        ? createPostInGroup(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              groupId: targetGroupId,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          )
+        : createPost(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          );
+
+      toast.promise(promise, {
+        loading: 'Đang đăng bài...',
+        success: (res) => {
+          if (
+            res &&
+            typeof res === 'object' &&
+            'status' in res &&
+            res.status === PostGroupStatus.PENDING
+          ) {
+            return 'Bài viết đã được gửi và đang chờ duyệt!';
+          }
+          return 'Đăng bài thành công!';
+        },
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bài thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });

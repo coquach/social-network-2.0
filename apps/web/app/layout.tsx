@@ -2,6 +2,7 @@ import { ModalProvider } from '@/components/providers/modal-providers';
 import QueryClientProviders from '@/components/providers/query-client-providers';
 import { ApiClientProvider } from '@/components/providers/api-client-provider';
 import { SharedProviders } from '@/providers/shared-providers';
+import { PolicyProvider } from '@/components/providers/policy-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SkipLink } from '@/components/ui/skip-link';
 import { siteConfig } from '@/config/site';
@@ -77,24 +78,25 @@ export default function RootLayout({
             afterSignOutUrl="/marketing"
           >
             <ApiClientProvider>
-              <SharedProviders>
-                <ThemeProvider
-                  attribute="class"
-                  defaultTheme="light"
-                  enableSystem
-                  storageKey="sentimeta-theme"
-                  disableTransitionOnChange
-                >
-                  <SocketProvider>
-                    <FCMProvider>
-                      <Toaster theme="light" richColors closeButton />
-                      <ModalProvider />
-
-                      {children}
-                    </FCMProvider>
-                  </SocketProvider>
-                </ThemeProvider>
-              </SharedProviders>
+              <ThemeProvider
+                attribute="class"
+                defaultTheme="light"
+                enableSystem
+                storageKey="sentimeta-theme"
+                disableTransitionOnChange
+              >
+                <PolicyProvider>
+                  <SharedProviders>
+                    <SocketProvider>
+                      <FCMProvider>
+                        <Toaster theme="light" richColors closeButton />
+                        <ModalProvider />
+                        {children}
+                      </FCMProvider>
+                    </SocketProvider>
+                  </SharedProviders>
+                </PolicyProvider>
+              </ThemeProvider>
             </ApiClientProvider>
           </ClerkProvider>
         </QueryClientProviders>

@@ -115,6 +115,11 @@ export interface CreateUserInput {
   isActive?: boolean;
 }
 
+export interface CoverImageInput {
+  url?: string;
+  publicId?: string;
+}
+
 export interface UpdateUserInput {
   firstName?: string;
   lastName?: string;
@@ -125,6 +130,7 @@ export interface UpdateUserInput {
   school?: string;
   interests?: string[];
   avatarUrl?: string;
+  coverImage?: CoverImageInput;
   coverImageUrl?: string;
   isActive?: boolean;
   privacySettings?: UserPrivacySettings;

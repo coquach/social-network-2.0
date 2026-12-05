@@ -4,7 +4,6 @@ import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetTextInput,
-  BottomSheetView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import {
@@ -15,6 +14,7 @@ import {
   getQueryKeysToInvalidateForAssistantAction,
   groupAssistantThreadsByTime,
   resolveSurfaceFromPathname,
+  useAssistantPolicyGate,
   useAssistantChatSession,
   useAssistantConversations,
   useAssistantStore,
@@ -44,6 +44,7 @@ import {
   AssistantMessageList,
   type AssistantMessageItem,
 } from '~/components/chatbot/assistant-message-list';
+import { AssistantPolicyModal } from '~/components/policies/assistant-policy-modal';
 import { GhostButton } from '~/components/ui/app-button';
 import { appThemeColors } from '~/constants/theme';
 import { useAppTheme } from '~/providers/theme-provider';
@@ -58,6 +59,8 @@ export function AssistantChatModal({
   onClose,
 }: AssistantChatModalProps) {
   const { userId } = useAuth();
+  const policyGate = useAssistantPolicyGate(visible);
+  const { canWrite } = policyGate;
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -182,6 +185,7 @@ export function AssistantChatModal({
     resetError,
     updateProposalStatus,
   } = useAssistantChatSession(userId ?? '', {
+    canSend: canWrite,
     limit: 20,
     enabled: visible,
     surface: effectiveSurface,
@@ -262,7 +266,7 @@ export function AssistantChatModal({
   const handleSend = React.useCallback(async () => {
     if (!userId) return;
     const message = input.trim();
-    if (!message || isChatBusy) return;
+    if (!message || isChatBusy || !canWrite) return;
 
     try {
       const sent = await sendMessage(message);
@@ -273,7 +277,7 @@ export function AssistantChatModal({
     } catch (sendError) {
       console.error('[assistant] send failed:', sendError);
     }
-  }, [input, isChatBusy, sendMessage, userId]);
+  }, [canWrite, input, isChatBusy, sendMessage, userId]);
 
   const handleClearHistory = React.useCallback(async () => {
     if (!userId || isClearing || isChatBusy) return;
@@ -312,7 +316,7 @@ export function AssistantChatModal({
       enableContentPanningGesture={false}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      android_keyboardInputMode="adjustPan"
       backdropComponent={renderBackdrop}
       onDismiss={() => {
         hasOpenedRef.current = false;
@@ -333,13 +337,13 @@ export function AssistantChatModal({
         width: 40,
       }}
     >
-      <BottomSheetView style={{ flex: 1 }}>
-        <View
-          className="flex-1 bg-app-surface dark:bg-app-surface-dark"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-        >
+      <View
+        className="min-h-0 flex-1 overflow-hidden bg-app-surface dark:bg-app-surface-dark"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+      >
+          <AssistantPolicyModal gate={policyGate} onBack={onClose} />
           {/* Compact 1-Row Header (ChatGPT Mobile style) */}
-          <View className="flex-row items-center justify-between border-b border-app-border px-4 pb-3 pt-1 dark:border-app-border-dark">
+          <View className="shrink-0 flex-row items-center justify-between border-b border-app-border px-4 pb-3 pt-1 dark:border-app-border-dark">
             <TouchableOpacity
               onPress={() => setShowThreadsDrawer((prev) => !prev)}
               className="h-9 w-9 items-center justify-center rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark"
@@ -373,6 +377,7 @@ export function AssistantChatModal({
 
             <View className="flex-row items-center gap-1.5">
               <TouchableOpacity
+                disabled={!canWrite}
                 onPress={() => {
                   setActiveProactiveContext(null);
                   setActiveThreadId('new');
@@ -396,7 +401,7 @@ export function AssistantChatModal({
           </View>
 
           {/* Main Sheet Content */}
-          <View className="relative flex-1">
+          <View className="relative min-h-0 flex-1 overflow-hidden">
             {error ? (
               <View className="mx-3 mt-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-500/30 dark:bg-rose-500/10">
                 <Text className="text-xs text-rose-700 dark:text-rose-200">
@@ -457,8 +462,9 @@ export function AssistantChatModal({
               </View>
             ) : null}
 
-            <View className="flex-1">
+            <View className="min-h-0 flex-1 overflow-hidden">
               <AssistantMessageList
+                proposalsDisabled={!canWrite}
                 messages={messages}
                 isLoading={isLoading}
                 isResponding={isResponding}
@@ -499,6 +505,7 @@ export function AssistantChatModal({
                   );
                 }}
                 onRetryPolicyBlockedPrompt={(prompt) => {
+                  if (!canWrite) return;
                   setGrantedFullPolicyForMessageId(null);
                   void sendMessage(prompt);
                 }}
@@ -532,6 +539,7 @@ export function AssistantChatModal({
                       Lịch sử ({threads.length}/20)
                     </Text>
                     <TouchableOpacity
+                      disabled={!canWrite}
                       onPress={() => {
                         setActiveProactiveContext(null);
                         setActiveThreadId('new');
@@ -610,25 +618,49 @@ export function AssistantChatModal({
                     )}
                   </ScrollView>
 
-                  {threads.length > 0 ? (
+                  <View className="mt-2 border-t border-[#F1F5F9] pt-2 dark:border-app-border-dark">
                     <TouchableOpacity
+                      accessibilityRole="button"
                       onPress={() => {
-                        void handleClearHistory();
                         setShowThreadsDrawer(false);
+                        requestAnimationFrame(() =>
+                          policyGate.setReviewing(true),
+                        );
                       }}
-                      className="mt-2 border-t border-app-border pt-2.5 dark:border-app-border-dark"
+                      className="mb-2 min-h-10 flex-row items-center gap-2 border-b border-[#F1F5F9] px-1 pb-2 dark:border-app-border-dark"
                     >
-                      <Text className="text-center text-xs font-semibold text-rose-500">
-                        Xóa toàn bộ lịch sử & hồ sơ AI
+                      <Ionicons
+                        name="information-circle-outline"
+                        size={16}
+                        color={resolvedTheme === 'dark' ? '#94A3B8' : '#64748B'}
+                      />
+                      <Text
+                        className="text-[13px] font-medium text-slate-600 dark:text-slate-300"
+                        numberOfLines={1}
+                      >
+                        Giới hạn trách nhiệm của Trợ lý AI
                       </Text>
                     </TouchableOpacity>
-                  ) : null}
+                    {threads.length > 0 ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          void handleClearHistory();
+                          setShowThreadsDrawer(false);
+                        }}
+                        className="pt-1"
+                      >
+                        <Text className="text-center text-xs font-semibold text-rose-500">
+                          Xóa toàn bộ lịch sử & hồ sơ AI
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </Animated.View>
               </View>
             ) : null}
 
             {/* Crisis Proactive Confirmation Overlay */}
-            {showCrisisConfirm ? (
+            {canWrite && showCrisisConfirm ? (
               <View className="absolute inset-0 z-30 items-center justify-center bg-black/60 p-5">
                 <View className="w-full max-w-xs rounded-2xl border border-app-border bg-app-surface p-4 dark:border-app-border-dark dark:bg-app-surface-dark">
                   <View className="mx-auto mb-2 h-10 w-10 items-center justify-center rounded-full bg-indigo-500/15">
@@ -673,53 +705,54 @@ export function AssistantChatModal({
           </View>
 
           {/* Composer Footer */}
-          <View className="border-t border-app-border bg-app-surface px-3 pt-2.5 dark:border-app-border-dark dark:bg-app-surface-dark">
-            <View className="flex-row items-end gap-2">
-              <View className="flex-1 rounded-3xl border border-app-border bg-app-surface-elevated px-4 py-2 dark:border-app-border-dark dark:bg-app-surface-elevated-dark">
-                <BottomSheetTextInput
-                  multiline
-                  value={input}
-                  onChangeText={setInput}
-                  placeholder="Hỏi trợ lý Sentimeta AI..."
-                  placeholderTextColor="#6b8aa1"
-                  style={{
-                    minHeight: 28,
-                    maxHeight: 110,
-                    fontSize: 14,
-                    color: colors.foreground,
-                    paddingTop: 2,
-                    paddingBottom: 2,
-                  }}
-                  editable={!isChatBusy}
-                  returnKeyType="send"
-                  onSubmitEditing={() => {
+          {canWrite && (
+            <View className="shrink-0 border-t border-app-border bg-app-surface px-3 pt-2.5 dark:border-app-border-dark dark:bg-app-surface-dark">
+              <View className="flex-row items-end gap-2">
+                <View className="flex-1 rounded-3xl border border-app-border bg-app-surface-elevated px-4 py-2 dark:border-app-border-dark dark:bg-app-surface-elevated-dark">
+                  <BottomSheetTextInput
+                    multiline
+                    value={input}
+                    onChangeText={setInput}
+                    placeholder="Hỏi trợ lý Sentimeta AI..."
+                    placeholderTextColor="#6b8aa1"
+                    style={{
+                      minHeight: 28,
+                      maxHeight: 110,
+                      fontSize: 14,
+                      color: colors.foreground,
+                      paddingTop: 2,
+                      paddingBottom: 2,
+                    }}
+                    editable={!isChatBusy}
+                    returnKeyType="send"
+                    onSubmitEditing={() => {
+                      void handleSend();
+                    }}
+                  />
+                </View>
+                <TouchableOpacity
+                  disabled={!input.trim() || isChatBusy}
+                  onPress={() => {
                     void handleSend();
                   }}
-                />
+                  className={`h-11 w-11 items-center justify-center rounded-full ${
+                    !input.trim() || isChatBusy
+                      ? 'bg-slate-200 dark:bg-slate-800'
+                      : 'bg-app-primary dark:bg-app-primary-dark'
+                  }`}
+                  accessibilityRole="button"
+                  accessibilityLabel="Gửi tin nhắn"
+                >
+                  <AntDesign
+                    name="send"
+                    size={16}
+                    color={!input.trim() || isChatBusy ? '#94a3b8' : '#ffffff'}
+                  />
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                disabled={!input.trim() || isChatBusy}
-                onPress={() => {
-                  void handleSend();
-                }}
-                className={`h-11 w-11 items-center justify-center rounded-full ${
-                  !input.trim() || isChatBusy
-                    ? 'bg-slate-200 dark:bg-slate-800'
-                    : 'bg-app-primary dark:bg-app-primary-dark'
-                }`}
-                accessibilityRole="button"
-                accessibilityLabel="Gửi tin nhắn"
-              >
-                <AntDesign
-                  name="send"
-                  size={16}
-                  color={!input.trim() || isChatBusy ? '#94a3b8' : '#ffffff'}
-                />
-              </TouchableOpacity>
             </View>
-          </View>
+          )}
         </View>
-      </BottomSheetView>
     </BottomSheetModal>
   );
 }

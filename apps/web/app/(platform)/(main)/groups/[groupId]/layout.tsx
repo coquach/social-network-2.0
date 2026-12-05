@@ -3,6 +3,7 @@ import { GroupTabs } from "./_components/group-tabs";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { getQueryClient } from "@/lib/query-client";
+import { initServerApi } from "@/lib/server-api-init";
 import { ReactNode } from "react";
 import { groupService } from "@repo/shared";
 import { GroupPermissionProvider } from "@/contexts/group-permission-context";
@@ -22,6 +23,7 @@ const GroupDetailsLayout = async ({ children, params }: Props) => {
     redirect("/sign-in");
   }
 
+  initServerApi();
   const queryClient = getQueryClient();
 
   // SSR prefetch cho query 'get-group-by-id'

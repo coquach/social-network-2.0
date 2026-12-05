@@ -26,7 +26,7 @@ export default async function GroupMembersPage({ params }: MembersPageProps) {
   };
 
   if (token) {
-    await queryClient.prefetchQuery(
+    await queryClient.prefetchInfiniteQuery(
       infiniteQueryOptions({
         queryKey: ['group-members', groupId, filter],
         queryFn: ({ pageParam }) =>

@@ -36,7 +36,8 @@ const TABS: GroupTab[] = [
 ];
 
 export const GroupTabs = () => {
-  const { groupId } = useParams<{ groupId?: string }>() ?? {};
+  const params = useParams<{ groupId: string }>();
+  const groupId = params?.groupId;
   const pathname = usePathname();
   const router = useRouter();
   const { role } = useGroupPermissionContext();

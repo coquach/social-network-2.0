@@ -24,7 +24,12 @@ import type {
 } from '../types/conversation.types';
 import type { AttachmentDTO } from '../types/message.types';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import { queryKeys } from './query-keys';
 
 // ==================== Query Hooks ====================
@@ -94,30 +99,45 @@ export const useCreateConversation = () => {
     CreateConversationInput & { uploadGroupAvatar?: UploadableFile }
   >({
     mutationFn: async ({ uploadGroupAvatar, ...input }) => {
+      let uploadedPublicId: string | undefined;
+
       // Upload group avatar if provided (for group conversations)
-      if (uploadGroupAvatar && uploadService && input.isGroup) {
+      if (uploadGroupAvatar && input.isGroup) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
         try {
           const avatarResult = await uploadService.uploadFile(
             uploadGroupAvatar,
             {
+              purpose: MediaPurpose.GROUP_COVER,
               folder: 'conversations/group-avatars',
             },
           );
+          uploadedPublicId = avatarResult.publicId;
 
           const groupAvatar: AttachmentDTO = {
             url: avatarResult.url,
             publicId: avatarResult.publicId,
-            mimeType: 'image',
+            mimeType: avatarResult.mimeType || 'image/jpeg',
+            fileName: avatarResult.fileName,
+            size: avatarResult.size,
           };
 
           input.groupAvatar = groupAvatar;
         } catch (uploadError) {
           console.error('Group avatar upload failed:', uploadError);
-          throw new Error('Failed to upload group avatar. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
-      return conversationService.createConversation(input);
+      try {
+        return await conversationService.createConversation(input);
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort([uploadedPublicId], uploadService);
+        throw submitError;
+      }
     },
     onSuccess: (newConversation) => {
       // Add to cache
@@ -156,30 +176,45 @@ export const useUpdateConversation = (conversationId: string) => {
     UpdateConversationInput & { uploadGroupAvatar?: UploadableFile }
   >({
     mutationFn: async ({ uploadGroupAvatar, ...input }) => {
+      let uploadedPublicId: string | undefined;
+
       // Upload new group avatar if provided
-      if (uploadGroupAvatar && uploadService) {
+      if (uploadGroupAvatar) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
         try {
           const avatarResult = await uploadService.uploadFile(
             uploadGroupAvatar,
             {
+              purpose: MediaPurpose.GROUP_COVER,
               folder: `conversations/${conversationId}/avatars`,
             },
           );
+          uploadedPublicId = avatarResult.publicId;
 
           const groupAvatar: AttachmentDTO = {
             url: avatarResult.url,
             publicId: avatarResult.publicId,
-            mimeType: 'image',
+            mimeType: avatarResult.mimeType || 'image/jpeg',
+            fileName: avatarResult.fileName,
+            size: avatarResult.size,
           };
 
           input.groupAvatar = groupAvatar;
         } catch (uploadError) {
           console.error('Group avatar upload failed:', uploadError);
-          throw new Error('Failed to upload group avatar. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
-      return conversationService.updateConversation(conversationId, input);
+      try {
+        return await conversationService.updateConversation(conversationId, input);
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort([uploadedPublicId], uploadService);
+        throw submitError;
+      }
     },
     onSuccess: (updatedConversation) => {
       // Update cache

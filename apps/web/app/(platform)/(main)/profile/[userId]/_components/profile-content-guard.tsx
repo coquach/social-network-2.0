@@ -9,7 +9,8 @@ export const ProfileContentGuard = ({
 }: {
   children: ReactNode;
 }) => {
-  const { userId } = useParams<{ userId?: string }>() ?? {};
+  const params = useParams<{ userId: string }>();
+  const userId = params?.userId;
   const { data: fetchedUser, isLoading } = useUser(userId as string);
 
   if (isLoading) {

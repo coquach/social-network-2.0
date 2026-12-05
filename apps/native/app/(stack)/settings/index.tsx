@@ -23,7 +23,8 @@ const settingsItems = [
   { id: 'privacy', label: 'Quyền riêng tư', icon: 'lock-closed-outline', path: '/settings/privacy-settings' },
   { id: 'notifications', label: 'Thông báo', icon: 'notifications-outline', path: '/settings/notification-settings' },
   { id: 'language', label: 'Ngôn ngữ', icon: 'language-outline' },
-  { id: 'privacy-policy', label: 'Chính sách bảo mật', icon: 'shield-checkmark-outline', path: '/settings/privacy-policy' },
+  { id: 'privacy-policy', label: 'Chính sách quyền riêng tư', icon: 'shield-checkmark-outline', path: '/settings/privacy-policy' },
+  { id: 'terms-of-service', label: 'Điều khoản sử dụng', icon: 'document-text-outline', path: '/settings/terms-of-service' },
   { id: 'support', label: 'Trợ giúp và hỗ trợ', icon: 'help-circle-outline', path: '/settings/support' },
 ] as const;
 
@@ -61,6 +62,8 @@ export default function SettingsScreen() {
       router.push('/(stack)/settings/privacy-settings');
     } else if (id === 'privacy-policy') {
       router.push('/(stack)/settings/privacy-policy');
+    } else if (id === 'terms-of-service') {
+      router.push('/(stack)/settings/terms-of-service');
     } else if (id === 'support') {
       router.push('/(stack)/settings/support');
     } else if (id === 'language' || id === 'account') {

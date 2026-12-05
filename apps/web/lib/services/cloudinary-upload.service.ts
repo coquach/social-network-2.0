@@ -1,114 +1,111 @@
 /**
- * Cloudinary Upload Service Implementation
- * Web-specific implementation of IUploadService for Cloudinary
+ * Unified Signed Cloudinary Upload Service (Web)
+ * Thin browser adapter over `@repo/shared`'s `executeSignedCloudinaryUpload`:
+ * handles Canvas image compression, `<video>`/`<audio>` duration extraction,
+ * and Axios multipart upload with progress reporting.
  */
 
 import axios from 'axios';
 import type {
+  CloudinaryUploadPayload,
   IUploadService,
   UploadBatchOptions,
-  UploadableFile,
-  UploadResult,
   UploadOptions,
+  UploadResult,
+  UploadableFile,
 } from '@repo/shared';
-import { MediaType, uploadFilesInChunks } from '@repo/shared';
+import {
+  MediaType,
+  executeSignedCloudinaryUpload,
+  inferPurposeFromFolder,
+  mediaService,
+  uploadFilesInChunks,
+} from '@repo/shared';
+import { compressImageFileForPurpose } from '@/lib/utils/image-compression';
+import { extractBrowserMediaDurationSeconds } from '@/lib/utils/video-metadata';
 
-const resourceTypeByMediaType: Record<MediaType, 'image' | 'video' | 'auto'> = {
-  [MediaType.IMAGE]: 'image',
-  [MediaType.VIDEO]: 'video',
-  [MediaType.AUDIO]: 'auto',
-  [MediaType.FILE]: 'auto',
-};
-
-const getMediaTypeFromCloudinary = (
-  resourceType: string | undefined,
-  fallbackType: MediaType,
-): MediaType => {
-  if (fallbackType === MediaType.AUDIO || fallbackType === MediaType.FILE) {
-    return fallbackType;
+const inferFallbackMimeType = (file: File, type: MediaType): string => {
+  if (file.type && file.type.trim().length > 0) {
+    return file.type;
   }
-
-  switch (resourceType) {
-    case 'video':
-      return MediaType.VIDEO;
-    case 'image':
-      return MediaType.IMAGE;
-    case 'raw':
-      return MediaType.FILE;
+  switch (type) {
+    case MediaType.IMAGE:
+      return 'image/jpeg';
+    case MediaType.VIDEO:
+      return 'video/mp4';
+    case MediaType.AUDIO:
+      return 'audio/mpeg';
+    case MediaType.FILE:
     default:
-      return fallbackType;
+      return 'application/octet-stream';
   }
 };
 
 export class CloudinaryUploadService implements IUploadService {
-  private cloudName: string;
-  private uploadPreset: string;
-
-  constructor(config: { cloudName: string; uploadPreset: string }) {
-    this.cloudName = config.cloudName;
-    this.uploadPreset = config.uploadPreset;
-  }
-
-  /**
-   * Upload a single file to Cloudinary
-   */
   async uploadFile(
     uploadableFile: UploadableFile<File>,
     options?: UploadOptions
   ): Promise<UploadResult> {
-    const { file, type } = uploadableFile;
-    const folder = options?.folder || 'uploads';
-    const resourceType =
-      options?.resourceType || resourceTypeByMediaType[type];
+    const { type } = uploadableFile;
+    const purpose =
+      options?.purpose ?? inferPurposeFromFolder(options?.folder, type);
 
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', this.uploadPreset);
-    formData.append('folder', folder);
+    const preparedFile =
+      type === MediaType.IMAGE && !options?.skipCompression
+        ? await compressImageFileForPurpose(uploadableFile.file, purpose)
+        : uploadableFile.file;
 
-    if (options?.publicId) {
-      formData.append('public_id', options.publicId);
+    const mimeType = inferFallbackMimeType(preparedFile, type);
+    const fileName = preparedFile.name || `upload-${Date.now()}`;
+
+    let duration = options?.duration ?? uploadableFile.duration;
+    if (duration === undefined && type === MediaType.VIDEO) {
+      duration = await extractBrowserMediaDurationSeconds(preparedFile, 'video');
+    } else if (duration === undefined && type === MediaType.AUDIO) {
+      duration = await extractBrowserMediaDurationSeconds(preparedFile, 'audio');
     }
 
-    try {
-      const response = await axios.post(
-        `https://api.cloudinary.com/v1_1/${this.cloudName}/${resourceType}/upload`,
-        formData,
-        {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          signal: options?.signal,
-          onUploadProgress: (progressEvent) => {
-            if (options?.onProgress && progressEvent.total) {
-              const progress = (progressEvent.loaded / progressEvent.total) * 100;
-              options.onProgress(progress);
-            }
-          },
-        }
-      );
+    return executeSignedCloudinaryUpload(
+      {
+        type,
+        fileName,
+        mimeType,
+        size: preparedFile.size,
+        duration,
+      },
+      { ...options, purpose },
+      async (ticket, signal) => {
+        const formData = new FormData();
+        formData.append('file', preparedFile, fileName);
+        formData.append('api_key', ticket.apiKey);
+        formData.append('timestamp', String(ticket.timestamp));
+        formData.append('signature', ticket.signature);
+        formData.append('public_id', ticket.publicId);
+        formData.append('type', ticket.type);
+        formData.append('overwrite', String(ticket.overwrite));
 
-      const data = response.data;
+        const response = await axios.post<CloudinaryUploadPayload>(
+          `https://api.cloudinary.com/v1_1/${ticket.cloudName}/${ticket.resourceType}/upload`,
+          formData,
+          {
+            signal,
+            onUploadProgress: (progressEvent) => {
+              if (options?.onProgress && progressEvent.total) {
+                const progress = Math.min(
+                  95,
+                  (progressEvent.loaded / progressEvent.total) * 95
+                );
+                options.onProgress(progress);
+              }
+            },
+          }
+        );
 
-      return {
-        url: data.secure_url,
-        type: getMediaTypeFromCloudinary(data.resource_type, type),
-        publicId: data.public_id,
-        thumbnailUrl: data.thumbnail_url,
-        mimeType: file.type || data.resource_type,
-        fileName: file.name,
-        width: data.width,
-        height: data.height,
-        duration: data.duration,
-        size: data.bytes,
-      };
-    } catch (error) {
-      console.error('Cloudinary upload failed:', error);
-      throw new Error('File upload failed. Please try again.');
-    }
+        return response.data;
+      }
+    );
   }
 
-  /**
-   * Upload multiple files with concurrency control
-   */
   async uploadMultiple(
     files: UploadableFile<File>[],
     options?: UploadBatchOptions
@@ -117,37 +114,20 @@ export class CloudinaryUploadService implements IUploadService {
       (file, uploadOptions) =>
         this.uploadFile(file as UploadableFile<File>, uploadOptions),
       files,
-      options,
+      options
     );
   }
 
-  /**
-   * Delete a file from Cloudinary (optional feature)
-   */
   async deleteFile(publicId: string): Promise<void> {
-    // Note: Deleting from Cloudinary requires backend API call with signed request
-    // This is typically not done from the client for security reasons
-    console.warn('Delete operation should be handled by backend API');
-    throw new Error('Delete operation not supported from client');
+    await this.abandonFiles([publicId]);
+  }
+
+  async abandonFiles(publicIds: string[]): Promise<void> {
+    if (!publicIds.length) return;
+    await mediaService.abandonUploads({ publicIds });
   }
 }
 
-/**
- * Factory function to create Cloudinary upload service
- * Uses environment variables for configuration
- */
 export function createCloudinaryUploadService(): IUploadService {
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-  if (!cloudName || !uploadPreset) {
-    throw new Error(
-      'Cloudinary configuration missing. Please set NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME and NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET environment variables.'
-    );
-  }
-
-  return new CloudinaryUploadService({
-    cloudName,
-    uploadPreset,
-  });
+  return new CloudinaryUploadService();
 }

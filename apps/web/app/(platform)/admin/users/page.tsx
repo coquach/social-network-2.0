@@ -18,7 +18,7 @@ export default function AdminUsersPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const paramsString = searchParams?.toString() ?? "";
+  const paramsString = searchParams?.toString() ?? '';
 
   const parseFilterFromParams = React.useCallback(
     (paramsStr: string): SystemUserFilter => {

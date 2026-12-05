@@ -22,7 +22,7 @@ export default async function GroupIdPage({
   }
   const queryClient = getQueryClient();
 
-  await queryClient.prefetchQuery(
+  await queryClient.prefetchInfiniteQuery(
     infiniteQueryOptions({
       queryKey: ['posts', 'group', groupId, PostGroupStatus.PUBLISHED],
       queryFn: async ({ pageParam }) => {

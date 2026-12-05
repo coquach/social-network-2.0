@@ -111,6 +111,25 @@ export enum GroupPrivacy {
 }
 
 /**
+ * Group category
+ */
+export enum GroupCategory {
+  MENTAL_SUPPORT = 'MENTAL_SUPPORT',
+  MINDFULNESS = 'MINDFULNESS',
+  MUSIC = 'MUSIC',
+  ART_CREATIVE = 'ART_CREATIVE',
+  STUDY_CAREER = 'STUDY_CAREER',
+  TECHNOLOGY = 'TECHNOLOGY',
+  SPORTS_HEALTH = 'SPORTS_HEALTH',
+  GAMING = 'GAMING',
+  BOOKS_WRITING = 'BOOKS_WRITING',
+  LIFESTYLE = 'LIFESTYLE',
+  VOLUNTEER = 'VOLUNTEER',
+  ENTERTAINMENT = 'ENTERTAINMENT',
+  OTHER = 'OTHER',
+}
+
+/**
  * Group status
  */
 export enum GroupStatus {

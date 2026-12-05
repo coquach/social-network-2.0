@@ -69,6 +69,12 @@ export const UpdateUserInputSchema = z.object({
   school: z.string().trim().max(120, 'Trường học tối đa 120 ký tự').optional(),
   interests: z.array(InterestSchema).max(10, 'Chỉ chọn tối đa 10 sở thích').optional(),
   avatarUrl: z.url().optional(),
+  coverImage: z
+    .object({
+      url: z.string().optional(),
+      publicId: z.string().optional(),
+    })
+    .optional(),
   coverImageUrl: z.url().optional(),
   isActive: z.boolean().optional(),
   privacySettings: UserPrivacySettingsSchema.optional(),

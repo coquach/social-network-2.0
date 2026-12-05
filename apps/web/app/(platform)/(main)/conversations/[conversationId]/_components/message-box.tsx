@@ -18,13 +18,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MessageDTO } from '@repo/shared';
+import {
+  CallType,
+  MessageDTO,
+  formatMediaBytes,
+  isSafeExternalUrl,
+  useMediaDownloadUrl,
+  type AttachmentDTO,
+} from '@repo/shared';
 import { useChatStore, type MessageDTO as SharedMessageDTO } from '@repo/shared';
+import { useCallActions } from '@/hooks/use-call-actions';
 import { useAuth } from '@clerk/nextjs';
 import clsx from 'clsx';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Copy, Info, MoreHorizontal, Pin, Reply, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, Info, MoreHorizontal, Phone, Pin, Reply, Trash2, Video } from 'lucide-react';
 import Image from 'next/image';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { HiForward } from 'react-icons/hi2';
@@ -33,6 +41,106 @@ import { MessageReply } from './message-reply';
 import { useImageViewerModal } from '@/store/use-image-viewer-modal';
 
 const MAX_SEEN_AVATARS = 3;
+
+interface SystemCallMeta {
+  callType?: string;
+  durationSec?: number;
+  endedReason?: string;
+  callStatus?: string;
+}
+
+function formatCallDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function CallMessageCard({
+  message,
+  isOwn,
+  onStartCall,
+}: {
+  message: MessageDTO;
+  isOwn: boolean;
+  onStartCall: (type: CallType) => void;
+}) {
+  const meta = (message as unknown as { systemMeta?: SystemCallMeta }).systemMeta;
+  const isVideo = meta?.callType === 'video' || meta?.callType === 'VIDEO';
+  const duration = meta?.durationSec;
+  const endedReason = meta?.endedReason;
+  const callStatus = meta?.callStatus;
+
+  const isMissed =
+    callStatus === 'MISSED' ||
+    endedReason === 'MISSED' ||
+    endedReason === 'REJECTED';
+  const isCancelled = callStatus === 'CANCELLED' || endedReason === 'CANCELLED';
+
+  let statusText: string;
+  if (isMissed) {
+    statusText = isVideo ? 'Cuộc gọi video nhỡ' : 'Cuộc gọi nhỡ';
+  } else if (isCancelled) {
+    statusText = isVideo ? 'Cuộc gọi video đã hủy' : 'Cuộc gọi thoại đã hủy';
+  } else {
+    statusText = isVideo
+      ? 'Cuộc gọi video đã kết thúc'
+      : 'Cuộc gọi thoại đã kết thúc';
+  }
+
+  const durationStr =
+    duration && duration > 0 ? formatCallDuration(duration) : null;
+
+  return (
+    <div className="flex items-center gap-3 py-0.5 min-w-[210px]">
+      <div className="flex-1 min-w-0">
+        <div
+          className={clsx(
+            'text-sm font-semibold leading-snug',
+            isOwn ? 'text-white' : 'text-slate-900'
+          )}
+        >
+          {statusText}
+        </div>
+        {durationStr ? (
+          <div
+            className={clsx(
+              'text-[11px] mt-0.5',
+              isOwn ? 'text-white/80' : 'text-slate-500'
+            )}
+          >
+            Thời lượng: {durationStr}
+          </div>
+        ) : (
+          <div
+            className={clsx(
+              'text-[11px] mt-0.5 opacity-80',
+              isOwn ? 'text-white/75' : 'text-slate-500'
+            )}
+          >
+            {isMissed ? 'Nhấn để gọi lại' : 'Nhấn để gọi'}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onStartCall(isVideo ? CallType.VIDEO : CallType.AUDIO)}
+        aria-label={isVideo ? 'Gọi video' : 'Gọi thoại'}
+        className={clsx(
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors cursor-pointer',
+          isOwn
+            ? 'bg-white/20 text-white hover:bg-white/30'
+            : 'bg-white text-sky-500 shadow-xs hover:bg-slate-200/70'
+        )}
+      >
+        {isVideo ? (
+          <Video className="h-4 w-4" />
+        ) : (
+          <Phone className="h-4 w-4" />
+        )}
+      </button>
+    </div>
+  );
+}
 
 export const MessageBox = memo(function MessageBox({
   data,
@@ -58,6 +166,55 @@ export const MessageBox = memo(function MessageBox({
 
   const handleReply = useCallback(() => setReplyTo(data as unknown as SharedMessageDTO), [data, setReplyTo]);
   const handleDeleteClick = useCallback(() => setOpenAlert(true), []);
+
+  const { mutateAsync: requestDownloadUrl, isPending: isDownloading } =
+    useMediaDownloadUrl();
+
+  const handleDownloadAttachment = useCallback(
+    async (att: AttachmentDTO) => {
+      if (isDownloading) return;
+
+      const needsSignedUrl =
+        Boolean(att.publicId) && !att.publicId!.startsWith('temp-attach-');
+
+      // Open placeholder tab synchronously inside the click gesture to avoid popup blockers.
+      // Note: Do NOT pass 'noopener' in windowFeatures or browsers return `null` and orphan the tab;
+      // instead sever `opener` immediately on the returned WindowProxy.
+      const pendingWindow = needsSignedUrl ? window.open('', '_blank') : null;
+      if (pendingWindow) {
+        pendingWindow.opener = null;
+      }
+
+      try {
+        let targetUrl = att.url;
+
+        if (needsSignedUrl && att.publicId) {
+          const { downloadUrl } = await requestDownloadUrl({
+            publicId: att.publicId,
+            conversationId: data.conversationId,
+          });
+          targetUrl = downloadUrl;
+        }
+
+        if (!isSafeExternalUrl(targetUrl)) {
+          pendingWindow?.close();
+          toast.error('Đường dẫn tải tệp không hợp lệ.');
+          return;
+        }
+
+        if (pendingWindow) {
+          pendingWindow.location.replace(targetUrl);
+        } else {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        }
+      } catch (error) {
+        pendingWindow?.close();
+        console.error('Failed to get attachment download URL:', error);
+        toast.error('Không thể tải tệp. Vui lòng thử lại.');
+      }
+    },
+    [data.conversationId, isDownloading, requestDownloadUrl]
+  );
 
   const handleCopy = useCallback(async () => {
     const text = data.content || '';
@@ -118,7 +275,10 @@ export const MessageBox = memo(function MessageBox({
 
 
   const { onOpen: openImageViewer } = useImageViewerModal();
+  const { startCall } = useCallActions();
   const attachments = data.attachments ?? [];
+  const isSystemCall =
+    (data as unknown as { messageType?: string }).messageType === 'system_call';
   return (
     <div className={clsx(container, 'group')}>
       <MediumAvatar userId={data.senderId} hasBorder />
@@ -251,29 +411,41 @@ export const MessageBox = memo(function MessageBox({
                             : 'max-w-[220px]'
                         )}
                       >
-                        <button
-                          type="button"
-                          onClick={() => openImageViewer(att.url, att.fileName)}
-                          className="block w-full cursor-zoom-in"
-                          aria-label="Xem ảnh"
-                        >
-                          <Image
-                            src={att.url}
-                            alt={att.fileName || ''}
-                            width={360}
-                            height={360}
-                            loading="lazy"
+                        {att.url ? (
+                          <button
+                            type="button"
+                            onClick={() => openImageViewer(att.url, att.fileName)}
+                            className="block w-full cursor-zoom-in"
+                            aria-label="Xem ảnh"
+                          >
+                            <Image
+                              src={att.url}
+                              alt={att.fileName || ''}
+                              width={360}
+                              height={360}
+                              loading="lazy"
+                              className={clsx(
+                                'w-full object-cover',
+                                attachments.length === 1 ? 'h-64' : 'h-36'
+                              )}
+                            />
+                          </button>
+                        ) : (
+                          <div
                             className={clsx(
-                              'w-full object-cover',
-                              attachments.length === 1 ? 'h-64' : 'h-36'
+                              'flex items-center justify-center bg-gray-100 text-xs text-gray-500',
+                              attachments.length === 1 ? 'h-64 w-64' : 'h-36 w-36'
                             )}
-                          />
-                        </button>
+                          >
+                            Đang tải ảnh...
+                          </div>
+                        )}
                       </div>
-                    ) : (
+                    ) : att.mimeType?.startsWith('video') ? (
                       <video
                         key={`${att.url}-${i}`}
                         src={att.url}
+                        poster={att.thumbnailUrl}
                         controls
                         className={clsx(
                           'rounded-lg border bg-black/5 object-cover',
@@ -282,12 +454,62 @@ export const MessageBox = memo(function MessageBox({
                             : 'h-36 max-w-[220px]'
                         )}
                       />
+                    ) : att.mimeType?.startsWith('audio') ? (
+                      <div
+                        key={`${att.url}-${i}`}
+                        className="rounded-lg border bg-white/80 p-2 max-w-[320px]"
+                      >
+                        <audio controls src={att.url} className="w-full h-9" />
+                      </div>
+                    ) : (
+                      <button
+                        key={`${att.url}-${i}`}
+                        type="button"
+                        disabled={isDownloading}
+                        onClick={() => handleDownloadAttachment(att)}
+                        className="flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-gray-900 hover:bg-gray-50 disabled:opacity-60 transition max-w-[320px]"
+                      >
+                        <FileText className="h-5 w-5 shrink-0 text-sky-600" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-medium">
+                            {att.fileName || 'Tệp đính kèm'}
+                          </div>
+                          {att.size ? (
+                            <div className="text-[11px] text-gray-500">
+                              {formatMediaBytes(att.size)}
+                            </div>
+                          ) : null}
+                        </div>
+                        <Download className="h-4 w-4 shrink-0 text-gray-500" />
+                      </button>
                     )
                   )}
                 </div>
               )}
 
-              {data.content && (
+              {isSystemCall && (
+                <div
+                  className={clsx(
+                    'rounded-2xl px-3 py-2 max-w-full',
+                    isOwn
+                      ? 'bg-sky-500 text-white'
+                      : 'bg-slate-100 text-slate-900'
+                  )}
+                >
+                  <CallMessageCard
+                    message={data}
+                    isOwn={isOwn}
+                    onStartCall={async (type) => {
+                      const res = await startCall(data.conversationId, type);
+                      if (!res.ok) {
+                        toast.error(res.message);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
+              {data.content && !isSystemCall && (
                 <div
                   className={clsx(
                     'text-sm inline-block overflow-hidden py-2 px-3 whitespace-pre-line break-all',

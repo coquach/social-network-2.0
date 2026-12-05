@@ -26,7 +26,10 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
     null
   );
 
-  // chú ý: DTO của bạn dùng post.postId (như PostCard)
+  const rawPost = post as PostSnapshotDTO & { id?: string; _id?: string };
+  const resolvedPostId = rawPost.postId ?? rawPost.id ?? rawPost._id ?? '';
+  const previewPost = post.postId ? post : { ...post, postId: resolvedPostId };
+
   const { mutateAsync: approveMutation, isPending: approveMutationPending } =
     useApprovePostInGroup();
   const { mutateAsync: rejectMutation, isPending: rejectMutationPending } =
@@ -35,16 +38,18 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
   const isProcessing = approveMutationPending || rejectMutationPending;
 
   const handleApprove = async () => {
+    if (!resolvedPostId) return;
     try {
-      return await approveMutation({ postId: post.postId, groupId });
+      return await approveMutation({ postId: resolvedPostId, groupId });
     } finally {
       return setConfirmType(null);
     }
   };
 
   const handleReject = async () => {
+    if (!resolvedPostId) return;
     try {
-      return await rejectMutation({ postId: post.postId, groupId });
+      return await rejectMutation({ postId: resolvedPostId, groupId });
     } finally {
       return setConfirmType(null);
     }
@@ -54,7 +59,7 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
     <>
       <div className="flex flex-col gap-3 max-w-[640px] w-full">
         {/* Card bài viết, không cần stats & actions */}
-        <PostCardPreview data={post} />
+        <PostCardPreview data={previewPost} />
 
         {/* Hai nút duyệt / từ chối nằm chung với card */}
         <div className="flex items-center justify-end gap-2">

@@ -38,6 +38,7 @@ export type AssistantMessageItem = {
 };
 
 type AssistantMessageListProps = {
+  proposalsDisabled?: boolean;
   messages: AssistantMessageItem[];
   isLoading: boolean;
   isResponding: boolean;
@@ -85,6 +86,7 @@ function AssistantMessageSkeleton() {
 }
 
 export function AssistantMessageList({
+  proposalsDisabled = false,
   messages,
   isLoading,
   isResponding,
@@ -196,7 +198,6 @@ export function AssistantMessageList({
             data={orderedMessages}
             keyExtractor={(item: AssistantMessageItem) => item.id}
             maintainVisibleContentPosition={{
-              startRenderingFromBottom: true,
               autoscrollToBottomThreshold: 0.2,
               animateAutoScrollToBottom: true,
             }}
@@ -296,7 +297,7 @@ export function AssistantMessageList({
                                 onNavigate={onActionNavigate}
                               />
                               <ActionConfirmationCard
-                                proposals={proposals}
+                                proposals={proposalsDisabled ? [] : proposals}
                                 conversationId={message.conversationId || conversationId}
                                 onExecuted={onProposalExecuted}
                                 onStatusChange={onStatusChange}

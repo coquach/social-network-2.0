@@ -16,6 +16,7 @@ import type {
 } from '../types/common.types';
 import type { ReportDTO, CreateReportInput } from '../types/report.types';
 import type { ReportStatus, TargetType } from '../types/enums';
+import { getApiClient } from '../api/client';
 import { queryKeys } from './query-keys';
 
 export interface ReportFilterParams extends QueryParams {
@@ -37,17 +38,20 @@ interface ReportService {
 
 // This would be imported from services, but for now we'll create a placeholder
 const reportService: ReportService = {
-  createReport: async () => {
-    throw new Error('Not implemented');
+  createReport: async (input) => {
+    return getApiClient().post('/reports/content', input);
   },
-  getReports: async () => {
-    throw new Error('Not implemented');
+  getReports: async (params) => {
+    return getApiClient().getCursorPage('/reports/content', { params });
   },
-  resolveReport: async () => {
-    throw new Error('Not implemented');
+  resolveReport: async (targetId, targetType) => {
+    return getApiClient().post('/reports/content/resolve', {
+      targetId,
+      targetType,
+    });
   },
-  ignoreReport: async () => {
-    throw new Error('Not implemented');
+  ignoreReport: async (reportId) => {
+    return getApiClient().post('/reports/content/ignore', { reportId });
   },
 };
 

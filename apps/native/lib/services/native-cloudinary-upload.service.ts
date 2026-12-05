@@ -1,30 +1,25 @@
 import type {
+  CloudinaryUploadPayload,
   IUploadService,
   NativeUploadFileDescriptor,
   UploadBatchOptions,
-  UploadableFile,
   UploadOptions,
   UploadResult,
+  UploadableFile,
 } from '@repo/shared';
-import { MediaType, uploadFilesInChunks } from '@repo/shared';
-
-type NativeCloudinaryConfig = {
-  cloudName: string;
-  uploadPreset: string;
-};
+import {
+  MediaType,
+  executeSignedCloudinaryUpload,
+  inferPurposeFromFolder,
+  mediaService,
+  uploadFilesInChunks,
+} from '@repo/shared';
 
 const fallbackMimeTypeByMediaType: Record<MediaType, string> = {
   [MediaType.IMAGE]: 'image/jpeg',
   [MediaType.VIDEO]: 'video/mp4',
   [MediaType.AUDIO]: 'audio/m4a',
   [MediaType.FILE]: 'application/octet-stream',
-};
-
-const resourceTypeByMediaType: Record<MediaType, 'image' | 'video' | 'auto'> = {
-  [MediaType.IMAGE]: 'image',
-  [MediaType.VIDEO]: 'video',
-  [MediaType.AUDIO]: 'auto',
-  [MediaType.FILE]: 'auto',
 };
 
 const normalizeFile = (
@@ -39,7 +34,8 @@ const normalizeFile = (
   const mimeType =
     rawFile.type?.trim() || fallbackMimeTypeByMediaType[uploadableFile.type];
   const name =
-    rawFile.name?.trim() || `upload-${Date.now()}.${mimeType.split('/')[1] ?? 'bin'}`;
+    rawFile.name?.trim() ||
+    `upload-${Date.now()}.${mimeType.split('/')[1] ?? 'bin'}`;
 
   return {
     file: rawFile,
@@ -48,15 +44,33 @@ const normalizeFile = (
   };
 };
 
-export class NativeCloudinaryUploadService implements IUploadService {
-  private readonly cloudName: string;
-  private readonly uploadPreset: string;
-
-  constructor(config: NativeCloudinaryConfig) {
-    this.cloudName = config.cloudName;
-    this.uploadPreset = config.uploadPreset;
+const resolveNativeFileSize = async (
+  file: NativeUploadFileDescriptor,
+): Promise<number> => {
+  if (
+    typeof file.size === 'number' &&
+    Number.isFinite(file.size) &&
+    file.size > 0
+  ) {
+    return Math.round(file.size);
   }
 
+  try {
+    const response = await fetch(file.uri);
+    const blob = await response.blob();
+    if (blob.size > 0) {
+      return blob.size;
+    }
+  } catch (error) {
+    console.warn('[NativeUpload] Failed to resolve file size from uri:', error);
+  }
+
+  throw new Error(
+    'Không thể xác định dung lượng tệp. Vui lòng chọn lại tệp khác.',
+  );
+};
+
+export class NativeCloudinaryUploadService implements IUploadService {
   async uploadFile(
     uploadableFile: UploadableFile,
     options?: UploadOptions,
@@ -64,51 +78,53 @@ export class NativeCloudinaryUploadService implements IUploadService {
     const { file, name, mimeType } = normalizeFile(
       uploadableFile as UploadableFile<NativeUploadFileDescriptor>,
     );
-    const folder = options?.folder || 'uploads';
-    const resourceType =
-      options?.resourceType || resourceTypeByMediaType[uploadableFile.type];
+    const purpose =
+      options?.purpose ??
+      inferPurposeFromFolder(options?.folder, uploadableFile.type);
+    const size = await resolveNativeFileSize(file);
+    const duration =
+      options?.duration ?? uploadableFile.duration ?? file.duration;
 
-    const formData = new FormData();
-    formData.append('file', {
-      uri: file.uri,
-      name,
-      type: mimeType,
-    } as any);
-    formData.append('upload_preset', this.uploadPreset);
-    formData.append('folder', folder);
-
-    if (options?.publicId) {
-      formData.append('public_id', options.publicId);
-    }
-
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${this.cloudName}/${resourceType}/upload`,
+    return executeSignedCloudinaryUpload(
       {
-        method: 'POST',
-        body: formData,
-        signal: options?.signal,
+        type: uploadableFile.type,
+        fileName: name,
+        mimeType,
+        size,
+        duration,
+      },
+      { ...options, purpose },
+      async (ticket, signal) => {
+        const formData = new FormData();
+        formData.append('file', {
+          uri: file.uri,
+          name,
+          type: mimeType,
+        } as any);
+        formData.append('api_key', ticket.apiKey);
+        formData.append('timestamp', String(ticket.timestamp));
+        formData.append('signature', ticket.signature);
+        formData.append('public_id', ticket.publicId);
+        formData.append('type', ticket.type);
+        formData.append('overwrite', String(ticket.overwrite));
+
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${ticket.cloudName}/${ticket.resourceType}/upload`,
+          {
+            method: 'POST',
+            body: formData,
+            signal,
+          },
+        );
+
+        if (!response.ok) {
+          const message = await response.text();
+          throw new Error(message || 'Cloudinary upload failed.');
+        }
+
+        return (await response.json()) as CloudinaryUploadPayload;
       },
     );
-
-    if (!response.ok) {
-      const message = await response.text();
-      throw new Error(message || 'Cloudinary upload failed.');
-    }
-
-    const data = await response.json();
-
-    return {
-      url: data.secure_url,
-      type: uploadableFile.type,
-      publicId: data.public_id,
-      thumbnailUrl: data.thumbnail_url,
-      mimeType,
-      fileName: name,
-      width: data.width,
-      height: data.height,
-      duration: data.duration,
-      size: data.bytes,
-    };
   }
 
   async uploadMultiple(
@@ -122,23 +138,16 @@ export class NativeCloudinaryUploadService implements IUploadService {
     );
   }
 
-  async deleteFile(): Promise<void> {
-    throw new Error('Delete operation is not supported from the native client.');
+  async deleteFile(publicId: string): Promise<void> {
+    await this.abandonFiles([publicId]);
+  }
+
+  async abandonFiles(publicIds: string[]): Promise<void> {
+    if (!publicIds.length) return;
+    await mediaService.abandonUploads({ publicIds });
   }
 }
 
 export function createNativeCloudinaryUploadService(): IUploadService {
-  const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-  if (!cloudName || !uploadPreset) {
-    throw new Error(
-      'Cloudinary configuration missing. Set EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME and EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET.',
-    );
-  }
-
-  return new NativeCloudinaryUploadService({
-    cloudName,
-    uploadPreset,
-  });
+  return new NativeCloudinaryUploadService();
 }

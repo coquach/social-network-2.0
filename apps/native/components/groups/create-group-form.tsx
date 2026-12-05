@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppKeyboardScrollView } from '~/components/ui/app-keyboard-scroll-view';
 
+import { GROUP_CATEGORY_OPTIONS } from '@repo/shared';
 import { useCreateGroup } from '@repo/shared/hooks';
-import { CreateGroupInput, GroupPrivacy, MediaType } from '@repo/shared/types';
+import { CreateGroupInput, GroupCategory, GroupPrivacy, MediaType } from '@repo/shared/types';
 import { AppAlert, type AppAlertVariant } from '~/components/ui/app-alert';
 import { PrimaryButton, SecondaryButton } from '~/components/ui/app-button';
 
@@ -26,6 +27,7 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState('');
 
   const descriptionRef = React.useRef<TextInput>(null);
   const rulesRef = React.useRef<TextInput>(null);
@@ -35,6 +37,8 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
       name: '',
       description: '',
       privacy: GroupPrivacy.PUBLIC,
+      category: GroupCategory.OTHER,
+      tags: [],
       rules: '',
     },
   });
@@ -79,7 +83,13 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
       return;
     }
 
-    createGroup(data, {
+    createGroup(
+      {
+        ...data,
+        category: data.category || GroupCategory.OTHER,
+        tags: data.tags && data.tags.length > 0 ? data.tags : undefined,
+      },
+      {
       onSuccess: () => {
         setFormAlert({
           title: 'Tạo nhóm thành công',
@@ -243,6 +253,106 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
                   ))}
                 </View>
               )}
+            />
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-bold text-app-fg dark:text-app-fg-dark">Danh mục nhóm</Text>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field: { onChange, value } }) => (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {GROUP_CATEGORY_OPTIONS.map((opt) => {
+                    const selected = (value || GroupCategory.OTHER) === opt.value;
+                    return (
+                      <TouchableOpacity
+                        key={opt.value}
+                        onPress={() => onChange(opt.value)}
+                        className={`rounded-full border px-3.5 py-2 ${
+                          selected
+                            ? 'border-app-primary bg-app-primary/10'
+                            : 'border-app-border bg-app-surface dark:border-app-border-dark dark:bg-app-surface-dark'
+                        }`}
+                      >
+                        <Text
+                          className={`text-xs font-semibold ${
+                            selected ? 'text-app-primary' : 'text-app-muted-fg dark:text-app-muted-fg-dark'
+                          }`}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            />
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-bold text-app-fg dark:text-app-fg-dark">Thẻ chủ đề (Tùy chọn)</Text>
+            <Controller
+              control={control}
+              name="tags"
+              render={({ field: { onChange, value } }) => {
+                const tags = value ?? [];
+                const handleAddTag = () => {
+                  const cleaned = tagDraft.trim().replace(/^#+/, '');
+                  if (!cleaned || tags.length >= 15) return;
+                  if (tags.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
+                    setTagDraft('');
+                    return;
+                  }
+                  onChange([...tags, cleaned.slice(0, 50)]);
+                  setTagDraft('');
+                };
+                return (
+                  <View className="gap-2">
+                    <View className="flex-row items-center gap-2">
+                      <TextInput
+                        placeholder="Ví dụ: tâm lý, chia sẻ, chill..."
+                        placeholderTextColor="#94a3b8"
+                        className="h-12 flex-1 rounded-2xl border border-app-border bg-app-surface px-4 text-app-fg focus:border-app-primary dark:border-app-border-dark dark:bg-app-surface-dark dark:text-app-fg-dark dark:focus:border-app-primary-dark"
+                        value={tagDraft}
+                        onChangeText={setTagDraft}
+                        returnKeyType="done"
+                        onSubmitEditing={handleAddTag}
+                      />
+                      <TouchableOpacity
+                        onPress={handleAddTag}
+                        disabled={!tagDraft.trim() || tags.length >= 15}
+                        className="h-12 items-center justify-center rounded-2xl bg-app-primary px-4 disabled:opacity-50"
+                      >
+                        <Text className="font-bold text-white">Thêm</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {tags.length > 0 && (
+                      <View className="flex-row flex-wrap gap-1.5">
+                        {tags.map((tag) => (
+                          <TouchableOpacity
+                            key={tag}
+                            onPress={() => onChange(tags.filter((t) => t !== tag))}
+                            className="flex-row items-center gap-1 rounded-full bg-slate-100 px-3 py-1 dark:bg-slate-800"
+                          >
+                            <Text className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                              #{tag}
+                            </Text>
+                            <Ionicons name="close" size={12} color="#64748b" />
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
+                    <Text className="text-[11px] text-app-muted-fg dark:text-app-muted-fg-dark">
+                      Tối đa 15 thẻ ({tags.length}/15). Chạm vào thẻ để xóa.
+                    </Text>
+                  </View>
+                );
+              }}
             />
           </View>
 

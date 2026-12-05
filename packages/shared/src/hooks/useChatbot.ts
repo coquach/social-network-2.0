@@ -132,6 +132,7 @@ export const useClearAssistantHistory = () => {
 type UseAssistantChatSessionOptions = {
   limit?: number;
   enabled?: boolean;
+  canSend?: boolean;
   surface?: SurfaceContextDTO;
   conversationId?: string;
   onConversationCreated?: (newConversationId: string) => void;
@@ -361,6 +362,7 @@ export const useAssistantChatSession = (
       const normalizedMessage = message.trim();
       if (
         !normalizedMessage ||
+        options?.canSend === false ||
         !userId ||
         isResponding ||
         clearMutation.isPending ||
@@ -374,7 +376,7 @@ export const useAssistantChatSession = (
       setIsResponding(true);
       setLastError(null);
 
-      const targetConversationId = isNewDraft ? undefined : options?.conversationId;
+      const targetConversationId = resolvedConversationId;
 
       const optimisticUserMessage = createLocalHistoryMessage({
         userId,
@@ -614,7 +616,7 @@ export const useAssistantChatSession = (
         setIsResponding(false);
       }
     },
-    [historyLimit, historyQueryKey, isResponding, isSyncingHistory, queryClient, userId, clearMutation.isPending, options?.conversationId, options?.surface, isNewDraft, options?.onConversationCreated],
+    [historyLimit, historyQueryKey, isResponding, isSyncingHistory, queryClient, userId, clearMutation.isPending, options?.canSend, options?.conversationId, options?.surface, isNewDraft, options?.onConversationCreated],
   );
 
   const clearHistory = useCallback(async () => {
