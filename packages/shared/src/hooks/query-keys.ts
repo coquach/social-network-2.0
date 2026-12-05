@@ -14,6 +14,8 @@ export const queryKeys = {
   user: {
     all: ['user'] as const,
     detail: (userId: string) => [...queryKeys.user.all, userId] as const,
+    summary: (userId: string) =>
+      [...queryKeys.user.all, userId, 'summary'] as const,
     current: () => [...queryKeys.user.all, 'current'] as const,
     friends: (userId: string) =>
       [...queryKeys.user.all, userId, 'friends'] as const,

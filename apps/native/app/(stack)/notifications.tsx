@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
   NotificationDTO,
+  ResolvedNotificationDisplay,
   extractProactiveCheckinContext,
   getNotificationRoute,
   resolveNotificationDisplay,
@@ -12,7 +13,8 @@ import {
   useUnreadCount,
 } from '@repo/shared';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useToast } from 'heroui-native/toast';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -21,14 +23,16 @@ import {
   Text,
   View,
 } from 'react-native';
-import { NotificationAvatar } from '~/components/notifications/notification-avatar';
-import { NotificationModerationModal } from '~/components/notifications/notification-moderation-modal';
+import { NotificationCard } from '~/components/notifications/notification-card';
+import { PrimaryButton, SecondaryButton } from '~/components/ui/app-button';
 import {
   AppBackButton,
   AppHeader,
   AppHeaderIconButton,
 } from '~/components/ui/app-header';
+import { AppModal } from '~/components/ui/app-modal';
 import { AppScreen } from '~/components/ui/app-screen';
+import { AppToast } from '~/components/ui/app-toast';
 
 type NotificationFilterKey =
   | 'all'
@@ -77,9 +81,13 @@ function NotificationRowSkeleton() {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { toast } = useToast();
   const [activeFilter, setActiveFilter] =
     useState<NotificationFilterKey>('all');
-  const [moderationNotif, setModerationNotif] =
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [pendingDeleteNotif, setPendingDeleteNotif] =
     useState<NotificationDTO | null>(null);
 
   const currentTab =
@@ -102,95 +110,136 @@ export default function NotificationsScreen() {
   const { mutate: markAllRead, isPending: isMarkingAll } =
     useMarkAllNotificationsAsRead();
   const { mutate: markAsRead } = useMarkNotificationAsRead();
-  const { mutate: deleteNotif } = useDeleteNotification();
+  const { mutate: deleteNotif, isPending: isDeleting } =
+    useDeleteNotification();
   const openWithProactiveContext = useAssistantStore(
     (s) => s.openWithProactiveContext,
   );
 
-  const notifications = data?.pages.flatMap((page) => page.data) ?? [];
+  const notifications = useMemo(
+    () => data?.pages.flatMap((page) => page.data) ?? [],
+    [data],
+  );
   const unread = unreadCount ?? 0;
 
-  const handlePressItem = (item: NotificationDTO) => {
-    const display = resolveNotificationDisplay(item);
-    if (display.isUnread) {
-      markAsRead(item._id);
-    }
+  const toggleExpandedId = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
 
-    if (display.isContentBlocked) {
-      setModerationNotif(item);
-      return;
-    }
+  const handleToggleExpand = useCallback(
+    (
+      item: NotificationDTO,
+      display: ResolvedNotificationDisplay,
+      willExpand: boolean,
+    ) => {
+      if (willExpand && display.isUnread) {
+        markAsRead(item._id);
+      }
+      toggleExpandedId(item._id);
+    },
+    [markAsRead, toggleExpandedId],
+  );
 
-    const proactiveCtx = extractProactiveCheckinContext(item);
-    if (proactiveCtx) {
-      openWithProactiveContext(proactiveCtx);
-      return;
-    }
+  const handlePressItem = useCallback(
+    (
+      item: NotificationDTO,
+      display: ResolvedNotificationDisplay,
+      canExpand: boolean,
+    ) => {
+      if (display.isUnread) {
+        markAsRead(item._id);
+      }
 
-    const route = getNotificationRoute(item, 'native');
-    if (
-      route &&
-      route !== '/notifications' &&
-      route !== '/(stack)/notifications'
-    ) {
-      router.push(route as never);
-    }
-  };
+      if (display.isContentBlocked) {
+        if (canExpand) {
+          toggleExpandedId(item._id);
+        }
+        return;
+      }
 
-  const renderItem = ({ item }: { item: NotificationDTO }) => {
-    const display = resolveNotificationDisplay(item);
+      const proactiveCtx = extractProactiveCheckinContext(item);
+      if (proactiveCtx) {
+        openWithProactiveContext(proactiveCtx);
+        return;
+      }
 
-    return (
-      <Pressable
-        onPress={() => handlePressItem(item)}
-        className={`px-4 py-3.5 border-b border-slate-100 dark:border-app-border-dark flex-row items-start ${
-          display.isUnread
-            ? 'bg-sky-50/60 dark:bg-sky-500/10'
-            : 'bg-white dark:bg-app-bg-dark'
-        }`}
-      >
-        <NotificationAvatar display={display} />
+      const route = getNotificationRoute(item, 'native');
+      if (
+        route &&
+        route !== '/notifications' &&
+        route !== '/(stack)/notifications'
+      ) {
+        router.push(route as never);
+        return;
+      }
 
-        <View className="flex-1 min-w-0">
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center gap-1.5 flex-1 min-w-0">
-              <Text
-                numberOfLines={1}
-                className="text-sm font-semibold text-slate-900 dark:text-app-fg-dark shrink"
-              >
-                {display.displayTitle}
-              </Text>
-              {display.isUnread && (
-                <View className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
-              )}
-            </View>
+      if (canExpand) {
+        toggleExpandedId(item._id);
+      }
+    },
+    [markAsRead, openWithProactiveContext, router, toggleExpandedId],
+  );
 
-            <Text className="text-[11px] text-slate-400 shrink-0">
-              {display.relativeTime}
-            </Text>
-          </View>
+  const handleRequestDelete = useCallback((item: NotificationDTO) => {
+    setPendingDeleteNotif(item);
+  }, []);
 
-          {display.displayMessage ? (
-            <Text className="text-[13px] text-slate-600 dark:text-app-fg-muted-dark leading-5 mt-1">
-              {display.displayMessage}
-            </Text>
-          ) : null}
-        </View>
+  const handleConfirmDelete = useCallback(() => {
+    if (!pendingDeleteNotif) return;
+    const targetId = pendingDeleteNotif._id;
+    deleteNotif(targetId, {
+      onSuccess: () => {
+        setExpandedIds((prev) => {
+          if (!prev.has(targetId)) return prev;
+          const next = new Set(prev);
+          next.delete(targetId);
+          return next;
+        });
+        setPendingDeleteNotif(null);
+      },
+      onError: () => {
+        setPendingDeleteNotif(null);
+        toast.show({
+          duration: 3000,
+          component: (toastProps) => (
+            <AppToast
+              toast={{
+                title: 'Không thể xóa thông báo',
+                message: 'Vui lòng thử lại sau.',
+                variant: 'error',
+              }}
+              toastProps={toastProps}
+            />
+          ),
+        });
+      },
+    });
+  }, [deleteNotif, pendingDeleteNotif, toast]);
 
-        <Pressable
-          hitSlop={8}
-          onPress={(e) => {
-            e.stopPropagation();
-            deleteNotif(item._id);
-          }}
-          className="ml-2 p-1.5 rounded-lg active:bg-rose-50 dark:active:bg-rose-500/15"
-          accessibilityLabel="Xóa thông báo"
-        >
-          <Ionicons name="trash-outline" size={16} color="#94a3b8" />
-        </Pressable>
-      </Pressable>
-    );
-  };
+  const renderItem = useCallback(
+    ({ item }: { item: NotificationDTO }) => (
+      <NotificationCard
+        item={item}
+        isExpanded={expandedIds.has(item._id)}
+        onPress={handlePressItem}
+        onToggleExpand={handleToggleExpand}
+        onRequestDelete={handleRequestDelete}
+      />
+    ),
+    [expandedIds, handlePressItem, handleRequestDelete, handleToggleExpand],
+  );
+
+  const pendingDeleteDisplay = pendingDeleteNotif
+    ? resolveNotificationDisplay(pendingDeleteNotif)
+    : null;
 
   return (
     <AppScreen className="px-0 py-0">
@@ -299,6 +348,7 @@ export default function NotificationsScreen() {
             <FlatList
               showsVerticalScrollIndicator={false}
               data={notifications}
+              extraData={expandedIds}
               renderItem={renderItem}
               keyExtractor={(item) => item._id}
               onEndReached={() => {
@@ -321,11 +371,53 @@ export default function NotificationsScreen() {
         </View>
       </View>
 
-      <NotificationModerationModal
-        notif={moderationNotif}
-        visible={Boolean(moderationNotif)}
-        onClose={() => setModerationNotif(null)}
-      />
+      <AppModal
+        visible={Boolean(pendingDeleteNotif)}
+        onClose={() => {
+          if (!isDeleting) {
+            setPendingDeleteNotif(null);
+          }
+        }}
+        dismissible={!isDeleting}
+        variant="danger"
+        title="Xóa thông báo"
+        description="Bạn có chắc muốn xóa thông báo này? Hành động này không thể hoàn tác."
+        footer={
+          <View className="flex-row gap-3">
+            <SecondaryButton
+              label="Hủy"
+              onPress={() => setPendingDeleteNotif(null)}
+              disabled={isDeleting}
+              className="flex-1"
+            />
+            <PrimaryButton
+              label="Xóa"
+              onPress={handleConfirmDelete}
+              loading={isDeleting}
+              className="flex-1 bg-rose-600 dark:bg-rose-600"
+            />
+          </View>
+        }
+      >
+        {pendingDeleteDisplay ? (
+          <View className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-app-border-dark p-3">
+            <Text
+              numberOfLines={1}
+              className="text-sm font-semibold text-slate-900 dark:text-app-fg-dark"
+            >
+              {pendingDeleteDisplay.displayTitle}
+            </Text>
+            {pendingDeleteDisplay.displayMessage ? (
+              <Text
+                numberOfLines={2}
+                className="text-xs text-slate-600 dark:text-app-fg-muted-dark leading-4 mt-1"
+              >
+                {pendingDeleteDisplay.displayMessage}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </AppModal>
     </AppScreen>
   );
 }

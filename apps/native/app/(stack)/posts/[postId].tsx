@@ -11,7 +11,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppKeyboardAvoidingView } from '~/components/ui/app-keyboard-avoiding-view';
 
-import { RootType, TargetType, toPostSnapshot, usePost } from '@repo/shared';
+import {
+  RootType,
+  TargetType,
+  toPostSnapshot,
+  usePost,
+  useUserSummary,
+} from '@repo/shared';
 
 import { CommentList } from '~/components/comment/comment-list';
 import {
@@ -49,10 +55,21 @@ function PostDetailScreenContent() {
     enabled: Boolean(postId),
   });
 
-  const postSnapshot = React.useMemo(
-    () => (post ? toPostSnapshot(post) : null),
-    [post],
-  );
+  const { data: postAuthor } = useUserSummary(post?.userId ?? '', {
+    enabled: Boolean(post?.userId) && !post?.user,
+  });
+
+  const postSnapshot = React.useMemo(() => {
+    if (!post) return null;
+    const baseSnapshot = toPostSnapshot(post);
+    if (baseSnapshot.user || !postAuthor) {
+      return baseSnapshot;
+    }
+    return {
+      ...baseSnapshot,
+      user: postAuthor,
+    };
+  }, [post, postAuthor]);
 
   const hasMedia = (post?.media?.length ?? 0) > 0;
 

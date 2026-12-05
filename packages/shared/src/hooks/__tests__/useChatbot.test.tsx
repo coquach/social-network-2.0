@@ -256,4 +256,35 @@ describe('useAssistantChatSession streaming lifecycle & abort', () => {
       vi.stubGlobal('crypto', originalCrypto);
     }
   });
+
+  it('generates a valid UUID v4 clientMessageId via crypto.getRandomValues when randomUUID is missing', async () => {
+    const originalCrypto = globalThis.crypto;
+    const getRandomValues = vi.fn((arr: Uint8Array) =>
+      originalCrypto.getRandomValues(arr),
+    );
+    vi.stubGlobal('crypto', { getRandomValues });
+    try {
+      vi.mocked(chatbotService.streamRespond).mockImplementationOnce(async function* () {
+        yield makeChunk('ok', 'conv-1');
+      });
+
+      const { wrapper } = createHarness();
+      const { result } = renderHook(
+        () => useAssistantChatSession('user-1', { conversationId: 'conv-1', enabled: true }),
+        { wrapper },
+      );
+
+      await act(async () => {
+        await result.current.sendMessage('hello');
+      });
+
+      expect(getRandomValues).toHaveBeenCalledTimes(1);
+      const callInput = vi.mocked(chatbotService.streamRespond).mock.calls[0]?.[0];
+      expect(callInput?.clientMessageId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      );
+    } finally {
+      vi.stubGlobal('crypto', originalCrypto);
+    }
+  });
 });

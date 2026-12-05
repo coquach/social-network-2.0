@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { formatRelativeTime } from '~/utils/format-relative-time';
+import { useUserSummary } from '@repo/shared';
 import type {
   Audience,
   PostSnapshotDTO,
@@ -47,7 +48,12 @@ function PostHeaderComponent({
   const openPostOptions = usePostOptionsStore((s) => s.openPostOptions);
 
   // User
-  const author = data.user ?? authorProp;
+  const providedAuthor = data.user ?? authorProp;
+  const shouldFetchAuthor = !providedAuthor && Boolean(data.userId);
+  const { data: fetchedAuthor, isLoading: isAuthorQueryLoading } =
+    useUserSummary(data.userId ?? '', { enabled: shouldFetchAuthor });
+  const author = providedAuthor ?? fetchedAuthor;
+  const isLoadingAuthor = shouldFetchAuthor && !author && isAuthorQueryLoading;
 
   const isOwner = currentUserId === data.userId;
 
@@ -120,6 +126,7 @@ function PostHeaderComponent({
   }, [displayName]);
 
   const goToUser = React.useCallback(() => {
+    if (!data.userId) return;
     if (isOwner) {
       router.push(`/(main)/profile` as never);
     } else {
@@ -153,7 +160,10 @@ function PostHeaderComponent({
       <View className="flex-row items-start justify-between gap-2">
         <View className="flex-1 flex-row items-start gap-2">
           {/* Avatar */}
-          <Pressable onPress={group ? goToGroup : goToUser}>
+          <Pressable
+            onPress={group ? goToGroup : goToUser}
+            disabled={!group && (isLoadingAuthor || !data.userId)}
+          >
             <View className={compact ? 'h-9 w-9' : 'h-11 w-11'}>
               {/* CASE 1: Có group */}
               {group ? (
@@ -174,7 +184,9 @@ function PostHeaderComponent({
 
                   {/* User avatar overlay */}
                   <View className="absolute -bottom-1 -right-1 h-7 w-7 overflow-hidden rounded-full border border-white">
-                    {author?.avatarUrl ? (
+                    {isLoadingAuthor ? (
+                      <View className="h-full w-full bg-app-border/60 dark:bg-app-border-dark/60 animate-pulse" />
+                    ) : author?.avatarUrl ? (
                       <Image
                         source={{ uri: author.avatarUrl, cache: 'force-cache' }}
                         className="h-full w-full"
@@ -188,6 +200,8 @@ function PostHeaderComponent({
                     )}
                   </View>
                 </>
+              ) : isLoadingAuthor ? (
+                <View className="h-full w-full rounded-full border border-app-border bg-app-border/60 dark:border-app-border-dark dark:bg-app-border-dark/60 animate-pulse" />
               ) : /* CASE 2: Không có group → show author full */
               author?.avatarUrl ? (
                 <Image
@@ -207,19 +221,29 @@ function PostHeaderComponent({
           {/* Info */}
           <View className="flex-1 gap-1">
             <View className="flex-row flex-wrap items-center gap-x-1 gap-y-0.5">
-              <Pressable onPress={goToUser}>
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
+              {isLoadingAuthor ? (
+                <View
                   className={
                     compact
-                      ? 'max-w-45 text-[14px] font-semibold text-app-fg'
-                      : 'max-w-50 text-[15px] font-semibold text-app-fg'
+                      ? 'h-4 w-24 rounded-md bg-app-border/60 dark:bg-app-border-dark/60 animate-pulse'
+                      : 'h-4 w-28 rounded-md bg-app-border/60 dark:bg-app-border-dark/60 animate-pulse'
                   }
-                >
-                  {displayName}
-                </Text>
-              </Pressable>
+                />
+              ) : (
+                <Pressable onPress={goToUser}>
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    className={
+                      compact
+                        ? 'max-w-45 text-[14px] font-semibold text-app-fg'
+                        : 'max-w-50 text-[15px] font-semibold text-app-fg'
+                    }
+                  >
+                    {displayName}
+                  </Text>
+                </Pressable>
+              )}
 
               {isShared && (
                 <Text className="text-[12px] text-app-muted-fg">

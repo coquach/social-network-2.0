@@ -266,3 +266,65 @@ export function resolveNotificationDisplay(
     relativeTime: formatNotificationTime(notif.createdAt),
   };
 }
+
+export interface NotificationDetails {
+  /** Reason from metadata when it adds new information beyond displayMessage */
+  extraReason: string | null;
+  /** Related content snippet when distinct from displayMessage and reason */
+  contentPreview: string | null;
+  /** True when metadata contains additional details not already shown in displayMessage */
+  hasExtraDetails: boolean;
+}
+
+function pickMetadataString(
+  meta: Record<string, unknown>,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const val = meta[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return null;
+}
+
+/**
+ * Extract additional readable detail fields from a resolved notification's metadata
+ * for inline expansion across Web and Native.
+ */
+export function extractNotificationDetails(
+  display: Pick<ResolvedNotificationDisplay, 'displayMessage' | 'metadata'>,
+): NotificationDetails {
+  const meta = display.metadata;
+  const normalizedMessage = display.displayMessage.trim();
+
+  const reason = pickMetadataString(meta, [
+    'reason',
+    'moderationReason',
+    'violationReason',
+    'detail',
+  ]);
+  const extraReason =
+    reason && reason !== normalizedMessage ? reason : null;
+
+  const rawPreview = pickMetadataString(meta, [
+    'contentPreview',
+    'content',
+    'snippet',
+  ]);
+  const contentPreview =
+    rawPreview &&
+    rawPreview !== normalizedMessage &&
+    rawPreview !== reason
+      ? rawPreview
+      : null;
+
+  const hasExtraDetails = Boolean(extraReason || contentPreview);
+
+  return {
+    extraReason,
+    contentPreview,
+    hasExtraDetails,
+  };
+}

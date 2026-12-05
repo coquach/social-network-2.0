@@ -315,11 +315,6 @@ const createLocalHistoryMessage = (
   };
 };
 
-/**
- * High-level assistant chat session hook.
- * Encapsulates history query, send/clear mutations, and optimistic cache update.
- * Supports real-time streaming responses.
- */
 const generateUuidV4 = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -339,6 +334,11 @@ const generateUuidV4 = (): string => {
   });
 };
 
+/**
+ * High-level assistant chat session hook.
+ * Encapsulates history query, send/clear mutations, and optimistic cache update.
+ * Supports real-time streaming responses.
+ */
 export const useAssistantChatSession = (
   userId: string,
   options?: UseAssistantChatSessionOptions,

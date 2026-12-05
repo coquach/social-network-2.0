@@ -19,6 +19,7 @@ import type {
   UserDTO,
   UserProfile,
 } from '../types/user.types';
+import type { UserSnapshotDTO } from '../types';
 import { useAuth } from '../contexts/auth-context';
 import { useUploadOptional } from '../contexts/upload-context';
 import { MediaPurpose } from '../types/media.types';
@@ -56,6 +57,30 @@ export const useCurrentUser = (options?: { enabled?: boolean }) => {
     },
     enabled: !!userId && (options?.enabled ?? true),
     ...queryConfigs.semiStatic, // User profile changes infrequently
+  });
+};
+
+/**
+ * Lightweight user summary hook (name, avatar) without fetching relationship status.
+ * Uses a separate query key so it does not overwrite full profile data in cache.
+ */
+export const useUserSummary = (
+  userId: string,
+  options?: { enabled?: boolean },
+) => {
+  return useQuery<UserSnapshotDTO>({
+    queryKey: queryKeys.user.summary(userId),
+    queryFn: async () => {
+      const profile = await userService.getUser(userId);
+      return {
+        id: profile.id,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        avatarUrl: profile.avatarUrl,
+      };
+    },
+    enabled: options?.enabled !== false && !!userId,
+    ...queryConfigs.semiStatic,
   });
 };
 
