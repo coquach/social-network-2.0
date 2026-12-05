@@ -19,9 +19,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sentimeta.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "aps-environment": "development"
+      },
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Sentimeta needs microphone access so you can record and send voice messages, and make calls.",
-        "NSCameraUsageDescription": "Sentimeta needs camera access so you can take photos and make video calls."
+        "NSCameraUsageDescription": "Sentimeta needs camera access so you can take photos and make video calls.",
+        "UIBackgroundModes": ["fetch", "audio", "remote-notification"]
       },
       "config": {
         "usesNonExemptEncryption": false

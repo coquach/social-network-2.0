@@ -34,7 +34,13 @@ export async function registerForPushNotificationsAsync(): Promise<NativePushReg
   }
 
   // Request user permissions for Firebase Cloud Messaging and Notifee
-  const messagingInstance = getMessaging();
+  let messagingInstance: ReturnType<typeof getMessaging>;
+  try {
+    messagingInstance = getMessaging();
+  } catch (error) {
+    console.warn('[notifications] Firebase Messaging unavailable:', error);
+    return null;
+  }
   const authStatus = await requestPermission(messagingInstance);
   const notifeeStatus = await notifee.requestPermission();
   const enabled =

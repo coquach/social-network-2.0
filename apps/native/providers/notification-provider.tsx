@@ -60,6 +60,15 @@ const appId =
   Constants.expoConfig?.ios?.bundleIdentifier ??
   'com.sentimeta.app';
 
+const getMessagingSafely = () => {
+  try {
+    return getMessaging();
+  } catch (error) {
+    console.warn('[notifications] Firebase Messaging unavailable:', error);
+    return null;
+  }
+};
+
 const normalizeError = (error: unknown) =>
   error instanceof Error ? error : new Error(String(error));
 
@@ -110,10 +119,12 @@ export const NotificationProvider = ({
   // Handle FCM foreground messages
   useEffect(() => {
     if (!appReady) return;
-    const unsubscribe = onMessage(getMessaging(), async (remoteMessage) => {
+    const messagingInstance = getMessagingSafely();
+    if (!messagingInstance) return;
+    const unsubscribe = onMessage(messagingInstance, async (remoteMessage) => {
       const incomingData = remoteMessage.data as NotificationData | undefined;
 
-      if (Platform.OS === 'android') {
+      if (Platform.OS === 'android' || Platform.OS === 'ios') {
         if (isCallNotificationData(incomingData)) {
           if (incomingData) {
             const convId = incomingData.conversationId;
@@ -387,7 +398,9 @@ export const NotificationProvider = ({
     void syncTokens();
 
     // Listen to token refresh events from Firebase
-    const unsubscribeTokenRefresh = onTokenRefresh(getMessaging(), async (nextToken: string) => {
+    const messagingInstance = getMessagingSafely();
+    const unsubscribeTokenRefresh = messagingInstance
+      ? onTokenRefresh(messagingInstance, async (nextToken: string) => {
       if (!nextToken) {
         return;
       }
@@ -414,7 +427,8 @@ export const NotificationProvider = ({
         .catch((registrationError) => {
           setError(normalizeError(registrationError));
         });
-    });
+    })
+      : () => {};
 
     return () => {
       isCancelled = true;

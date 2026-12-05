@@ -20,62 +20,71 @@ export const LAST_BACKGROUND_NOTIFICATION_KEY =
 const isNativePlatform = Platform.OS === 'android' || Platform.OS === 'ios';
 
 if (isNativePlatform) {
-  setBackgroundMessageHandler(getMessaging(), async (remoteMessage) => {
-    console.log('[notifications] Message handled in the background!', remoteMessage);
-    try {
-      const notificationData = remoteMessage.data as NotificationData | undefined;
+  let messagingInstance: ReturnType<typeof getMessaging> | null = null;
+  try {
+    messagingInstance = getMessaging();
+  } catch (error) {
+    console.warn('[notifications] Firebase Messaging unavailable for background handler:', error);
+  }
 
-      // Handle VoIP high-priority Call Push Notifications
-      if (isCallNotificationData(notificationData)) {
-        if (notificationData) {
-          await displayCallNotification(notificationData);
+  if (messagingInstance) {
+    setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
+      console.log('[notifications] Message handled in the background!', remoteMessage);
+      try {
+        const notificationData = remoteMessage.data as NotificationData | undefined;
+
+        // Handle VoIP high-priority Call Push Notifications
+        if (isCallNotificationData(notificationData)) {
+          if (notificationData) {
+            await displayCallNotification(notificationData);
+          }
+          return;
         }
-        return;
-      }
 
-      if (isCallCancelledNotificationData(notificationData)) {
-        const callId = notificationData?.callId;
-        if (typeof callId === 'string') {
-          await cancelCallNotification(callId);
+        if (isCallCancelledNotificationData(notificationData)) {
+          const callId = notificationData?.callId;
+          if (typeof callId === 'string') {
+            await cancelCallNotification(callId);
+          }
+          return;
         }
-        return;
-      }
 
-      const kind = isChatMessageNotificationData(notificationData)
-        ? 'chat'
-        : 'regular';
+        const kind = isChatMessageNotificationData(notificationData)
+          ? 'chat'
+          : 'regular';
 
-      if (kind === 'chat') {
-        await upsertChatThreadNotificationFromData(notificationData);
-      } else {
-        const title = remoteMessage.notification?.title || notificationData?.title;
-        const body = remoteMessage.notification?.body || notificationData?.body;
-        if (title || body) {
-          await displayRegularNotification({
-            ...notificationData,
-            title,
-            body,
+        if (kind === 'chat') {
+          await upsertChatThreadNotificationFromData(notificationData);
+        } else {
+          const title = remoteMessage.notification?.title || notificationData?.title;
+          const body = remoteMessage.notification?.body || notificationData?.body;
+          if (title || body) {
+            await displayRegularNotification({
+              ...notificationData,
+              title,
+              body,
+              messageId: remoteMessage.messageId,
+            });
+          }
+        }
+
+        await AsyncStorage.setItem(
+          LAST_BACKGROUND_NOTIFICATION_KEY,
+          JSON.stringify({
+            receivedAt: new Date().toISOString(),
+            data: remoteMessage.data,
             messageId: remoteMessage.messageId,
-          });
-        }
+            kind,
+          }),
+        );
+      } catch (storageError) {
+        console.warn(
+          '[notifications] Failed to persist background notification payload:',
+          storageError,
+        );
       }
-
-      await AsyncStorage.setItem(
-        LAST_BACKGROUND_NOTIFICATION_KEY,
-        JSON.stringify({
-          receivedAt: new Date().toISOString(),
-          data: remoteMessage.data,
-          messageId: remoteMessage.messageId,
-          kind,
-        }),
-      );
-    } catch (storageError) {
-      console.warn(
-        '[notifications] Failed to persist background notification payload:',
-        storageError,
-      );
-    }
-  });
+    });
+  }
 }
 
 export async function getLastBackgroundNotificationPayload() {

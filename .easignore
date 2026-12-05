@@ -50,6 +50,7 @@ apps/native/android
 # skills agents
 .agents
 
-# Cho phép upload google-services.json và package-lock.json lên EAS
+# Cho phép upload google-services.json, GoogleService-Info.plist và package-lock.json lên EAS
 !apps/native/google-services.json
+!apps/native/GoogleService-Info.plist
 !package-lock.json

@@ -54,6 +54,14 @@ type ChatThreadState = {
 type ChatThreadStateMap = Record<string, ChatThreadState>;
 
 const isAndroid = Platform.OS === 'android';
+const isNative = Platform.OS === 'android' || Platform.OS === 'ios';
+
+const IOS_FOREGROUND_PRESENTATION = {
+  badge: true,
+  sound: true,
+  banner: true,
+  list: true,
+} as const;
 
 const getThreadNotificationId = (conversationId: string) =>
   `chat-thread:${conversationId}`;
@@ -168,7 +176,7 @@ export async function ensureChatThreadNotificationInfrastructure() {
 }
 
 export async function displayRegularNotification(data: NotificationData) {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
 
@@ -218,13 +226,17 @@ export async function displayRegularNotification(data: NotificationData) {
       showTimestamp: true,
       onlyAlertOnce: true,
     },
+    ios: {
+      sound: 'default',
+      foregroundPresentationOptions: IOS_FOREGROUND_PRESENTATION,
+    },
   });
 }
 
 export async function upsertChatThreadNotification(
   payload: ChatThreadNotificationPayload,
 ) {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
 
@@ -311,9 +323,16 @@ export async function upsertChatThreadNotification(
       onlyAlertOnce: false,
       style: messagingStyle,
     },
+    ios: {
+      sound: 'default',
+      threadId: payload.conversationId,
+      foregroundPresentationOptions: IOS_FOREGROUND_PRESENTATION,
+    },
   });
 
-  await syncChatThreadSummaryNotification(stateMap);
+  if (isAndroid) {
+    await syncChatThreadSummaryNotification(stateMap);
+  }
 }
 
 export async function upsertChatThreadNotificationFromData(
@@ -370,7 +389,7 @@ async function syncChatThreadSummaryNotification(stateMap: ChatThreadStateMap) {
 }
 
 export async function clearChatThreadNotification(conversationId: string) {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
 
@@ -378,16 +397,20 @@ export async function clearChatThreadNotification(conversationId: string) {
   delete stateMap[conversationId];
   await writeThreadStateMap(stateMap);
   await notifee.cancelNotification(getThreadNotificationId(conversationId));
-  await syncChatThreadSummaryNotification(stateMap);
+  if (isAndroid) {
+    await syncChatThreadSummaryNotification(stateMap);
+  }
 }
 
 export async function clearAllChatThreadNotifications() {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
 
   await AsyncStorage.removeItem(CHAT_THREAD_STORAGE_KEY);
-  await notifee.cancelNotification(CHAT_SUMMARY_NOTIFICATION_ID);
+  if (isAndroid) {
+    await notifee.cancelNotification(CHAT_SUMMARY_NOTIFICATION_ID);
+  }
   const displayed = await notifee.getDisplayedNotifications();
   const threadIds = displayed
     .map((item) => item.notification.id)
@@ -397,7 +420,7 @@ export async function clearAllChatThreadNotifications() {
 }
 
 export async function displayCallNotification(data: NotificationData) {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
 
@@ -442,12 +465,17 @@ export async function displayCallNotification(data: NotificationData) {
         },
       ],
     },
+    ios: {
+      sound: 'default',
+      critical: true,
+      foregroundPresentationOptions: IOS_FOREGROUND_PRESENTATION,
+    },
     data: data as any,
   });
 }
 
 export async function cancelCallNotification(callId: string) {
-  if (!isAndroid) {
+  if (!isNative) {
     return;
   }
   await notifee.cancelNotification(`call:${callId}`);
