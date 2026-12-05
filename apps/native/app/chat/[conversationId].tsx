@@ -23,6 +23,7 @@ import {
   useAudioRecorderState,
 } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
+import { File as ExpoFile } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import TrackPlayer from "react-native-track-player";
 import { useLocalSearchParams } from "expo-router";
@@ -106,6 +107,8 @@ export default function ChatConversationScreen() {
     ChatComposerAttachment[]
   >([]);
   const isRecordingRef = React.useRef(false);
+  const isRecordingActionInFlightRef = React.useRef(false);
+  const [isRecordingLocal, setIsRecordingLocal] = React.useState(false);
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(audioRecorder);
 
@@ -123,7 +126,7 @@ export default function ChatConversationScreen() {
     limit: 30,
   });
 
-  const { mutateAsync: sendMessage, isPending: isSending } = useSendMessage(
+  const { mutateAsync: sendMessage } = useSendMessage(
     conversationId ?? "",
   );
   const { mutateAsync: deleteMessage, isPending: isDeletingMessage } =
@@ -252,10 +255,21 @@ export default function ChatConversationScreen() {
     ? getConversationName(conversation, otherUser ?? otherParticipant)
     : "Cuộc trò chuyện";
 
+  const isRecording = isRecordingLocal || recorderState.isRecording;
+
   const recordingDurationMs = React.useMemo(() => {
+    if (
+      typeof recorderState.durationMillis === "number" &&
+      Number.isFinite(recorderState.durationMillis) &&
+      recorderState.durationMillis > 0
+    ) {
+      return Math.round(recorderState.durationMillis);
+    }
     const currentTime = (audioRecorder as { currentTime?: number }).currentTime;
-    return typeof currentTime === "number" ? Math.round(currentTime * 1000) : 0;
-  }, [audioRecorder, recorderState]);
+    return typeof currentTime === "number" && Number.isFinite(currentTime)
+      ? Math.round(currentTime * 1000)
+      : 0;
+  }, [audioRecorder, recorderState.durationMillis]);
 
   React.useEffect(() => {
     clearReply();
@@ -457,86 +471,148 @@ export default function ChatConversationScreen() {
   }, [appendAttachments, ensureUploadsEnabled]);
 
   const handleToggleRecording = React.useCallback(async () => {
+    if (isRecordingActionInFlightRef.current) {
+      return;
+    }
     if (!ensureUploadsEnabled()) {
       return;
     }
 
-    if (recorderState.isRecording) {
-      await audioRecorder.stop();
-      await setAudioModeAsync({
-        playsInSilentMode: true,
-        allowsRecording: false,
-      });
+    isRecordingActionInFlightRef.current = true;
+    try {
+      const currentlyRecording =
+        isRecordingLocal || recorderState.isRecording || audioRecorder.isRecording;
 
-      if (!audioRecorder.uri) {
+      if (currentlyRecording) {
+        const capturedDurationMs = recordingDurationMs;
+        await audioRecorder.stop();
+        setIsRecordingLocal(false);
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          allowsRecording: false,
+        });
+
+        const rawRecordedUri = audioRecorder.uri;
+        if (!rawRecordedUri) {
+          showToast({
+            title: "Không thể lưu bản ghi âm",
+            message: "Vui lòng thử ghi âm lại.",
+            variant: "error",
+          });
+          return;
+        }
+
+        const recordedUri = rawRecordedUri.startsWith("/")
+          ? `file://${rawRecordedUri}`
+          : rawRecordedUri;
+        let recordedSize: number | undefined;
+        try {
+          const recordedFile = new ExpoFile(recordedUri);
+          if (!recordedFile.exists || recordedFile.size <= 0) {
+            showToast({
+              title: "Bản ghi âm trống",
+              message:
+                "Không thu được âm thanh. Hãy kiểm tra micro đang bật và ghi âm ít nhất 1 giây.",
+              variant: "warning",
+            });
+            return;
+          }
+          recordedSize = Math.round(recordedFile.size);
+        } catch (fsError) {
+          console.warn("[Chat] Could not stat recorded audio file:", fsError);
+        }
+
+        const fileName = `voice-note-${Date.now()}.m4a`;
+        const durationSeconds =
+          typeof capturedDurationMs === "number" &&
+          Number.isFinite(capturedDurationMs) &&
+          capturedDurationMs > 0
+            ? Math.max(1, Math.round(capturedDurationMs / 1000))
+            : undefined;
+        appendAttachments([
+          {
+            id: createAttachmentId(),
+            type: MediaType.AUDIO,
+            name: fileName,
+            mimeType: "audio/m4a",
+            size: recordedSize,
+            durationMs: capturedDurationMs,
+            previewUri: recordedUri,
+            uploadFile: {
+              file: {
+                ...buildFileDescriptor({
+                  uri: recordedUri,
+                  name: fileName,
+                  mimeType: "audio/m4a",
+                }),
+                size: recordedSize,
+                duration: durationSeconds,
+              },
+              type: MediaType.AUDIO,
+              previewUri: recordedUri,
+              duration: durationSeconds,
+            },
+          },
+        ]);
         return;
       }
 
-      const fileName = `voice-note-${Date.now()}.m4a`;
-      const durationSeconds =
-        typeof recordingDurationMs === "number" && Number.isFinite(recordingDurationMs)
-          ? Math.round(recordingDurationMs / 1000)
-          : undefined;
-      appendAttachments([
-        {
-          id: createAttachmentId(),
-          type: MediaType.AUDIO,
-          name: fileName,
-          mimeType: "audio/m4a",
-          durationMs: recordingDurationMs,
-          previewUri: audioRecorder.uri,
-          uploadFile: {
-            file: {
-              ...buildFileDescriptor({
-                uri: audioRecorder.uri,
-                name: fileName,
-                mimeType: "audio/m4a",
-              }),
-              duration: durationSeconds,
-            },
-            type: MediaType.AUDIO,
-            previewUri: audioRecorder.uri,
-            duration: durationSeconds,
-          },
-        },
-      ]);
-      return;
-    }
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        showScreenAlert({
+          title: "Cần quyền micro",
+          description:
+            "Hãy cho phép truy cập micro để ghi âm trong cuộc trò chuyện.",
+          variant: "warning",
+        });
+        return;
+      }
 
-    const permission = await AudioModule.requestRecordingPermissionsAsync();
-    if (!permission.granted) {
-      showScreenAlert({
-        title: "Cần quyền micro",
-        description: "Hãy cho phép truy cập micro để ghi âm trong cuộc trò chuyện.",
-        variant: "warning",
+      if (!ensureAttachmentLimit(attachments.length, 1)) {
+        showScreenAlert({
+          title: "Vượt quá giới hạn",
+          description: `Mỗi tin nhắn chỉ gửi tối đa ${MAX_ATTACHMENTS} tệp.`,
+          variant: "warning",
+        });
+        return;
+      }
+
+      await TrackPlayer.pause().catch(() => undefined);
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        allowsRecording: true,
       });
-      return;
-    }
-
-    if (!ensureAttachmentLimit(attachments.length, 1)) {
-      showScreenAlert({
-        title: "Vượt quá giới hạn",
-        description: `Mỗi tin nhắn chỉ gửi tối đa ${MAX_ATTACHMENTS} tệp.`,
-        variant: "warning",
+      await audioRecorder.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);
+      audioRecorder.record();
+      setIsRecordingLocal(true);
+    } catch (error) {
+      console.error("[Chat] Audio recording error:", error);
+      setIsRecordingLocal(false);
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        allowsRecording: false,
+      }).catch(() => undefined);
+      showToast({
+        title: "Không thể ghi âm",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Vui lòng kiểm tra quyền micro và thử lại.",
+        variant: "error",
       });
-      return;
+    } finally {
+      isRecordingActionInFlightRef.current = false;
     }
-
-    void TrackPlayer.pause().catch(() => {});
-    await setAudioModeAsync({
-      playsInSilentMode: true,
-      allowsRecording: true,
-    });
-    await audioRecorder.prepareToRecordAsync();
-    audioRecorder.record();
   }, [
     appendAttachments,
     attachments.length,
     audioRecorder,
     ensureUploadsEnabled,
+    isRecordingLocal,
     recorderState.isRecording,
     recordingDurationMs,
     showScreenAlert,
+    showToast,
   ]);
 
   const handleRemoveAttachment = React.useCallback((attachmentId: string) => {
@@ -546,8 +622,8 @@ export default function ChatConversationScreen() {
   }, []);
 
   React.useEffect(() => {
-    isRecordingRef.current = recorderState.isRecording;
-  }, [recorderState.isRecording]);
+    isRecordingRef.current = isRecording;
+  }, [isRecording]);
 
   React.useEffect(() => {
     return () => {
@@ -567,19 +643,30 @@ export default function ChatConversationScreen() {
       return;
     }
 
+    const draftValue = composerValue;
+    const draftAttachments = attachments;
+    const draftReplyTo = replyTo;
+
+    // Clear composer immediately for smooth optimistic send without locking keyboard
+    setComposerValue("");
+    setAttachments([]);
+    clearReply();
+
     try {
       await sendMessage({
         conversationId,
         content,
-        replyTo: replyTo?._id,
-        uploadFiles: attachments.map((attachment) => attachment.uploadFile),
+        replyTo: draftReplyTo?._id,
+        uploadFiles: draftAttachments.map((attachment) => attachment.uploadFile),
       });
-
-      setComposerValue("");
-      setAttachments([]);
-      clearReply();
     } catch (error) {
       console.error("Failed to send message:", error);
+      // Restore draft if user has not started typing a new message
+      setComposerValue((current) => (current.length === 0 ? draftValue : current));
+      setAttachments((current) => (current.length === 0 ? draftAttachments : current));
+      if (draftReplyTo) {
+        setReplyTo(draftReplyTo);
+      }
       showToast({
         title: "Không thể gửi tin nhắn",
         message:
@@ -589,7 +676,7 @@ export default function ChatConversationScreen() {
         variant: "error",
       });
     }
-  }, [attachments, clearReply, composerValue, conversationId, replyTo?._id, sendMessage, showToast]);
+  }, [attachments, clearReply, composerValue, conversationId, replyTo, sendMessage, setReplyTo, showToast]);
 
   const handleLongPressMessage = React.useCallback((message: MessageDTO) => {
     setSelectedMessage(message);
@@ -727,11 +814,9 @@ export default function ChatConversationScreen() {
             onSend={() => {
               void handleSend();
             }}
-            isRecording={recorderState.isRecording}
+            isRecording={isRecording}
             recordingDurationMs={recordingDurationMs}
-            disabled={
-              isSending || isDeletingMessage || !conversationId || isHiddenForMe
-            }
+            disabled={isDeletingMessage || !conversationId || isHiddenForMe}
           />
 
           <ConversationInfoSheet

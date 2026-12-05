@@ -132,6 +132,7 @@ export const useSendMessage = (conversationId: string) => {
             mimeType: toAttachmentMimeType(f.type, fileObj.type),
             fileName: fileObj.name || '',
             size: fileObj.size || 0,
+            duration: f.duration ?? fileObj.duration,
           };
         }) || [],
         replyTo: replyMessage,
@@ -139,6 +140,7 @@ export const useSendMessage = (conversationId: string) => {
         createdAt: now,
         updatedAt: now,
         clientStatus: 'sending',
+        clientTempId: tempId,
       };
 
       // Add optimistic message to cache      
@@ -226,11 +228,11 @@ export const useSendMessage = (conversationId: string) => {
       queryClient.setQueriesData<InfiniteData<CursorPageResponse<MessageDTO>>>(
         { queryKey: queryKeys.messages.list(newMessage.conversationId) },
         (old) => {
-          if (!old) return old;
+          if (!old || old.pages.length === 0) return old;
 
           const firstPage = old.pages[0];
           
-          // Check if real message already exists (avoid duplicates)
+          // Check if real message already exists (e.g. arrived via socket before HTTP onSuccess)
           const realMessageExists = firstPage.data.some(
             (message) => message._id === newMessage._id
           );
@@ -240,23 +242,33 @@ export const useSendMessage = (conversationId: string) => {
               pages: [
                 {
                   ...firstPage,
-                  data: firstPage.data.filter(
-                    (message) => message._id !== context?.tempId
-                  ),
+                  data: firstPage.data
+                    .filter((message) => message._id !== context?.tempId)
+                    .map((message) =>
+                      message._id === newMessage._id
+                        ? {
+                            ...newMessage,
+                            clientTempId:
+                              message.clientTempId ?? context?.tempId,
+                          }
+                        : message
+                    ),
                 },
                 ...old.pages.slice(1),
               ],
             };
           }
 
-          // Replace temp message with real message
+          // Replace temp message in-place while preserving stable clientTempId key
           return {
             ...old,
             pages: [
               {
                 ...firstPage,
                 data: firstPage.data.map((msg) =>
-                  msg._id === context?.tempId ? newMessage : msg
+                  msg._id === context?.tempId
+                    ? { ...newMessage, clientTempId: context?.tempId }
+                    : msg
                 ),
               },
               ...old.pages.slice(1),

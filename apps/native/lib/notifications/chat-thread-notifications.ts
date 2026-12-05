@@ -3,7 +3,6 @@ import notifee, {
   AndroidCategory,
   AndroidImportance,
   AndroidStyle,
-  type AndroidMessagingStyleMessage,
 } from 'react-native-notify-kit';
 import { Platform } from 'react-native';
 import { NotificationStatus, resolveNotificationDisplay } from '@repo/shared';
@@ -38,6 +37,7 @@ type ChatThreadMessage = {
   messageId: string;
   senderId: string;
   senderName: string;
+  senderAvatar?: string;
   preview: string;
   timestamp: number;
 };
@@ -92,21 +92,16 @@ const sanitizePreview = (value?: string) => {
     : normalized;
 };
 
+const toSafeHttpUrl = (value?: string | null): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
+};
+
 const getConversationTitle = (thread: ChatThreadState) =>
   thread.isGroup
     ? thread.conversationName || 'Nhóm chat'
-    : thread.messages.at(-1)?.senderName ||'Tin nhắn mới';;
-
-const toMessagingStyleMessages = (
-  messages: ChatThreadMessage[],
-): AndroidMessagingStyleMessage[] =>
-  messages.map((message) => ({
-    text: message.preview,
-    timestamp: message.timestamp,
-    person: {
-      name: message.senderName,
-    },
-  }));
+    : thread.messages.at(-1)?.senderName || 'Tin nhắn mới';
 
 async function readThreadStateMap(): Promise<ChatThreadStateMap> {
   try {
@@ -212,6 +207,8 @@ export async function displayRegularNotification(data: NotificationData) {
     }
   });
 
+  const safeActorAvatar = toSafeHttpUrl(display.actorAvatar);
+
   await notifee.displayNotification({
     id: notificationId,
     title,
@@ -219,7 +216,7 @@ export async function displayRegularNotification(data: NotificationData) {
     data: flatData,
     android: {
       channelId: REGULAR_CHANNEL_ID,
-      ...(display.actorAvatar ? { largeIcon: display.actorAvatar } : {}),
+      ...(safeActorAvatar ? { largeIcon: safeActorAvatar } : {}),
       pressAction: {
         id: 'open-regular-notification',
       },
@@ -248,6 +245,7 @@ export async function upsertChatThreadNotification(
     messageId: payload.messageId,
     senderId: payload.senderId,
     senderName: payload.senderName,
+    senderAvatar: payload.senderAvatar,
     preview: sanitizePreview(payload.preview),
     timestamp,
   };
@@ -277,26 +275,35 @@ export async function upsertChatThreadNotification(
 
   const latestMessage = nextMessages.at(-1);
   const notificationId = getThreadNotificationId(payload.conversationId);
+  const conversationTitle = getConversationTitle(nextThread);
   const title =
     nextThread.unreadCount > 1
-      ? `${nextThread.unreadCount} tin nhắn mới`
-      : getConversationTitle(nextThread);
+      ? `${conversationTitle} (${nextThread.unreadCount} tin nhắn mới)`
+      : conversationTitle;
   const body = payload.isGroup
     ? latestMessage
       ? `${latestMessage.senderName}: ${latestMessage.preview}`
       : payload.senderName
     : latestMessage?.preview || 'Bạn có tin nhắn mới';
-  const messagingStyle = {
-    type: AndroidStyle.MESSAGING,
-    person: {
-      name: payload.isGroup ? payload.conversationName || 'Nhóm chat' : 'Bạn',
-    },
-    group: payload.isGroup,
-    messages: toMessagingStyleMessages(nextMessages),
-    ...(payload.isGroup
-      ? { title: payload.conversationName || 'Nhóm chat' }
-      : {}),
-  } as const;
+  const androidStyle =
+    nextMessages.length > 1
+      ? ({
+          type: AndroidStyle.INBOX,
+          lines: nextMessages.map((message) =>
+            payload.isGroup
+              ? `${message.senderName}: ${message.preview}`
+              : message.preview,
+          ),
+        } as const)
+      : ({
+          type: AndroidStyle.BIGTEXT,
+          text: body,
+        } as const);
+
+  const hasMultipleThreads = Object.keys(stateMap).length > 1;
+  const senderAvatar = toSafeHttpUrl(
+    latestMessage?.senderAvatar || payload.senderAvatar,
+  );
 
   await notifee.displayNotification({
     id: notificationId,
@@ -314,14 +321,17 @@ export async function upsertChatThreadNotification(
     android: {
       channelId: CHAT_CHANNEL_ID,
       category: AndroidCategory.MESSAGE,
+      ...(senderAvatar
+        ? { largeIcon: senderAvatar, circularLargeIcon: true }
+        : {}),
       pressAction: {
         id: 'open-chat',
       },
-      groupId: CHAT_NOTIFICATION_GROUP_ID,
+      ...(hasMultipleThreads ? { groupId: CHAT_NOTIFICATION_GROUP_ID } : {}),
       showTimestamp: true,
       timestamp,
       onlyAlertOnce: false,
-      style: messagingStyle,
+      style: androidStyle,
     },
     ios: {
       sound: 'default',
@@ -353,7 +363,7 @@ async function syncChatThreadSummaryNotification(stateMap: ChatThreadStateMap) {
     (left, right) => right.updatedAt - left.updatedAt,
   );
 
-  if (threads.length === 0) {
+  if (threads.length <= 1) {
     await notifee.cancelNotification(CHAT_SUMMARY_NOTIFICATION_ID);
     return;
   }
@@ -364,13 +374,13 @@ async function syncChatThreadSummaryNotification(stateMap: ChatThreadStateMap) {
   );
   const summaryLines = threads.slice(0, 5).map((thread) => {
     const latestMessage = thread.messages.at(-1);
-    return `${getConversationTitle(thread)}: ${latestMessage?.preview || 'Bạn có tin nhắn mới'}`;
+    return `${getConversationTitle(thread)}: ${latestMessage?.preview || 'Bạn có tin nhắn mới'}`;
   });
 
   await notifee.displayNotification({
     id: CHAT_SUMMARY_NOTIFICATION_ID,
-    title: `${totalUnread} tin nhắn mới`,
-    body: `${threads.length} cuộc trò chuyện có tin nhắn mới`,
+    title: `${totalUnread} tin nhắn mới`,
+    body: `${threads.length} cuộc trò chuyện có tin nhắn mới`,
     android: {
       channelId: CHAT_CHANNEL_ID,
       groupId: CHAT_NOTIFICATION_GROUP_ID,
@@ -381,7 +391,7 @@ async function syncChatThreadSummaryNotification(stateMap: ChatThreadStateMap) {
       style: {
         type: AndroidStyle.INBOX,
         lines: summaryLines,
-        summary: `${threads.length} cuộc trò chuện`,
+        summary: `${threads.length} cuộc trò chuyện`,
       },
       onlyAlertOnce: true,
     },
