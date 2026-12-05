@@ -42,7 +42,7 @@ import { applyPrivacyPolicy } from '../utils/privacy';
 /**
  * Get current authenticated user
  */
-export const useCurrentUser = () => {
+export const useCurrentUser = (options?: { enabled?: boolean }) => {
   const { userId } = useAuth();
 
   return useQuery<UserProfile>({
@@ -54,7 +54,7 @@ export const useCurrentUser = () => {
 
       return userService.getUser(userId);
     },
-    enabled: !!userId,
+    enabled: !!userId && (options?.enabled ?? true),
     ...queryConfigs.semiStatic, // User profile changes infrequently
   });
 };

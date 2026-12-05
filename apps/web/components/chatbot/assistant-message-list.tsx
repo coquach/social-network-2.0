@@ -22,6 +22,7 @@ import { AssistantMarkdown } from './assistant-markdown';
 import { AssistantPolicyBanner } from './assistant-policy-banner';
 
 export interface AssistantMessageListProps {
+  proposalsDisabled?: boolean;
   messages: ChatbotHistoryMessageDTO[];
   isLoading: boolean;
   isResponding: boolean;
@@ -49,6 +50,7 @@ export interface AssistantMessageListProps {
 }
 
 export function AssistantMessageList({
+  proposalsDisabled = false,
   messages,
   isLoading,
   isResponding,
@@ -210,7 +212,7 @@ export function AssistantMessageList({
                     <AssistantMarkdown content={msg.content} />
                     <AssistantCards cards={cards} onNavigate={onNavigate} />
                     <ActionConfirmationCard
-                      proposals={proposals}
+                      proposals={proposalsDisabled ? [] : proposals}
                       conversationId={
                         msg.conversationId || activeThreadId || undefined
                       }

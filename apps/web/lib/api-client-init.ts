@@ -1,6 +1,6 @@
 'use client';
 
-import { initializeApiClient } from '@repo/shared';
+import { gatewayBaseUrl, initializeApiClient } from '@repo/shared';
 
 /**
  * Initialize the shared API client with Clerk authentication
@@ -12,7 +12,7 @@ export function initializeWebApiClient(getToken: () => Promise<string | null>) {
   const baseURL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:3001';
   
   initializeApiClient({
-    baseURL,
+    baseURL: gatewayBaseUrl(baseURL),
     getAuthToken: getToken,
   });
   

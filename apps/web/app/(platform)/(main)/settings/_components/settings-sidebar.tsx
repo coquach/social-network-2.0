@@ -34,9 +34,15 @@ const sidebarGroups = [
       },
       {
         id: 'privacy-policy',
-        label: 'Chính sách bảo mật',
+        label: 'Chính sách quyền riêng tư',
         icon: Shield,
         href: '/settings/privacy-policy',
+      },
+      {
+        id: 'terms-of-service',
+        label: 'Điều khoản sử dụng',
+        icon: Shield,
+        href: '/settings/terms-of-service',
       },
     ]
   },

@@ -3,6 +3,7 @@ import React from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { io, type Socket } from "socket.io-client";
 import { getFreshClerkToken } from "~/utils/clerk-auth";
+import { useNativeAppPolicyReady } from "./policy-provider";
 
 type SocketContextValue = {
   chatSocket: Socket | null;
@@ -20,6 +21,7 @@ type SocketProviderProps = {
 
 export function NativeSocketProvider({ children }: SocketProviderProps) {
   const { getToken, isLoaded, isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
   const getTokenRef = React.useRef(getToken);
   const appStateRef = React.useRef<AppStateStatus>(AppState.currentState);
   const [chatConnected, setChatConnected] = React.useState(false);
@@ -43,7 +45,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
   }, [getToken]);
 
   React.useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
+    if (!isLoaded || !isSignedIn || !appReady) {
       setChatSocket(null);
       setChatConnected(false);
       return;
@@ -206,7 +208,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       socket.off("connect_error");
       socket.disconnect();
     };
-  }, [debugLog, isLoaded, isSignedIn]);
+  }, [appReady, debugLog, isLoaded, isSignedIn]);
 
   React.useEffect(() => {
     if (isLoaded && isSignedIn) {

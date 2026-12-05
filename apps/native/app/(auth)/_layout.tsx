@@ -9,7 +9,7 @@ export default function AuthRoutesLayout() {
   }
 
   if (isSignedIn) {
-    return <Redirect href="/(main)/newfeeds" />;
+    return <Redirect href="/" />;
   }
 
   return (

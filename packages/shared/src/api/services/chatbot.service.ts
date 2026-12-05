@@ -154,6 +154,14 @@ const normalizeStreamChunk = (value: unknown): AssistantRespondDataDTO => {
   throw new Error('Chat stream returned an invalid assistant response');
 };
 
+function parseStreamError(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+}
+
 export const chatbotService = {
   /**
    * Stream response from assistant/chatbot
@@ -161,7 +169,8 @@ export const chatbotService = {
   async *streamRespond(data: AssistantMessageInput): AsyncGenerator<AssistantRespondDataDTO> {
     const client = getApiClient();
     const axiosInstance = client.getAxiosInstance();
-    const baseURL = axiosInstance.defaults.baseURL;
+    const baseURL = axiosInstance.defaults.baseURL?.replace(/\/+$/, '');
+    const onPolicyFailure = client.onPolicyFailure;
     
     const token = await client.getToken();
     
@@ -190,6 +199,7 @@ export const chatbotService = {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       xhr.setRequestHeader('Accept', 'text/event-stream');
       xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('ngrok-skip-browser-warning', '1');
 
       let lastIndex = 0;
       let buffer = '';
@@ -205,7 +215,7 @@ export const chatbotService = {
           const newText = currentText.substring(lastIndex);
           lastIndex = currentText.length;
           
-          if (newText) {
+          if (newText && xhr.status === 200) {
             buffer += newText;
             const lines = buffer.split('\n');
             buffer = lines.pop() || '';
@@ -227,6 +237,7 @@ export const chatbotService = {
           if (xhr.readyState === 4) {
             isDone = true;
             if (xhr.status !== 200) {
+              onPolicyFailure?.(xhr.status, parseStreamError(currentText), true);
               streamError = new Error(`Chat stream failed: ${xhr.status}`);
             }
             if (resolveNext) {
@@ -238,6 +249,8 @@ export const chatbotService = {
       };
       
       xhr.onerror = () => {
+        if (isDone) return;
+        onPolicyFailure?.(0, undefined, true);
         streamError = new Error('Network error during stream');
         isDone = true;
         if (resolveNext) {
@@ -280,12 +293,17 @@ export const chatbotService = {
         'Authorization': `Bearer ${token}`,
         'Accept': 'text/event-stream',
         'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': '1',
       },
       body: JSON.stringify(requestBody),
+    }).catch((error: unknown) => {
+      onPolicyFailure?.(0, undefined, true);
+      throw error;
     });
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => 'Unknown error');
+      onPolicyFailure?.(response.status, parseStreamError(errorText), true);
       throw new Error(`Chat stream failed: ${response.status} ${errorText}`);
     }
 

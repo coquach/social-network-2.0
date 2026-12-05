@@ -8,6 +8,7 @@ import {
   getQueryKeysToInvalidateForAssistantAction,
   queryKeys,
   resolveSurfaceFromPathname,
+  useAssistantPolicyGate,
   useAssistantChatSession,
   useAssistantConversations,
   useAssistantStore,
@@ -30,12 +31,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { AssistantPolicyDialog } from '@/components/policies/assistant-policy-dialog';
 import { AssistantComposer } from './assistant-composer';
 import { AssistantDialogs, ProactiveSwitchModal } from './assistant-dialogs';
 import { AssistantMessageList } from './assistant-message-list';
 import { AssistantThreadList } from './assistant-thread-list';
 
 export function AssistantWorkspace() {
+  const policyGate = useAssistantPolicyGate(true);
+  const { canWrite } = policyGate;
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -90,12 +94,13 @@ export function AssistantWorkspace() {
     [router],
   );
 
-  // Sync URL ?thread= into store on mount / URL change
+  // Apply deep links when the URL changes. Local selections update the store
+  // before the router finishes updating the URL.
   useEffect(() => {
-    if (threadParam && threadParam !== activeThreadId) {
+    if (threadParam) {
       setActiveThreadId(threadParam);
     }
-  }, [threadParam, activeThreadId, setActiveThreadId]);
+  }, [threadParam, setActiveThreadId]);
 
   useEffect(() => {
     setGrantedFullPolicyForMessageId(null);
@@ -161,6 +166,7 @@ export function AssistantWorkspace() {
     resetError,
     updateProposalStatus,
   } = useAssistantChatSession(userId ?? '', {
+    canSend: canWrite,
     limit: 30,
     enabled: Boolean(userId),
     surface: effectiveSurface,
@@ -191,7 +197,7 @@ export function AssistantWorkspace() {
     updateThreadUrl(null);
     setMobileSidebarOpen(false);
     setInput('');
-    setTimeout(() => textareaRef.current?.focus(), 60);
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 60);
   }, [queryClient, setActiveThreadId, updateThreadUrl, userId]);
 
   const handleSelectThread = useCallback(
@@ -244,7 +250,7 @@ export function AssistantWorkspace() {
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
-    if (!text || isChatBusy) return;
+    if (!text || isChatBusy || !canWrite) return;
     const sent = await sendMessage(text);
     if (sent) {
       setInput('');
@@ -253,7 +259,7 @@ export function AssistantWorkspace() {
       }
       setActiveProactiveContext(null);
     }
-  }, [input, isChatBusy, sendMessage]);
+  }, [canWrite, input, isChatBusy, sendMessage]);
 
   const handleProposalExecuted = useCallback(
     (result: { actionName: string }) => {
@@ -376,6 +382,7 @@ export function AssistantWorkspace() {
           <Button
             type="button"
             variant="outline"
+            disabled={!canWrite}
             onClick={handleStartNewThread}
             className="h-10 w-full justify-start gap-2 rounded-xl border-border/80 bg-background text-sm font-medium shadow-xs hover:bg-accent/50 cursor-pointer"
           >
@@ -434,6 +441,7 @@ export function AssistantWorkspace() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={!canWrite}
                   onClick={handleStartNewThread}
                   className="h-10 w-full justify-start gap-2 rounded-xl text-sm font-medium cursor-pointer"
                 >
@@ -495,6 +503,7 @@ export function AssistantWorkspace() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary cursor-pointer"
+                      disabled={!canWrite}
                       onClick={handleStartNewThread}
                       aria-label="Cuộc trò chuyện mới"
                     >
@@ -572,6 +581,7 @@ export function AssistantWorkspace() {
 
         {/* Messages */}
         <AssistantMessageList
+          proposalsDisabled={!canWrite}
           messages={historyMessages}
           isLoading={isLoading}
           isResponding={isResponding}
@@ -583,7 +593,7 @@ export function AssistantWorkspace() {
           userAiPolicy={user?.privacySettings?.aiPolicy}
           isUpdatingProfile={isUpdatingProfile}
           grantedFullPolicyForMessageId={grantedFullPolicyForMessageId}
-          policyRetryTarget={policyRetryTarget}
+          policyRetryTarget={canWrite ? policyRetryTarget : null}
           onSelectPrompt={(text) => {
             setInput(text);
             textareaRef.current?.focus();
@@ -602,10 +612,13 @@ export function AssistantWorkspace() {
         />
 
         {/* Composer */}
+        <AssistantPolicyDialog gate={policyGate} onBack={() => router.replace('/')} />
         <AssistantComposer
           value={input}
           onChange={setInput}
           onSend={() => void handleSend()}
+          onReviewPolicy={() => policyGate.setReviewing(true)}
+          showInput={canWrite}
           disabled={isChatBusy}
           textareaRef={textareaRef}
           variant="workspace"
@@ -613,7 +626,7 @@ export function AssistantWorkspace() {
 
         {/* Proactive Switch Confirmation */}
         <ProactiveSwitchModal
-          open={showCrisisConfirm}
+          open={canWrite && showCrisisConfirm}
           onStay={() => {
             setShowCrisisConfirm(false);
             setPendingCrisisContext(null);

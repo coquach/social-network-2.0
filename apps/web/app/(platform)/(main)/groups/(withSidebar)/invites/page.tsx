@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { groupService } from '@repo/shared';
 import { getQueryClient } from '@/lib/query-client';
+import { initServerApi } from '@/lib/server-api-init';
 import { auth } from '@clerk/nextjs/server';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
@@ -18,6 +19,7 @@ export default async function InvitedGroupsPage() {
   if (!token) {
     redirect('/sign-in');
   }
+  initServerApi();
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
     queryKey: ['get-invited-groups', { limit: 10 }],

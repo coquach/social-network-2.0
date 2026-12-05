@@ -236,7 +236,7 @@ export default function SignUpScreen() {
   }, [clearError, code, completeSignUp, isBusy, reportError, signUp]);
 
   if (isSignedIn) {
-    return <Redirect href="/(main)/newfeeds" />;
+    return <Redirect href="/" />;
   }
 
   if (signUp.status === "complete" && !localError) {
