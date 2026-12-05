@@ -92,6 +92,12 @@ const sanitizePreview = (value?: string) => {
     : normalized;
 };
 
+const toSafeHttpUrl = (value?: string | null): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
+};
+
 const getConversationTitle = (thread: ChatThreadState) =>
   thread.isGroup
     ? thread.conversationName || 'Nhóm chat'
@@ -201,6 +207,8 @@ export async function displayRegularNotification(data: NotificationData) {
     }
   });
 
+  const safeActorAvatar = toSafeHttpUrl(display.actorAvatar);
+
   await notifee.displayNotification({
     id: notificationId,
     title,
@@ -208,7 +216,7 @@ export async function displayRegularNotification(data: NotificationData) {
     data: flatData,
     android: {
       channelId: REGULAR_CHANNEL_ID,
-      ...(display.actorAvatar ? { largeIcon: display.actorAvatar } : {}),
+      ...(safeActorAvatar ? { largeIcon: safeActorAvatar } : {}),
       pressAction: {
         id: 'open-regular-notification',
       },
@@ -267,10 +275,11 @@ export async function upsertChatThreadNotification(
 
   const latestMessage = nextMessages.at(-1);
   const notificationId = getThreadNotificationId(payload.conversationId);
+  const conversationTitle = getConversationTitle(nextThread);
   const title =
     nextThread.unreadCount > 1
-      ? `${nextThread.unreadCount} tin nhắn mới`
-      : getConversationTitle(nextThread);
+      ? `${conversationTitle} (${nextThread.unreadCount} tin nhắn mới)`
+      : conversationTitle;
   const body = payload.isGroup
     ? latestMessage
       ? `${latestMessage.senderName}: ${latestMessage.preview}`
@@ -292,7 +301,9 @@ export async function upsertChatThreadNotification(
         } as const);
 
   const hasMultipleThreads = Object.keys(stateMap).length > 1;
-  const senderAvatar = latestMessage?.senderAvatar || payload.senderAvatar;
+  const senderAvatar = toSafeHttpUrl(
+    latestMessage?.senderAvatar || payload.senderAvatar,
+  );
 
   await notifee.displayNotification({
     id: notificationId,

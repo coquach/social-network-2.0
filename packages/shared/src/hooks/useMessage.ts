@@ -132,6 +132,7 @@ export const useSendMessage = (conversationId: string) => {
             mimeType: toAttachmentMimeType(f.type, fileObj.type),
             fileName: fileObj.name || '',
             size: fileObj.size || 0,
+            duration: f.duration ?? fileObj.duration,
           };
         }) || [],
         replyTo: replyMessage,
@@ -227,7 +228,7 @@ export const useSendMessage = (conversationId: string) => {
       queryClient.setQueriesData<InfiniteData<CursorPageResponse<MessageDTO>>>(
         { queryKey: queryKeys.messages.list(newMessage.conversationId) },
         (old) => {
-          if (!old) return old;
+          if (!old || old.pages.length === 0) return old;
 
           const firstPage = old.pages[0];
           

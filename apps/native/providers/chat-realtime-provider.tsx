@@ -248,10 +248,14 @@ const upsertMessageInPages = (
     };
   }
 
-  // Reconcile pending optimistic message in-place when socket arrives before HTTP onSuccess
-  const optimisticIndex = firstPage.data.findIndex((item) =>
-    isMatchingOptimisticMessage(item, message),
-  );
+  // Reconcile oldest pending optimistic message (FIFO) when socket arrives before HTTP onSuccess
+  let optimisticIndex = -1;
+  for (let i = firstPage.data.length - 1; i >= 0; i -= 1) {
+    if (isMatchingOptimisticMessage(firstPage.data[i], message)) {
+      optimisticIndex = i;
+      break;
+    }
+  }
 
   const nextData =
     optimisticIndex >= 0

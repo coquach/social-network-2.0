@@ -146,7 +146,7 @@ export class NativeCloudinaryUploadService implements IUploadService {
       async (ticket, signal) => {
         const formData = new FormData();
         formData.append('file', {
-          uri: file.uri,
+          uri: ensureFileUri(file.uri),
           name,
           type: mimeType,
         } as any);

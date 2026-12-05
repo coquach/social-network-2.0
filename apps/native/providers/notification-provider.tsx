@@ -202,7 +202,7 @@ export const NotificationProvider = ({
     });
 
     return unsubscribe;
-  }, [appReady]);
+  }, [appReady, queryClient]);
 
   // Handle Notifee display events & taps
   useEffect(() => {

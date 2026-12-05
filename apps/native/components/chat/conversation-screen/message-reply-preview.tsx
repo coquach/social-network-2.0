@@ -161,9 +161,12 @@ export function MessageReplyPreview({
   const visual = getReplyVisual(replyTo);
   const firstAttachment = replyTo.attachments?.[0];
   const hasThumbnail =
-    firstAttachment &&
-    (getAttachmentTypeFromMessage(firstAttachment) === MediaType.IMAGE ||
-      getAttachmentTypeFromMessage(firstAttachment) === MediaType.VIDEO);
+    !replyTo.isDeleted &&
+    Boolean(
+      firstAttachment &&
+        (getAttachmentTypeFromMessage(firstAttachment) === MediaType.IMAGE ||
+          getAttachmentTypeFromMessage(firstAttachment) === MediaType.VIDEO),
+    );
 
   const content = (
     <View
@@ -207,7 +210,7 @@ export function MessageReplyPreview({
             />
           ) : null}
           <Text
-            numberOfLines={isBubble ? 2 : 2}
+            numberOfLines={2}
             className={cn(style.body, replyTo.isDeleted ? "italic opacity-75" : "")}
             style={{
               minWidth: 0,

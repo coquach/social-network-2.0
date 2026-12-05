@@ -35,7 +35,6 @@ type ChatMessageBubbleProps = {
   seenUsers?: SeenUserVisual[];
   seenOverflow?: number;
   isLastMessage?: boolean;
-  animateEntry?: boolean;
   highlighted?: boolean;
   onLongPress?: (message: MessageDTO) => void;
   onPressReplyTo?: (messageId: string) => void;
@@ -73,7 +72,7 @@ function AudioAttachmentCard({
     }
   }, [hasActivated, player]);
 
-  const togglePlay = () => {
+  const togglePlay = async () => {
     if (!hasActivated) {
       autoPlayPendingRef.current = true;
       setHasActivated(true);
@@ -83,7 +82,7 @@ function AudioAttachmentCard({
       player.pause();
     } else {
       if (durationSec > 0 && currentSec >= durationSec - 0.1) {
-        void player.seekTo(0);
+        await player.seekTo(0);
       }
       player.play();
     }
@@ -473,7 +472,8 @@ export function ChatMessageBubble({
                 )}>
                   {attachments.map((attachment, index) => {
                     const type = getAttachmentTypeFromMessage(attachment);
-                    const key = `${attachment.url}-${index}`;
+                    const stableMessageKey = message.clientTempId ?? message._id;
+                    const key = `${stableMessageKey}-attachment-${index}`;
 
                     if (type === MediaType.IMAGE) {
                       return (
