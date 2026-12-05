@@ -43,6 +43,8 @@ export interface MessageDTO {
   createdAt: Date;
   updatedAt: Date;
   clientStatus?: 'sending' | 'failed';
+  /** Stable client key preserved across optimistic -> confirmed transition */
+  clientTempId?: string;
 }
 
 /**

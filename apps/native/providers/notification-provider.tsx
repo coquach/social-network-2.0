@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { getMessaging, onMessage, onTokenRefresh } from '@react-native-firebase/messaging';
-import { useRouter, useSegments } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import React, {
   createContext,
   useContext,
@@ -109,12 +109,12 @@ export const NotificationProvider = ({
   const registeredTokenRef = useRef<string | null>(null);
   const { setIncomingCall, setAutoAcceptCallId } = useCallStore();
   const queryClient = useQueryClient();
-  const segmentsRef = useRef<string[]>([]);
-  const segments = useSegments();
+  const pathnameRef = useRef<string>('');
+  const pathname = usePathname();
 
   useEffect(() => {
-    segmentsRef.current = segments as string[];
-  }, [segments]);
+    pathnameRef.current = pathname || '';
+  }, [pathname]);
 
   // Handle FCM foreground messages
   useEffect(() => {
@@ -129,7 +129,9 @@ export const NotificationProvider = ({
           if (incomingData) {
             const convId = incomingData.conversationId;
             const callId = incomingData.callId;
-            const isInsideTargetChat = Boolean(convId && segmentsRef.current.includes('chat') && segmentsRef.current.includes(convId));
+            const isInsideTargetChat = Boolean(
+              convId && pathnameRef.current.includes(`/chat/${convId}`),
+            );
             
             const { incomingCall, activeCall } = useCallStore.getState();
             const isCallAlreadyHandledInApp = (incomingCall?.id === callId) || (activeCall?.id === callId);
@@ -154,9 +156,32 @@ export const NotificationProvider = ({
         }
 
         if (isChatMessageNotificationData(incomingData)) {
-          void upsertChatThreadNotificationFromData(incomingData).catch((notificationError) => {
-            setError(normalizeError(notificationError));
-          });
+          const convId =
+            typeof incomingData?.conversationId === 'string'
+              ? incomingData.conversationId
+              : typeof incomingData?.targetId === 'string'
+                ? incomingData.targetId
+                : null;
+          const isInsideTargetChat = Boolean(
+            convId &&
+              AppState.currentState === 'active' &&
+              pathnameRef.current.includes(`/chat/${convId}`),
+          );
+          if (convId) {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.messages.list(convId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.conversations.all,
+            });
+          }
+          if (!isInsideTargetChat) {
+            void upsertChatThreadNotificationFromData(incomingData).catch(
+              (notificationError) => {
+                setError(normalizeError(notificationError));
+              },
+            );
+          }
         } else {
           const title = remoteMessage.notification?.title || incomingData?.title;
           const body = remoteMessage.notification?.body || incomingData?.body;

@@ -202,9 +202,11 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const [isFocused, setIsFocused] = React.useState(false);
   const [isActionsExpanded, setIsActionsExpanded] = React.useState(false);
-  const [inputHeight, setInputHeight] = React.useState(22);
   const inputRef = React.useRef<TextInput>(null);
-  const [selection, setSelection] = React.useState({ start: 0, end: 0 });
+  const selectionRef = React.useRef<{ start: number; end: number }>({
+    start: 0,
+    end: 0,
+  });
   const hasPayload = value.trim().length > 0 || attachments.length > 0;
   const isSendDisabled = disabled || isRecording || !hasPayload;
   const mediaAttachments = attachments.filter(
@@ -217,25 +219,22 @@ export function ChatComposer({
       attachment.type !== MediaType.IMAGE &&
       attachment.type !== MediaType.VIDEO,
   );
-  const minComposerHeight = isFocused ? 72 : 22;
-  const maxComposerHeight = isFocused ? 128 : 72;
-  const resolvedInputHeight = Math.max(minComposerHeight, inputHeight);
   const handleSelectEmoji = React.useCallback(
     (emoji: string) => {
-      const start = selection.start ?? value.length;
-      const end = selection.end ?? start;
+      const start = Math.min(selectionRef.current.start, value.length);
+      const end = Math.min(Math.max(selectionRef.current.end, start), value.length);
       const nextValue = `${value.slice(0, start)}${emoji}${value.slice(end)}`;
       const caretPosition = start + emoji.length;
 
+      selectionRef.current = { start: caretPosition, end: caretPosition };
       onChange(nextValue);
-      setSelection({ start: caretPosition, end: caretPosition });
       if (isActionsExpanded) setIsActionsExpanded(false);
 
       requestAnimationFrame(() => {
         inputRef.current?.focus();
       });
     },
-    [onChange, selection.end, selection.start, value],
+    [isActionsExpanded, onChange, value],
   );
 
   return (
@@ -296,13 +295,8 @@ export function ChatComposer({
         </View>
       ) : null}
 
-      <View
-        className={cn(
-          'flex-row gap-3',
-          isFocused ? 'items-end' : 'items-center',
-        )}
-      >
-        <View className="flex-row gap-2 items-end pb-1">
+      <View className="flex-row items-end gap-2.5">
+        <View className="flex-row items-end gap-1.5 pb-0.5">
           {!isFocused || isRecording || isActionsExpanded ? (
             <>
               {isFocused && !isRecording ? (
@@ -330,15 +324,13 @@ export function ChatComposer({
                 disabled={disabled || isRecording}
                 onPress={onPickFile}
               />
-              {(!isFocused || !isActionsExpanded) || isRecording ? (
-                <ComposerActionButton
-                  icon={isRecording ? 'stop-circle-outline' : 'mic-outline'}
-                  label={isRecording ? 'Dừng ghi âm' : 'Ghi âm'}
-                  active={isRecording}
-                  disabled={disabled}
-                  onPress={onToggleRecording}
-                />
-              ) : null}
+              <ComposerActionButton
+                icon={isRecording ? 'stop-circle-outline' : 'mic-outline'}
+                label={isRecording ? 'Dừng ghi âm' : 'Ghi âm'}
+                active={isRecording}
+                disabled={disabled}
+                onPress={onToggleRecording}
+              />
             </>
           ) : (
             <ComposerActionButton
@@ -351,10 +343,10 @@ export function ChatComposer({
 
         <View
           className={cn(
-            'flex-1 flex-row items-end gap-1 border border-app-border bg-app-surface-elevated dark:border-app-border-dark dark:bg-app-surface-elevated-dark',
+            'min-h-[44px] flex-1 flex-row items-end gap-1 rounded-[22px] border bg-app-surface-elevated px-3 py-2 dark:bg-app-surface-elevated-dark',
             isFocused
-              ? 'rounded-[24px] px-3 py-3 border-app-primary dark:border-app-primary-dark'
-              : 'min-h-12 rounded-full px-3 py-1.5',
+              ? 'border-app-primary dark:border-app-primary-dark'
+              : 'border-app-border dark:border-app-border-dark',
           )}
         >
           <TextInput
@@ -364,63 +356,50 @@ export function ChatComposer({
             placeholder="Nhập tin nhắn..."
             placeholderTextColor="#6b8aa1"
             value={value}
-            selection={selection}
             onChangeText={(val) => {
               onChange(val);
               if (isActionsExpanded) setIsActionsExpanded(false);
             }}
             onSelectionChange={(event) => {
-              setSelection(event.nativeEvent.selection);
+              selectionRef.current = event.nativeEvent.selection;
             }}
             keyboardAppearance="default"
             editable={!disabled}
             onFocus={() => {
               setIsFocused(true);
               setIsActionsExpanded(false);
-              setSelection((current) => ({
-                start: current.start ?? value.length,
-                end: current.end ?? value.length,
-              }));
-              setInputHeight((current) => Math.max(current, 72));
+              selectionRef.current = {
+                start: value.length,
+                end: value.length,
+              };
             }}
             onBlur={() => {
               setIsFocused(false);
               setIsActionsExpanded(false);
-              setInputHeight(22);
-            }}
-            onContentSizeChange={(event) => {
-              const nextHeight = Math.min(
-                Math.max(
-                  event.nativeEvent.contentSize.height,
-                  minComposerHeight,
-                ),
-                maxComposerHeight,
-              );
-              setInputHeight(nextHeight);
             }}
             style={{
               flex: 1,
-              minHeight: minComposerHeight,
-              height: resolvedInputHeight,
-              maxHeight: maxComposerHeight,
-              textAlignVertical: 'top',
+              minHeight: 24,
+              maxHeight: 120,
+              paddingTop: 2,
+              paddingBottom: 2,
+              textAlignVertical: 'center',
               fontSize: 15,
               lineHeight: 20,
             }}
             className={cn(
               'text-app-fg dark:text-app-fg-dark',
-              !isFocused ? 'py-0' : '',
               disabled ? 'opacity-60' : '',
             )}
           />
           <EmojiButton
             disabled={disabled || isRecording}
             onSelectEmoji={handleSelectEmoji}
-            className={cn('mb-1', !isFocused ? 'self-center mb-0' : '')}
+            className="mb-0.5"
           />
         </View>
-        
-        <View className="pb-1 items-center justify-end">
+
+        <View className="items-center justify-end pb-0.5">
           <Button
             className={cn(
               'h-10 w-10 min-w-10 min-h-10 rounded-full px-0',

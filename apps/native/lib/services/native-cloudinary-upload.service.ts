@@ -1,3 +1,4 @@
+import { File as ExpoFile } from 'expo-file-system';
 import type {
   CloudinaryUploadPayload,
   IUploadService,
@@ -44,6 +45,42 @@ const normalizeFile = (
   };
 };
 
+const ensureFileUri = (uri: string): string =>
+  uri.startsWith('/') ? `file://${uri}` : uri;
+
+const resolveSizeViaExpoFileSystem = (uri: string): number | null => {
+  try {
+    const expoFile = new ExpoFile(ensureFileUri(uri));
+    if (expoFile.exists && typeof expoFile.size === 'number' && expoFile.size > 0) {
+      return Math.round(expoFile.size);
+    }
+  } catch (error) {
+    console.warn('[NativeUpload] Failed to resolve file size via expo-file-system:', error);
+  }
+  return null;
+};
+
+const resolveSizeViaXhr = (uri: string): Promise<number | null> =>
+  new Promise((resolve) => {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', uri, true);
+      xhr.responseType = 'blob';
+      xhr.onload = () => {
+        const blob = xhr.response as { size?: number } | null;
+        if (blob && typeof blob.size === 'number' && blob.size > 0) {
+          resolve(Math.round(blob.size));
+        } else {
+          resolve(null);
+        }
+      };
+      xhr.onerror = () => resolve(null);
+      xhr.send(null);
+    } catch {
+      resolve(null);
+    }
+  });
+
 const resolveNativeFileSize = async (
   file: NativeUploadFileDescriptor,
 ): Promise<number> => {
@@ -55,14 +92,26 @@ const resolveNativeFileSize = async (
     return Math.round(file.size);
   }
 
+  const normalizedUri = ensureFileUri(file.uri);
+
+  const fsSize = resolveSizeViaExpoFileSystem(normalizedUri);
+  if (fsSize && fsSize > 0) {
+    return fsSize;
+  }
+
   try {
-    const response = await fetch(file.uri);
+    const response = await fetch(normalizedUri);
     const blob = await response.blob();
     if (blob.size > 0) {
       return blob.size;
     }
   } catch (error) {
-    console.warn('[NativeUpload] Failed to resolve file size from uri:', error);
+    console.warn('[NativeUpload] Failed to resolve file size via fetch:', error);
+  }
+
+  const xhrSize = await resolveSizeViaXhr(normalizedUri);
+  if (xhrSize && xhrSize > 0) {
+    return xhrSize;
   }
 
   throw new Error(
