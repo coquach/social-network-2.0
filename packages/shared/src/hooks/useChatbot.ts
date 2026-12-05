@@ -6,7 +6,7 @@
  * Platform-agnostic hooks for assistant/chatbot endpoints.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
@@ -320,6 +320,25 @@ const createLocalHistoryMessage = (
  * Encapsulates history query, send/clear mutations, and optimistic cache update.
  * Supports real-time streaming responses.
  */
+const generateUuidV4 = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const rand = (Math.random() * 16) | 0;
+    const value = char === 'x' ? rand : (rand & 0x3) | 0x8;
+    return value.toString(16);
+  });
+};
+
 export const useAssistantChatSession = (
   userId: string,
   options?: UseAssistantChatSessionOptions,
@@ -332,7 +351,24 @@ export const useAssistantChatSession = (
   const [isSyncingHistory, setIsSyncingHistory] = useState(false);
   const [isResponding, setIsResponding] = useState(false);
   const isSendingMessageRef = useRef(false);
+  const activeAbortControllerRef = useRef<AbortController | null>(null);
   const resolvedConversationId = isNewDraft ? 'new' : options?.conversationId;
+  const currentConversationIdRef = useRef(resolvedConversationId);
+  currentConversationIdRef.current = resolvedConversationId;
+
+  useEffect(() => {
+    if (options?.enabled === false) {
+      activeAbortControllerRef.current?.abort();
+      activeAbortControllerRef.current = null;
+    }
+  }, [options?.enabled]);
+
+  useEffect(() => {
+    return () => {
+      activeAbortControllerRef.current?.abort();
+      activeAbortControllerRef.current = null;
+    };
+  }, [resolvedConversationId, userId]);
 
   const historyQueryKey = useMemo(
     () => queryKeys.chatbot.history(userId, historyLimit, isNewDraft ? 'new' : options?.conversationId),
@@ -425,22 +461,119 @@ export const useAssistantChatSession = (
 
       let fullReply = '';
       let lastResult: AssistantRespondDataDTO | null = null;
+      let receivedAnyChunk = false;
+      const abortController = new AbortController();
+      activeAbortControllerRef.current = abortController;
+
+      const migrateNewConversationIfNeeded = (createdConversationId?: string) => {
+        const isCreatingNewConversation =
+          (isNewDraft || !options?.conversationId) && !!createdConversationId;
+
+        if (isCreatingNewConversation && createdConversationId) {
+          const newKey = queryKeys.chatbot.history(userId, historyLimit, createdConversationId);
+          const currentCached =
+            queryClient.getQueryData<InfiniteData<ChatbotHistoryPageDTO>>(historyQueryKey);
+          if (currentCached) {
+            queryClient.setQueryData(newKey, currentCached);
+          }
+          if (isNewDraft) {
+            queryClient.removeQueries({ queryKey: historyQueryKey, exact: true });
+          }
+          if (
+            options?.onConversationCreated &&
+            currentConversationIdRef.current === targetConversationId
+          ) {
+            options.onConversationCreated(createdConversationId);
+          }
+        }
+      };
+
+      const finalizePartialMessages = () => {
+        queryClient.setQueryData<InfiniteData<ChatbotHistoryPageDTO>>(
+          historyQueryKey,
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page, idx) =>
+                idx === 0
+                  ? {
+                      ...page,
+                      data: page.data.map((msg) =>
+                        msg.id === assistantMessageId
+                          ? {
+                              ...msg,
+                              conversationId: lastResult?.conversationId ?? msg.conversationId,
+                              metadata: {
+                                ...msg.metadata,
+                                isPending: false,
+                                source: LOCAL_CACHE_SOURCE,
+                              },
+                            }
+                          : msg.id === optimisticUserMessage.id
+                            ? {
+                                ...msg,
+                                conversationId: lastResult?.conversationId ?? msg.conversationId,
+                                metadata: {
+                                  ...msg.metadata,
+                                  isPending: false,
+                                  source: LOCAL_CACHE_SOURCE,
+                                },
+                              }
+                            : msg,
+                      ),
+                    }
+                  : page,
+              ),
+            };
+          },
+        );
+        migrateNewConversationIfNeeded(lastResult?.conversationId);
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.chatbot.conversations(userId),
+        });
+      };
+
+      const rollbackOptimisticMessages = () => {
+        queryClient.setQueryData<InfiniteData<ChatbotHistoryPageDTO>>(
+          historyQueryKey,
+          (old) => {
+            if (!old) return old;
+            const firstPage = old.pages[0];
+            return {
+              ...old,
+              pages: [
+                {
+                  ...firstPage,
+                  data: firstPage.data.filter(
+                    (item) =>
+                      item.id !== optimisticUserMessage.id &&
+                      item.id !== assistantMessageId,
+                  ),
+                },
+                ...old.pages.slice(1),
+              ],
+            };
+          },
+        );
+      };
 
       try {
         const surface = overrideSurface ?? options?.surface;
-        const clientMessageId =
-          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID()
-            : `msg-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+        const clientMessageId = generateUuidV4();
 
-        const stream = chatbotService.streamRespond({
-          message: normalizedMessage,
-          clientMessageId,
-          surface,
-          conversationId: targetConversationId,
-        });
+        const stream = chatbotService.streamRespond(
+          {
+            message: normalizedMessage,
+            clientMessageId,
+            surface,
+            conversationId: targetConversationId,
+          },
+          { signal: abortController.signal },
+        );
 
         for await (const chunk of stream) {
+          receivedAnyChunk = true;
           fullReply += chunk.reply;
           lastResult = chunk;
 
@@ -483,6 +616,10 @@ export const useAssistantChatSession = (
               };
             },
           );
+        }
+
+        if (activeAbortControllerRef.current === abortController) {
+          activeAbortControllerRef.current = null;
         }
 
         if (!lastResult) throw new Error('No response from assistant');
@@ -538,22 +675,7 @@ export const useAssistantChatSession = (
           },
         );
 
-        const isCreatingNewConversation =
-          (isNewDraft || !options?.conversationId) && !!lastResult.conversationId;
-
-        if (isCreatingNewConversation && lastResult.conversationId) {
-          const newKey = queryKeys.chatbot.history(userId, historyLimit, lastResult.conversationId);
-          const currentCached = queryClient.getQueryData<InfiniteData<ChatbotHistoryPageDTO>>(historyQueryKey);
-          if (currentCached) {
-            queryClient.setQueryData(newKey, currentCached);
-          }
-          if (isNewDraft) {
-            queryClient.removeQueries({ queryKey: historyQueryKey, exact: true });
-          }
-          if (options?.onConversationCreated) {
-            options.onConversationCreated(lastResult.conversationId);
-          }
-        }
+        migrateNewConversationIfNeeded(lastResult.conversationId);
 
         void queryClient.invalidateQueries({
           queryKey: queryKeys.chatbot.conversations(userId),
@@ -589,29 +711,33 @@ export const useAssistantChatSession = (
         })();
         return true;
       } catch (error) {
-        // Rollback on error
-        queryClient.setQueryData<InfiniteData<ChatbotHistoryPageDTO>>(
-          historyQueryKey,
-          (old) => {
-            if (!old) return old;
-            const firstPage = old.pages[0];
-            return {
-              ...old,
-              pages: [
-                {
-                  ...firstPage,
-                  data: firstPage.data.filter(
-                    (item) => item.id !== optimisticUserMessage.id && item.id !== assistantMessageId,
-                  ),
-                },
-                ...old.pages.slice(1),
-              ],
-            };
-          },
-        );
+        const wasAborted =
+          abortController.signal.aborted ||
+          (error instanceof Error && error.name === 'AbortError');
+        const hasPartialReply = receivedAnyChunk && fullReply.trim().length > 0;
+
+        if (wasAborted) {
+          if (hasPartialReply) {
+            finalizePartialMessages();
+            return true;
+          }
+          rollbackOptimisticMessages();
+          return false;
+        }
+
+        if (hasPartialReply) {
+          finalizePartialMessages();
+          setLastError(error as Error);
+          return true;
+        }
+
+        rollbackOptimisticMessages();
         setLastError(error as Error);
         return false;
       } finally {
+        if (activeAbortControllerRef.current === abortController) {
+          activeAbortControllerRef.current = null;
+        }
         isSendingMessageRef.current = false;
         setIsResponding(false);
       }

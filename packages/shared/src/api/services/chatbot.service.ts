@@ -4,6 +4,7 @@
  */
 
 import { getApiClient } from '../client';
+import type { ApiFetchFn } from '../client';
 import type {
   AssistantConversationDTO,
   AssistantConversationListDataDTO,
@@ -162,19 +163,66 @@ function parseStreamError(body: string): unknown {
   }
 }
 
+export interface StreamRespondOptions {
+  signal?: AbortSignal;
+}
+
+function createAbortError(): Error {
+  const error = new Error('Stream aborted');
+  error.name = 'AbortError';
+  return error;
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
+}
+
+function extractSseDataPayload(rawLine: string): string | null {
+  const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+  if (!line.startsWith('data:')) {
+    return null;
+  }
+  const payload = line.slice(5).trim();
+  if (!payload || payload === '[DONE]') {
+    return null;
+  }
+  return payload;
+}
+
 export const chatbotService = {
   /**
    * Stream response from assistant/chatbot
    */
-  async *streamRespond(data: AssistantMessageInput): AsyncGenerator<AssistantRespondDataDTO> {
+  async *streamRespond(
+    data: AssistantMessageInput,
+    options?: StreamRespondOptions,
+  ): AsyncGenerator<AssistantRespondDataDTO> {
+    const signal = options?.signal;
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
+
     const client = getApiClient();
     const axiosInstance = client.getAxiosInstance();
     const baseURL = axiosInstance.defaults.baseURL?.replace(/\/+$/, '');
     const onPolicyFailure = client.onPolicyFailure;
-    
+    const customFetch = client.getFetch?.();
+
     const token = await client.getToken();
-    
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
+
     const url = `${baseURL}/assistant/respond-stream`;
+    const headers: Record<string, string> = {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': '1',
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const requestBody = {
       message: data.message,
       clientMessageId: data.clientMessageId,
@@ -188,81 +236,119 @@ export const chatbotService = {
         : undefined,
     };
 
-    // React Native Fallback: Use XMLHttpRequest since fetch() doesn't support ReadableStream
-    if (
-      typeof ReadableStream === 'undefined' ||
-      (typeof navigator !== 'undefined' && (navigator as any).product === 'ReactNative')
-    ) {
+    const isReactNative =
+      typeof navigator !== 'undefined' &&
+      (navigator as { product?: string }).product === 'ReactNative';
+    const useFetchStream =
+      Boolean(customFetch) ||
+      (typeof ReadableStream !== 'undefined' && !isReactNative);
+
+    // Fallback: Use XMLHttpRequest when no streaming fetch (e.g. expo/fetch) or ReadableStream is available
+    if (!useFetchStream) {
       const XHR = (globalThis as any).XMLHttpRequest;
       const xhr = new XHR();
       xhr.open('POST', url, true);
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      xhr.setRequestHeader('Accept', 'text/event-stream');
-      xhr.setRequestHeader('Content-Type', 'application/json');
-      xhr.setRequestHeader('ngrok-skip-browser-warning', '1');
+      for (const [key, value] of Object.entries(headers)) {
+        xhr.setRequestHeader(key, value);
+      }
 
       let lastIndex = 0;
       let buffer = '';
-      
+
       const queue: string[] = [];
       let resolveNext: (() => void) | null = null;
       let isDone = false;
-      let streamError: any = null;
+      let streamError: unknown = null;
 
-      xhr.onreadystatechange = () => {
-        if (xhr.readyState === 3 || xhr.readyState === 4) {
-          const currentText = xhr.responseText || '';
-          const newText = currentText.substring(lastIndex);
-          lastIndex = currentText.length;
-          
-          if (newText && xhr.status === 200) {
-            buffer += newText;
-            const lines = buffer.split('\n');
-            buffer = lines.pop() || '';
-            
-            for (const line of lines) {
-              if (line.startsWith('data: ')) {
-                const jsonStr = line.replace('data: ', '').trim();
-                if (jsonStr) {
-                  queue.push(jsonStr);
-                  if (resolveNext) {
-                    resolveNext();
-                    resolveNext = null;
-                  }
-                }
-              }
-            }
-          }
-          
-          if (xhr.readyState === 4) {
-            isDone = true;
-            if (xhr.status !== 200) {
-              onPolicyFailure?.(xhr.status, parseStreamError(currentText), true);
-              streamError = new Error(`Chat stream failed: ${xhr.status}`);
-            }
-            if (resolveNext) {
-              resolveNext();
-              resolveNext = null;
-            }
-          }
-        }
-      };
-      
-      xhr.onerror = () => {
-        if (isDone) return;
-        onPolicyFailure?.(0, undefined, true);
-        streamError = new Error('Network error during stream');
-        isDone = true;
+      const wakeUp = () => {
         if (resolveNext) {
           resolveNext();
           resolveNext = null;
         }
       };
 
+      const enqueueLine = (rawLine: string) => {
+        const jsonStr = extractSseDataPayload(rawLine);
+        if (jsonStr) {
+          queue.push(jsonStr);
+          wakeUp();
+        }
+      };
+
+      const onAbort = () => {
+        if (isDone) return;
+        streamError = createAbortError();
+        isDone = true;
+        xhr.abort();
+        wakeUp();
+      };
+
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      xhr.onreadystatechange = () => {
+        if (xhr.readyState === 3 || xhr.readyState === 4) {
+          const currentText = xhr.responseText || '';
+          const newText = currentText.substring(lastIndex);
+          lastIndex = currentText.length;
+          const isOkStatus = xhr.status >= 200 && xhr.status < 300;
+
+          if (newText && isOkStatus) {
+            buffer += newText;
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              enqueueLine(line);
+            }
+          }
+
+          if (xhr.readyState === 4) {
+            if (isOkStatus && buffer) {
+              enqueueLine(buffer);
+              buffer = '';
+            }
+            if (!isDone) {
+              isDone = true;
+              if (!isOkStatus) {
+                onPolicyFailure?.(xhr.status, parseStreamError(currentText), true);
+                streamError = new Error(`Chat stream failed: ${xhr.status}`);
+              }
+              wakeUp();
+            }
+          }
+        }
+      };
+
+      xhr.onerror = () => {
+        if (isDone) return;
+        onPolicyFailure?.(0, undefined, true);
+        streamError = new Error('Network error during stream');
+        isDone = true;
+        wakeUp();
+      };
+
+      xhr.ontimeout = () => {
+        if (isDone) return;
+        onPolicyFailure?.(0, undefined, true);
+        streamError = new Error('Stream request timed out');
+        isDone = true;
+        wakeUp();
+      };
+
+      xhr.onabort = () => {
+        if (isDone) return;
+        streamError = createAbortError();
+        isDone = true;
+        wakeUp();
+      };
+
       xhr.send(JSON.stringify(requestBody));
 
       try {
         while (true) {
+          if (signal?.aborted) {
+            throw createAbortError();
+          }
           if (queue.length > 0) {
             const jsonStr = queue.shift()!;
             let parsed: unknown;
@@ -281,22 +367,28 @@ export const chatbotService = {
           }
         }
       } finally {
-        xhr.abort();
+        signal?.removeEventListener('abort', onAbort);
+        if (!isDone) {
+          isDone = true;
+          xhr.abort();
+        }
       }
       return;
     }
 
-    // Web Environment (Native fetch + ReadableStream)
-    const response = await fetch(url, {
+    // Unified streaming path: Web `fetch` or injected `expo/fetch` with ReadableStream
+    const fetchImpl: ApiFetchFn =
+      customFetch ?? (globalThis.fetch as unknown as ApiFetchFn);
+
+    const response = await fetchImpl(url, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'text/event-stream',
-        'Content-Type': 'application/json',
-        'ngrok-skip-browser-warning': '1',
-      },
+      headers,
       body: JSON.stringify(requestBody),
+      signal,
     }).catch((error: unknown) => {
+      if (signal?.aborted || isAbortError(error)) {
+        throw createAbortError();
+      }
       onPolicyFailure?.(0, undefined, true);
       throw error;
     });
@@ -315,34 +407,79 @@ export const chatbotService = {
     const decoder = new TextDecoder();
     let buffer = '';
 
+    const parseSseLine = (rawLine: string): AssistantRespondDataDTO | null => {
+      const jsonStr = extractSseDataPayload(rawLine);
+      if (!jsonStr) return null;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonStr);
+      } catch (e) {
+        console.error('[chatbotService] Failed to parse SSE chunk:', e);
+        return null;
+      }
+      return normalizeStreamChunk(parsed);
+    };
+
+    let streamCompleted = false;
+    const onStreamAbort = () => {
+      void reader.cancel?.().catch(() => undefined);
+    };
+    signal?.addEventListener('abort', onStreamAbort, { once: true });
+
     try {
       while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+        if (signal?.aborted) {
+          throw createAbortError();
+        }
 
-        buffer += decoder.decode(value, { stream: true });
+        let readResult: { done: boolean; value?: Uint8Array };
+        try {
+          readResult = await reader.read();
+        } catch (error) {
+          if (signal?.aborted || isAbortError(error)) {
+            throw createAbortError();
+          }
+          throw error;
+        }
+
+        const { done, value } = readResult;
+        if (done) {
+          streamCompleted = true;
+          if (signal?.aborted) {
+            throw createAbortError();
+          }
+          buffer += decoder.decode();
+          if (buffer) {
+            for (const trailingLine of buffer.split('\n')) {
+              const chunk = parseSseLine(trailingLine);
+              if (chunk) {
+                yield chunk;
+              }
+            }
+          }
+          break;
+        }
+
+        if (value) {
+          buffer += decoder.decode(value, { stream: true });
+        }
         const lines = buffer.split('\n');
-        
+
         // Keep the last partial line in buffer
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const jsonStr = line.replace('data: ', '').trim();
-            if (jsonStr) {
-              let parsed: unknown;
-              try {
-                parsed = JSON.parse(jsonStr);
-              } catch (e) {
-                console.error('[chatbotService] Failed to parse SSE chunk:', e);
-                continue;
-              }
-              yield normalizeStreamChunk(parsed);
-            }
+          const chunk = parseSseLine(line);
+          if (chunk) {
+            yield chunk;
           }
         }
       }
     } finally {
+      signal?.removeEventListener('abort', onStreamAbort);
+      if (!streamCompleted) {
+        await reader.cancel?.().catch(() => undefined);
+      }
       reader.releaseLock();
     }
   },

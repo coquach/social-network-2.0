@@ -104,7 +104,23 @@ export function AssistantMessageList({
   onSelectPrompt,
 }: AssistantMessageListProps) {
   // Dữ liệu từ hook đã được chuẩn hóa theo thứ tự cũ -> mới.
-  const orderedMessages = React.useMemo(() => messages, [messages]);
+  // Ẩn bubble assistant rỗng trước khi chunk đầu tiên về (đồng bộ với Web).
+  const orderedMessages = React.useMemo(
+    () =>
+      messages.filter(
+        (msg) => !(msg.role === "assistant" && msg.isPending && !msg.content),
+      ),
+    [messages],
+  );
+  const isWaitingFirstChunk = React.useMemo(
+    () =>
+      isResponding &&
+      !messages.some(
+        (msg) =>
+          msg.role === "assistant" && msg.isPending && msg.content.length > 0,
+      ),
+    [isResponding, messages],
+  );
   const policyRetryTarget = React.useMemo(
     () => findLatestPolicyBlockedRetryTarget(orderedMessages, aiPolicy),
     [orderedMessages, aiPolicy],
@@ -154,22 +170,20 @@ export function AssistantMessageList({
     }
 
     const previousLastMessageId = previousLastMessageIdRef.current;
-    
-    // If it's a new message OR the content of the last message changed (streaming)
+
+    // FlashList maintainVisibleContentPosition handles smooth growth during streaming;
+    // only imperatively scroll when a brand-new message ID arrives.
     if (previousLastMessageId !== lastMessage.id) {
       previousLastMessageIdRef.current = lastMessage.id;
-      
+
       if (isAtBottomRef.current) {
         setShowScrollToBottom(false);
         scrollToBottom(true);
       } else {
         setShowScrollToBottom(true);
       }
-    } else if (isResponding && isAtBottomRef.current) {
-      // During streaming, if we are already at the bottom, stay at the bottom
-      scrollToBottom(true);
     }
-  }, [lastMessage?.id, lastMessage?.content.length, isResponding, scrollToBottom]);
+  }, [lastMessage?.id, scrollToBottom]);
 
   const handleScroll = React.useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -252,7 +266,7 @@ export function AssistantMessageList({
                     className={
                       isUser
                         ? "ml-auto max-w-[85%] rounded-[16px] bg-app-primary px-3 py-2"
-                        : "mr-auto max-w-[85%] rounded-[16px] bg-white px-3 py-2 dark:bg-app-surface-dark"
+                        : "mr-auto max-w-[85%] rounded-[16px] border-[1.5px] border-app-border bg-white px-3 py-2 shadow-xs dark:border-app-border-dark dark:bg-app-surface-elevated-dark"
                     }
                   >
                     <View className="flex-row flex-wrap items-center">
@@ -427,7 +441,7 @@ export function AssistantMessageList({
           />
         )}
 
-        {isResponding ? (
+        {isWaitingFirstChunk ? (
           <Text className="mt-2 text-xs italic text-app-muted-fg dark:text-app-muted-fg-dark">
             Trợ lý đang trả lời...
           </Text>

@@ -1,5 +1,6 @@
 import { useAuth } from '@clerk/expo';
 import { AuthProvider, UploadProvider, gatewayBaseUrl, initializeApiClient } from '@repo/shared';
+import { fetch as expoFetch } from 'expo/fetch';
 import React from 'react';
 
 import { createNativeCloudinaryUploadService } from '~/lib/services/native-cloudinary-upload.service';
@@ -41,6 +42,8 @@ export function NativeSharedProvider({ children }: SharedProviderProps) {
 
     initializeApiClient({
       baseURL: gatewayBaseUrl(baseURL),
+      // Use Expo's native fetch for ReadableStream SSE streaming on iOS & Android
+      fetch: expoFetch,
       getAuthToken: async () => {
         const { isLoaded: authLoaded, getToken: getAuthToken } = authRef.current;
 

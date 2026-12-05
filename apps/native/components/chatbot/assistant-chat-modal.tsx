@@ -262,22 +262,42 @@ export function AssistantChatModal({
   ]);
 
   const isChatBusy = isResponding || isSyncingHistory;
+  const visibleRef = React.useRef(visible);
+  const activeThreadIdRef = React.useRef(activeThreadId);
+
+  React.useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
+
+  React.useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
 
   const handleSend = React.useCallback(async () => {
     if (!userId) return;
     const message = input.trim();
     if (!message || isChatBusy || !canWrite) return;
 
+    const sentThreadId = activeThreadId;
+    setInput('');
+
     try {
       const sent = await sendMessage(message);
       if (sent) {
-        setInput('');
         setActiveProactiveContext(null);
+      } else if (
+        visibleRef.current &&
+        activeThreadIdRef.current === sentThreadId
+      ) {
+        setInput((prev) => (prev ? prev : message));
       }
     } catch (sendError) {
       console.error('[assistant] send failed:', sendError);
+      if (visibleRef.current && activeThreadIdRef.current === sentThreadId) {
+        setInput((prev) => (prev ? prev : message));
+      }
     }
-  }, [canWrite, input, isChatBusy, sendMessage, userId]);
+  }, [activeThreadId, canWrite, input, isChatBusy, sendMessage, userId]);
 
   const handleClearHistory = React.useCallback(async () => {
     if (!userId || isClearing || isChatBusy) return;

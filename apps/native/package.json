@@ -8,6 +8,7 @@
     "android": "expo run:android",
     "android:release": "NODE_OPTIONS=--max_old_space_size=8192 expo run:android --variant release",
     "ios": "expo run:ios",
+    "ios:release": "NODE_OPTIONS=--max_old_space_size=8192 expo run:ios --configuration Release",
     "web": "expo start --web",
     "eject": "expo eject",
     "lint": "expo lint",

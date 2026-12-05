@@ -26,12 +26,46 @@ const normalizeCursorPageResponse = <T>(
 };
 
 /**
+ * Minimal structural fetch interface supporting streaming responses across
+ * Web (`globalThis.fetch`) and Expo Native (`expo/fetch`).
+ */
+export interface ApiFetchRequestInit {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
+export interface ApiFetchResponse {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  body: {
+    getReader(): {
+      read(): Promise<{ done: boolean; value?: Uint8Array }>;
+      releaseLock(): void;
+      cancel?(reason?: unknown): Promise<unknown>;
+    };
+  } | null;
+}
+
+export type ApiFetchFn = (
+  url: string,
+  init?: ApiFetchRequestInit
+) => Promise<ApiFetchResponse>;
+
+/**
  * Configuration for initializing the API client
  */
 export interface ApiConfig {
   baseURL: string;
   timeout?: number;
   getAuthToken?: () => Promise<string | null>;
+  /**
+   * Optional platform-specific fetch implementation supporting ReadableStream
+   * (e.g., `fetch` from `expo/fetch` in React Native / Expo).
+   */
+  fetch?: ApiFetchFn;
 }
 
 /**
@@ -41,10 +75,12 @@ export interface ApiConfig {
 export class ApiClient {
   private client: AxiosInstance;
   private getAuthToken?: () => Promise<string | null>;
+  private customFetch?: ApiFetchFn;
   onPolicyFailure?: (status: number, body: unknown, stream?: boolean) => void;
 
   constructor(config: ApiConfig) {
     this.getAuthToken = config.getAuthToken;
+    this.customFetch = config.fetch;
 
     this.client = axios.create({
       baseURL: config.baseURL,
@@ -202,6 +238,13 @@ export class ApiClient {
       return this.getAuthToken();
     }
     return null;
+  }
+
+  /**
+   * Get the optional custom streaming fetch implementation
+   */
+  getFetch(): ApiFetchFn | undefined {
+    return this.customFetch;
   }
 
   /**
