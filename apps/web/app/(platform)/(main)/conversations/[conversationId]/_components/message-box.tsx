@@ -32,9 +32,9 @@ import { useAuth } from '@clerk/nextjs';
 import clsx from 'clsx';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Copy, Download, FileText, Info, MoreHorizontal, Phone, Pin, Reply, Trash2, Video } from 'lucide-react';
+import { Copy, Download, FileText, Info, MoreHorizontal, Pause, Phone, Pin, Play, Reply, Trash2, Video } from 'lucide-react';
 import Image from 'next/image';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HiForward } from 'react-icons/hi2';
 import { toast } from 'sonner';
 import { MessageReply } from './message-reply';
@@ -51,8 +51,196 @@ interface SystemCallMeta {
 
 function formatCallDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
+  const secs = Math.floor(seconds % 60);
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+const AUDIO_FILE_EXT_RE = /\.(m4a|mp3|wav|ogg|oga|aac|opus|flac)$/i;
+
+function isAudioAttachment(att: AttachmentDTO): boolean {
+  if (att.mimeType?.toLowerCase().startsWith('audio')) {
+    return true;
+  }
+  const candidates = [att.fileName, att.url].filter(Boolean) as string[];
+  return candidates.some((candidate) =>
+    AUDIO_FILE_EXT_RE.test(candidate.split(/[?#]/)[0])
+  );
+}
+
+function AudioMessagePlayer({
+  att,
+  isOwn,
+}: {
+  att: AttachmentDTO;
+  isOwn: boolean;
+}) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState<number>(att.duration || 0);
+
+  const safeAudioUrl =
+    att.url && (isSafeExternalUrl(att.url) || att.url.startsWith('blob:'))
+      ? att.url
+      : undefined;
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(att.duration || 0);
+  }, [safeAudioUrl, att.duration]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+    };
+  }, []);
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio || !safeAudioUrl) return;
+    if (isPlaying) {
+      audio.pause();
+    } else {
+      try {
+        await audio.play();
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        toast.error('Không thể phát bản ghi âm.');
+      }
+    }
+  };
+
+  const seekTo = (nextTime: number) => {
+    const audio = audioRef.current;
+    if (!audio || !duration || duration <= 0) return;
+    const clamped = Math.min(duration, Math.max(0, nextTime));
+    audio.currentTime = clamped;
+    setCurrentTime(clamped);
+  };
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!duration || duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    seekTo(ratio * duration);
+  };
+
+  const handleSeekKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!duration || duration <= 0) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      seekTo(currentTime - 5);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      seekTo(currentTime + 5);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      seekTo(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      seekTo(duration);
+    }
+  };
+
+  const progress =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const timeLabel =
+    isPlaying || currentTime > 0
+      ? formatCallDuration(currentTime)
+      : duration > 0
+        ? formatCallDuration(duration)
+        : att.size
+          ? formatMediaBytes(att.size)
+          : '00:00';
+
+  return (
+    <div
+      className={clsx(
+        'flex items-center gap-3 rounded-2xl border px-3 py-2.5 min-w-[230px] max-w-[300px]',
+        isOwn
+          ? 'border-sky-500 bg-sky-500 text-white'
+          : 'border-slate-200 bg-slate-100 text-slate-900'
+      )}
+    >
+      <audio
+        ref={audioRef}
+        src={safeAudioUrl}
+        preload="metadata"
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d) && d > 0) {
+            setDuration(d);
+          }
+        }}
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onError={() => setIsPlaying(false)}
+        onEnded={() => {
+          setIsPlaying(false);
+          setCurrentTime(0);
+        }}
+      />
+
+      <button
+        type="button"
+        disabled={!safeAudioUrl}
+        onClick={() => void togglePlay()}
+        aria-label={isPlaying ? 'Tạm dừng ghi âm' : 'Phát ghi âm'}
+        className={clsx(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+          isOwn
+            ? 'bg-white/20 text-white hover:bg-white/30'
+            : 'bg-sky-500/15 text-sky-600 hover:bg-sky-500/25'
+        )}
+      >
+        {isPlaying ? (
+          <Pause className="h-4 w-4 fill-current" />
+        ) : (
+          <Play className="h-4 w-4 fill-current ml-0.5" />
+        )}
+      </button>
+
+      <div className="flex flex-1 items-center gap-2.5 min-w-0">
+        <div
+          role="slider"
+          aria-label="Tiến độ ghi âm"
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, Math.round(duration || 0))}
+          aria-valuenow={Math.max(0, Math.round(currentTime || 0))}
+          aria-disabled={!(duration > 0)}
+          tabIndex={duration > 0 ? 0 : -1}
+          onClick={handleSeek}
+          onKeyDown={handleSeekKeyDown}
+          className={clsx(
+            'relative h-1.5 flex-1 cursor-pointer rounded-full',
+            isOwn ? 'bg-white/35' : 'bg-slate-300'
+          )}
+        >
+          <div
+            className={clsx(
+              'h-full rounded-full transition-[width] duration-75',
+              isOwn ? 'bg-white' : 'bg-sky-500'
+            )}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        <span
+          className={clsx(
+            'text-[11px] font-medium tabular-nums shrink-0',
+            isOwn ? 'text-sky-50' : 'text-slate-600'
+          )}
+        >
+          {timeLabel}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function CallMessageCard({
@@ -400,90 +588,126 @@ export const MessageBox = memo(function MessageBox({
                       : 'grid-cols-2'
                   )}
                 >
-                  {attachments.map((att, i) =>
-                    att.mimeType?.startsWith('image') ? (
-                      <div
-                        key={`${att.url}-${i}`}
-                        className={clsx(
-                          'overflow-hidden rounded-lg border bg-black/5',
-                          attachments.length === 1
-                            ? 'max-w-[360px]'
-                            : 'max-w-[220px]'
-                        )}
-                      >
-                        {att.url ? (
-                          <button
-                            type="button"
-                            onClick={() => openImageViewer(att.url, att.fileName)}
-                            className="block w-full cursor-zoom-in"
-                            aria-label="Xem ảnh"
-                          >
-                            <Image
-                              src={att.url}
-                              alt={att.fileName || ''}
-                              width={360}
-                              height={360}
-                              loading="lazy"
+                  {attachments.map((att, i) => {
+                    const attKey = `${data.clientTempId ?? data._id}-att-${i}`;
+
+                    if (att.mimeType?.startsWith('image')) {
+                      return (
+                        <div
+                          key={attKey}
+                          className={clsx(
+                            'overflow-hidden rounded-lg border bg-black/5',
+                            attachments.length === 1
+                              ? 'max-w-[360px]'
+                              : 'max-w-[220px]'
+                          )}
+                        >
+                          {att.url ? (
+                            <button
+                              type="button"
+                              onClick={() => openImageViewer(att.url, att.fileName)}
+                              className="block w-full cursor-zoom-in"
+                              aria-label="Xem ảnh"
+                            >
+                              <Image
+                                src={att.url}
+                                alt={att.fileName || ''}
+                                width={360}
+                                height={360}
+                                loading="lazy"
+                                className={clsx(
+                                  'w-full object-cover',
+                                  attachments.length === 1 ? 'h-64' : 'h-36'
+                                )}
+                              />
+                            </button>
+                          ) : (
+                            <div
                               className={clsx(
-                                'w-full object-cover',
-                                attachments.length === 1 ? 'h-64' : 'h-36'
+                                'flex items-center justify-center bg-gray-100 text-xs text-gray-500',
+                                attachments.length === 1 ? 'h-64 w-64' : 'h-36 w-36'
                               )}
-                            />
-                          </button>
-                        ) : (
-                          <div
-                            className={clsx(
-                              'flex items-center justify-center bg-gray-100 text-xs text-gray-500',
-                              attachments.length === 1 ? 'h-64 w-64' : 'h-36 w-36'
-                            )}
-                          >
-                            Đang tải ảnh...
-                          </div>
-                        )}
-                      </div>
-                    ) : att.mimeType?.startsWith('video') ? (
-                      <video
-                        key={`${att.url}-${i}`}
-                        src={att.url}
-                        poster={att.thumbnailUrl}
-                        controls
-                        className={clsx(
-                          'rounded-lg border bg-black/5 object-cover',
-                          attachments.length === 1
-                            ? 'h-64 max-w-[360px]'
-                            : 'h-36 max-w-[220px]'
-                        )}
-                      />
-                    ) : att.mimeType?.startsWith('audio') ? (
-                      <div
-                        key={`${att.url}-${i}`}
-                        className="rounded-lg border bg-white/80 p-2 max-w-[320px]"
-                      >
-                        <audio controls src={att.url} className="w-full h-9" />
-                      </div>
-                    ) : (
+                            >
+                              Đang tải ảnh...
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    if (isAudioAttachment(att)) {
+                      return (
+                        <AudioMessagePlayer key={attKey} att={att} isOwn={isOwn} />
+                      );
+                    }
+
+                    if (att.mimeType?.startsWith('video')) {
+                      return (
+                        <video
+                          key={attKey}
+                          src={att.url}
+                          poster={att.thumbnailUrl}
+                          controls
+                          className={clsx(
+                            'rounded-lg border bg-black/5 object-cover',
+                            attachments.length === 1
+                              ? 'h-64 max-w-[360px]'
+                              : 'h-36 max-w-[220px]'
+                          )}
+                        />
+                      );
+                    }
+
+                    return (
                       <button
-                        key={`${att.url}-${i}`}
+                        key={attKey}
                         type="button"
                         disabled={isDownloading}
+                        title={att.fileName || 'Tệp đính kèm'}
                         onClick={() => handleDownloadAttachment(att)}
-                        className="flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-gray-900 hover:bg-gray-50 disabled:opacity-60 transition max-w-[320px]"
+                        className={clsx(
+                          'flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer min-w-[220px] max-w-[320px]',
+                          isOwn
+                            ? 'border-sky-500 bg-sky-500 text-white hover:bg-sky-600'
+                            : 'border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200/70'
+                        )}
                       >
-                        <FileText className="h-5 w-5 shrink-0 text-sky-600" />
+                        <div
+                          className={clsx(
+                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                            isOwn ? 'bg-white/20 text-white' : 'bg-white text-sky-600'
+                          )}
+                        >
+                          <FileText className="h-4 w-4" />
+                        </div>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-medium">
+                          <div className="truncate text-xs font-semibold">
                             {att.fileName || 'Tệp đính kèm'}
                           </div>
                           {att.size ? (
-                            <div className="text-[11px] text-gray-500">
+                            <div
+                              className={clsx(
+                                'mt-0.5 text-[11px]',
+                                isOwn ? 'text-sky-100' : 'text-slate-500'
+                              )}
+                            >
                               {formatMediaBytes(att.size)}
                             </div>
                           ) : null}
                         </div>
-                        <Download className="h-4 w-4 shrink-0 text-gray-500" />
+                        <div
+                          className={clsx(
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                            isOwn
+                              ? 'bg-white/15 text-white'
+                              : 'bg-white text-slate-600 border border-slate-200/70'
+                          )}
+                        >
+                          <Download className="h-4 w-4" />
+                        </div>
                       </button>
-                    )
-                  )}
+                    );
+                  })}
                 </div>
               )}
 
