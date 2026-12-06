@@ -53,7 +53,7 @@ export const UserFriends = () => {
 
   return (
     <div className="space-y-6">
-      <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2">
         {friends.length === 0 ? (
           <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center text-slate-500">
             Hiện chưa có bạn bè.

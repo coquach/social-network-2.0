@@ -47,7 +47,13 @@ export const UserSharePosts = ({ userId }: { userId: string }) => {
       )}
 
       {allPosts.map((post) => (
-        <ShareCard key={post.shareId} data={post} />
+        <ShareCard
+          key={post.shareId}
+          data={post.post ? {
+            ...post,
+            post: { ...post.post, mainEmotion: undefined, secondaryEmotions: undefined },
+          } : post}
+        />
       ))}
       {isFetchingNextPage && <PostCardFull.Skeleton />}
       <div ref={ref}></div>
