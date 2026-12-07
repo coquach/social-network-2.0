@@ -10,9 +10,14 @@ import type {
   ModerationAppealResponseDTO,
   ModerationRecordDetailDTO,
   ModerationPageResponseDTO,
+  UserTrustStatsDTO,
 } from '../../types/moderation.types';
 
 export const moderationService = {
+  async getMyTrustStats(): Promise<UserTrustStatsDTO | null> {
+    return getApiClient().get('/moderations/me/trust-stats');
+  },
+
   /**
    * Get current user's moderation records
    */

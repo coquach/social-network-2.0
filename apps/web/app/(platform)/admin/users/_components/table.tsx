@@ -45,16 +45,49 @@ import {
 
 import {
   SystemRole,
-  SystemUserDTO,
   UserStatus,
 } from '@repo/shared';
 import { formatDateVN, getFullName } from '@/utils/user.utils';
 import { AdminPagination } from '../../_components/pagination';
 import { ConfirmActionDialog } from '../../_components/confirm-action-dialog';
-import { UserDetailDialog } from './user-detail-dialog';
+import { UserDetailDrawer } from './user-detail-dialog';
+import { useDetailSelection } from '../../_components/use-detail-selection';
 import { useBanUser, useUnbanUser } from '@/hooks/admin/use-admin-users';
 import { Loader } from '@/components/loader-componnet';
 import { DataTableToolbar } from '../../_components/data-table-toolbar';
+import type { AdminSystemUserDTO } from '@/models/user/admin-userDTO';
+import { getTrustStats, TrustBadge } from './trust-stats';
+
+function TrustCell({ user }: { user: AdminSystemUserDTO }) {
+  const stats = getTrustStats(user);
+  const { recentHardBlockCount, recentWarningCount } = stats;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div tabIndex={0} className="space-y-1">
+          <TrustBadge stats={stats} />
+          {recentHardBlockCount > 0 || recentWarningCount > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Chặn: {recentHardBlockCount} · Cảnh báo: {recentWarningCount}
+            </p>
+          ) : null}
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs space-y-1">
+        <p>
+          Trong {stats.windowDays} ngày: Chặn {recentHardBlockCount} (Thù ghét:{' '}
+          {stats.recentHateSpeechCount}, Nghiêm trọng:{' '}
+          {stats.recentSevereViolationCount}), Cảnh báo {recentWarningCount}.
+        </p>
+        <p>
+          Toàn thời gian: Tổng chặn {stats.totalHardBlockCount} | Tổng thù ghét{' '}
+          {stats.totalHateSpeechCount} | Tổng cảnh báo {stats.totalWarningCount}.
+        </p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function StatusBadge({ status }: { status: UserStatus }) {
   if (status === UserStatus.ACTIVE)
@@ -92,7 +125,7 @@ function RoleBadge({ role }: { role: SystemRole }) {
       icon: <Shield className="h-3.5 w-3.5" />,
     },
     [SystemRole.MODERATOR]: {
-      label: 'Điều hành',
+      label: 'Kiểm duyệt viên',
       className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
       icon: <UserCheck className="h-3.5 w-3.5" />,
     },
@@ -117,7 +150,7 @@ function RoleBadge({ role }: { role: SystemRole }) {
 }
 
 export type UsersTableProps = {
-  users: SystemUserDTO[];
+  users: AdminSystemUserDTO[];
   page: number;
   pageSize: number;
   total: number;
@@ -136,13 +169,13 @@ export function UsersTable({
   onPageChange,
 }: UsersTableProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const [selected, setSelected] = React.useState<SystemUserDTO | null>(null);
+  const { detail, showDetail, setDetailOpen } = useDetailSelection<AdminSystemUserDTO>();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<VisibilityState>({ recentViolations: false });
 
   const [confirmOpen, setConfirmOpen] = React.useState(false);
-  const [confirmUser, setConfirmUser] = React.useState<SystemUserDTO | null>(
+  const [confirmUser, setConfirmUser] = React.useState<AdminSystemUserDTO | null>(
     null
   );
   const [actionType, setActionType] = React.useState<ActionType | null>(null);
@@ -155,7 +188,7 @@ export function UsersTable({
     if (page > totalPages) onPageChange(totalPages);
   }, [page, totalPages, onPageChange]);
 
-  const openConfirm = (type: ActionType, user: SystemUserDTO) => {
+  const openConfirm = (type: ActionType, user: AdminSystemUserDTO) => {
     setActionType(type);
     setConfirmUser(user);
     setConfirmOpen(true);
@@ -202,7 +235,7 @@ export function UsersTable({
   const confirmVariant =
     actionType === 'delete' || actionType === 'ban' ? 'destructive' : 'default';
 
-  const columns = React.useMemo<ColumnDef<SystemUserDTO>[]>(
+  const columns = React.useMemo<ColumnDef<AdminSystemUserDTO>[]>(
     () => [
       {
         id: 'id',
@@ -210,7 +243,7 @@ export function UsersTable({
         enableSorting: false,
         accessorFn: (row) => row.id,
         cell: ({ row }) => (
-          <div className="max-w-[120px] truncate font-medium text-slate-700">
+          <div className="max-w-20 truncate font-medium text-slate-700 xl:max-w-24">
             {row.original.id}
           </div>
         ),
@@ -227,7 +260,9 @@ export function UsersTable({
         accessorKey: 'email',
         header: 'Email',
         cell: ({ row }) => (
-          <div className="text-slate-600">{row.original.email}</div>
+          <div className="max-w-40 truncate text-slate-600 2xl:max-w-56" title={row.original.email}>
+            {row.original.email}
+          </div>
         ),
       },
       {
@@ -248,6 +283,29 @@ export function UsersTable({
         ),
       },
       {
+        id: 'trustScore',
+        header: 'Uy tín (30d)',
+        accessorFn: (user) => getTrustStats(user).trustScore,
+        sortingFn: 'basic',
+        sortDescFirst: false,
+        cell: ({ row }) => <TrustCell user={row.original} />,
+      },
+      {
+        id: 'recentViolations',
+        header: 'Vi phạm (30d)',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const stats = getTrustStats(row.original);
+
+          return (
+            <span className="text-xs text-muted-foreground">
+              Chặn: {stats.recentHardBlockCount} (Thù ghét: {stats.recentHateSpeechCount})
+              {' | '}Cảnh báo: {stats.recentWarningCount}
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: 'status',
         header: 'Trạng thái',
         enableSorting: false,
@@ -260,93 +318,96 @@ export function UsersTable({
         enableSorting: false,
         cell: ({ row }) => (
           <div className="text-center">
-            <TooltipProvider delayDuration={150}>
-              <div className="inline-flex items-center gap-2">
+            <div className="inline-flex items-center gap-1.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-9 w-9 bg-sky-50 text-sky-700 shadow-sm ring-1 ring-sky-100 hover:bg-sky-100"
+                    onClick={() => showDetail(row.original)}
+                    aria-label="Xem thông tin"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" align="center">
+                  Xem thông tin
+                </TooltipContent>
+              </Tooltip>
+
+              {row.original.status === UserStatus.BANNED ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="secondary"
                       size="icon"
-                      className="h-9 w-9 bg-sky-50 text-sky-700 shadow-sm ring-1 ring-sky-100 hover:bg-sky-100"
-                      onClick={() => setSelected(row.original)}
-                      aria-label="Xem thông tin"
+                      className="h-9 w-9 bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-100 hover:bg-emerald-100"
+                      onClick={() => openConfirm('unban', row.original)}
+                      aria-label="Mở khóa tài khoản"
+                      disabled={actionLoading}
                     >
-                      <Eye className="h-4 w-4" />
+                      <Unlock className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" align="center">
-                    Xem thông tin
+                    Mở khóa
                   </TooltipContent>
                 </Tooltip>
-
-                {row.original.status === UserStatus.BANNED ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="h-9 w-9 bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-100 hover:bg-emerald-100"
-                        onClick={() => openConfirm('unban', row.original)}
-                        aria-label="M? kh?a t?i kho?n"
-                        disabled={actionLoading}
-                      >
-                        <Unlock className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" align="center">
-                      M? kh?a
-                    </TooltipContent>
-                  </Tooltip>
-                ) : (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="h-9 w-9 bg-rose-50 text-rose-700 shadow-sm ring-1 ring-rose-100 hover:bg-rose-100"
-                        onClick={() => openConfirm('ban', row.original)}
-                        aria-label="Kh?a t?i kho?n"
-                        disabled={
-                          row.original.status === UserStatus.DELETED ||
-                          actionLoading
-                        }
-                      >
-                        <Lock className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" align="center">
-                      Kh?a t?i kho?n
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-
+              ) : (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="secondary"
                       size="icon"
-                      className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200"
-                      onClick={() => openConfirm('delete', row.original)}
-                      aria-label="Xóa người dùng"
+                      className={clsx(
+                        'h-9 w-9 shadow-sm ring-1',
+                        getTrustStats(row.original).trustLevel === 'HIGH_RISK'
+                          ? 'bg-red-50 text-red-700 ring-red-300 hover:bg-red-100'
+                          : 'bg-rose-50 text-rose-700 ring-rose-100 hover:bg-rose-100'
+                      )}
+                      onClick={() => openConfirm('ban', row.original)}
+                      aria-label="Khóa tài khoản"
                       disabled={
                         row.original.status === UserStatus.DELETED ||
                         actionLoading
                       }
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Lock className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" align="center">
-                    Xóa người dùng
+                    Khóa tài khoản
                   </TooltipContent>
                 </Tooltip>
-              </div>
-            </TooltipProvider>
+              )}
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200"
+                    onClick={() => openConfirm('delete', row.original)}
+                    aria-label="Xóa người dùng"
+                    disabled={
+                      row.original.status === UserStatus.DELETED ||
+                      actionLoading
+                    }
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" align="center">
+                  Xóa người dùng
+                </TooltipContent>
+              </Tooltip>
+            </div>
           </div>
         ),
       },
     ],
-    [actionLoading]
+    [actionLoading, showDetail]
   );
 
   const table = useReactTable({
@@ -363,22 +424,28 @@ export function UsersTable({
   });
 
   return (
-    <>
+    <TooltipProvider delayDuration={150}>
       <DataTableToolbar table={table} />
       <div className="overflow-x-auto rounded-xl border border-sky-100">
-        <Table className="min-w-[720px]">
+        <Table className="min-w-[720px] [&_td]:whitespace-normal">
           <TableHeader className="bg-sky-50">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   const isIdColumn = header.column.id === 'id';
                   const isActions = header.column.id === 'actions';
+                  const sortDirection = header.column.getIsSorted();
                   return (
                     <TableHead
                       key={header.id}
+                      aria-sort={
+                        sortDirection
+                          ? sortDirection === 'asc' ? 'ascending' : 'descending'
+                          : undefined
+                      }
                       className={clsx(
-                        isIdColumn && 'w-[120px]',
-                        isActions && 'w-40 text-center'
+                        isIdColumn && 'w-24',
+                        isActions && 'w-32 text-center'
                       )}
                     >
                       {header.isPlaceholder ? null : header.column.getCanSort() ? (
@@ -392,9 +459,9 @@ export function UsersTable({
                             header.column.columnDef.header,
                             header.getContext()
                           )}
-                          {header.column.getIsSorted() === 'asc' ? (
+                          {sortDirection === 'asc' ? (
                             <ArrowUp className="ml-2 h-3.5 w-3.5" />
-                          ) : header.column.getIsSorted() === 'desc' ? (
+                          ) : sortDirection === 'desc' ? (
                             <ArrowDown className="ml-2 h-3.5 w-3.5" />
                           ) : (
                             <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
@@ -424,7 +491,7 @@ export function UsersTable({
                       <TableCell
                         key={cell.id}
                         className={clsx(
-                          isIdColumn && 'w-[120px]',
+                          isIdColumn && 'w-24',
                           isActions && 'text-center'
                         )}
                       >
@@ -441,7 +508,7 @@ export function UsersTable({
             {!loading && table.getRowModel().rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={table.getVisibleLeafColumns().length}
                   className="py-10 text-center text-slate-500"
                 >
                   Không có người dùng nào được tìm thấy.
@@ -452,7 +519,7 @@ export function UsersTable({
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={table.getVisibleLeafColumns().length}
                   className="py-6 text-center text-slate-500"
                 >
                   <Loader />
@@ -472,11 +539,14 @@ export function UsersTable({
         onPageChange={onPageChange}
       />
 
-      <UserDetailDialog
-        user={selected}
-        open={!!selected}
-        onOpenChange={(v) => !v && setSelected(null)}
-      />
+      {detail ? (
+        <UserDetailDrawer
+          key={detail.key}
+          user={detail.record}
+          open={detail.open}
+          onOpenChange={setDetailOpen}
+        />
+      ) : null}
 
       <ConfirmActionDialog
         open={confirmOpen}
@@ -494,6 +564,6 @@ export function UsersTable({
         confirmVariant={confirmVariant}
         onConfirm={handleConfirm}
       />
-    </>
+    </TooltipProvider>
   );
 }

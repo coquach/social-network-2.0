@@ -10,9 +10,9 @@ const targetLabelMap: Record<string, string> = {
 
 const actionLabelMap: Record<string, string> = {
   ALLOW: 'Cho phép',
-  ALLOW_WITH_WARNING: 'Cảnh báo',
-  ALLOW_WITH_SUPPORT: 'Hỗ trợ tâm lý',
-  HARD_BLOCK: 'Chặn nội dung',
+  ALLOW_WITH_WARNING: 'Cho phép kèm cảnh báo',
+  ALLOW_WITH_SUPPORT: 'Cho phép kèm hỗ trợ',
+  HARD_BLOCK: 'Chặn hiển thị',
 };
 
 const moderationLabelMap: Record<string, string> = {

@@ -11,7 +11,8 @@ import {
 import { AdminGroupDTO, GroupStatus } from "@repo/shared";
 import { LogType } from "@/models/log/logDTO";
 import { AdminActivityLog } from "../_components/admin-activity-log";
-import { GroupDetailDialog } from "./_components/group-detail-dialog";
+import { GroupDetailDrawer } from "./_components/group-detail-dialog";
+import { useDetailSelection } from "../_components/use-detail-selection";
 import { GroupReportsDrawer } from "./_components/group-reports-drawer";
 import { GroupsTable } from "./_components/groups-table";
 import { GroupsToolbar } from "./_components/groups-toolbar";
@@ -45,9 +46,7 @@ export default function AdminGroupsPage() {
   );
   const [selectedGroup, setSelectedGroup] =
     React.useState<AdminGroupDTO | null>(null);
-  const [detailGroup, setDetailGroup] = React.useState<AdminGroupDTO | null>(
-    null
-  );
+  const { detail, showDetail, setDetailOpen } = useDetailSelection<AdminGroupDTO>();
 
   const groupsQuery = useAdminGroups(filter);
   const groups = groupsQuery.data?.data ?? [];
@@ -143,7 +142,7 @@ export default function AdminGroupsPage() {
             total={total}
             onPageChange={handlePageChange}
             onViewReports={(group) => setSelectedGroup(group)}
-            onViewDetail={(group) => setDetailGroup(group)}
+            onViewDetail={showDetail}
             onBanGroup={handleBan}
             onUnbanGroup={handleUnban}
           />
@@ -166,13 +165,14 @@ export default function AdminGroupsPage() {
         }}
       />
 
-      <GroupDetailDialog
-        group={detailGroup}
-        open={!!detailGroup}
-        onOpenChange={(open) => {
-          if (!open) setDetailGroup(null);
-        }}
-      />
+      {detail ? (
+        <GroupDetailDrawer
+          key={detail.key}
+          group={detail.record}
+          open={detail.open}
+          onOpenChange={setDetailOpen}
+        />
+      ) : null}
     </div>
   );
 }

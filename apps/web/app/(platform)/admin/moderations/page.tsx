@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Loader2, RefreshCw, ShieldAlert, MessagesSquare } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -43,6 +45,10 @@ const DEFAULT_LIMIT = 10;
 type TabKey = 'violations' | 'appeals';
 
 export default function AdminModerationsPage() {
+  const searchParams = useSearchParams();
+  const userId = searchParams?.get('userId');
+  const targetId = searchParams?.get('targetId');
+  const targetType = Object.values(TargetType).find((type) => type === searchParams?.get('targetType'));
   const [tab, setTab] = React.useState<TabKey>('violations');
   const [violationsPage, setViolationsPage] = React.useState(1);
   const [appealsPage, setAppealsPage] = React.useState(1);
@@ -58,7 +64,7 @@ export default function AdminModerationsPage() {
     fromDate: string;
     toDate: string;
   }>({
-    targetType: 'all',
+    targetType: targetType ?? 'all',
     action: 'all',
     finalDecision: 'all',
     fromDate: '',
@@ -117,6 +123,8 @@ export default function AdminModerationsPage() {
     const keyword = violationsSearch.trim().toLowerCase();
 
     return moderationRows.filter((row) => {
+      if (userId && row.userId !== userId) return false;
+      if (targetId && row.targetId !== targetId) return false;
       if (!keyword) return true;
 
       return [
@@ -130,7 +138,7 @@ export default function AdminModerationsPage() {
         .filter(Boolean)
         .some((item) => String(item).toLowerCase().includes(keyword));
     });
-  }, [moderationRows, violationsSearch]);
+  }, [moderationRows, targetId, userId, violationsSearch]);
 
   const filteredAppealRows = React.useMemo(() => {
     const keyword = appealsSearch.trim().toLowerCase();
@@ -276,6 +284,15 @@ export default function AdminModerationsPage() {
           </TabsList>
 
           <TabsContent value="violations" className="space-y-3">
+            {userId || targetId ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                {userId ? <span className="break-all">Mã người dùng: {userId}</span> : null}
+                {targetId ? <span className="break-all">Mã nội dung: {targetId}</span> : null}
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/admin/moderations">Bỏ lọc theo ID</Link>
+                </Button>
+              </div>
+            ) : null}
             <ModerationTable
               rows={filteredModerationRows}
               page={violationsPage}
