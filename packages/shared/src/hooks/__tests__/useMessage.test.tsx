@@ -40,6 +40,7 @@ vi.mock('../../api/services/message.service', () => {
 });
 
 import { messageService } from '../../api/services/message.service';
+import { queryKeys } from '../query-keys';
 import { ReactionType } from '../../types/enums';
 
 const createTestQueryClient = () =>
@@ -112,6 +113,113 @@ describe('useMessage hooks', () => {
         content: 'Hi',
         attachments: undefined,
       });
+    });
+
+    it('should preserve stable clientTempId across optimistic insert and HTTP confirmation', async () => {
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(queryKeys.messages.list('conv-1'), {
+        pages: [{ data: [], nextCursor: undefined, hasNextPage: false }],
+        pageParams: [undefined],
+      });
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+
+      let resolveSend!: (msg: any) => void;
+      vi.mocked(messageService.sendMessage).mockImplementation(
+        () => new Promise((resolve) => { resolveSend = resolve; }),
+      );
+
+      const { result } = renderHook(() => useSendMessage('conv-1'), { wrapper });
+      result.current.mutate({ conversationId: 'conv-1', content: 'Optimistic' });
+
+      let optimisticTempId: string | undefined;
+      await waitFor(() => {
+        const cached = queryClient.getQueryData<any>(queryKeys.messages.list('conv-1'));
+        expect(cached?.pages[0]?.data).toHaveLength(1);
+        optimisticTempId = cached.pages[0].data[0].clientTempId;
+        expect(optimisticTempId).toMatch(/^temp:/);
+        expect(cached.pages[0].data[0]._id).toBe(optimisticTempId);
+      });
+
+      resolveSend({
+        _id: 'server-msg-1',
+        conversationId: 'conv-1',
+        senderId: 'user-1',
+        content: 'Optimistic',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      const cachedAfter = queryClient.getQueryData<any>(queryKeys.messages.list('conv-1'));
+      expect(cachedAfter?.pages[0]?.data).toHaveLength(1);
+      expect(cachedAfter.pages[0].data[0]._id).toBe('server-msg-1');
+      expect(cachedAfter.pages[0].data[0].clientTempId).toBe(optimisticTempId);
+    });
+
+    it('should deduplicate and preserve clientTempId if real message arrived via socket before HTTP onSuccess', async () => {
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(queryKeys.messages.list('conv-1'), {
+        pages: [{ data: [], nextCursor: undefined, hasNextPage: false }],
+        pageParams: [undefined],
+      });
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+
+      let resolveSend!: (msg: any) => void;
+      vi.mocked(messageService.sendMessage).mockImplementation(
+        () => new Promise((resolve) => { resolveSend = resolve; }),
+      );
+
+      const { result } = renderHook(() => useSendMessage('conv-1'), { wrapper });
+      result.current.mutate({ conversationId: 'conv-1', content: 'Via socket' });
+
+      let optimisticTempId: string | undefined;
+      await waitFor(() => {
+        const cached = queryClient.getQueryData<any>(queryKeys.messages.list('conv-1'));
+        expect(cached?.pages[0]?.data).toHaveLength(1);
+        optimisticTempId = cached.pages[0].data[0].clientTempId;
+      });
+
+      // Simulate socket delivering real message before HTTP resolves
+      queryClient.setQueryData<any>(queryKeys.messages.list('conv-1'), (old: any) => ({
+        ...old,
+        pages: [
+          {
+            ...old.pages[0],
+            data: [
+              {
+                _id: 'server-msg-2',
+                conversationId: 'conv-1',
+                senderId: 'user-1',
+                content: 'Via socket',
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              },
+              ...old.pages[0].data,
+            ],
+          },
+        ],
+      }));
+
+      resolveSend({
+        _id: 'server-msg-2',
+        conversationId: 'conv-1',
+        senderId: 'user-1',
+        content: 'Via socket',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      const cachedAfter = queryClient.getQueryData<any>(queryKeys.messages.list('conv-1'));
+      expect(cachedAfter?.pages[0]?.data).toHaveLength(1);
+      expect(cachedAfter.pages[0].data[0]._id).toBe('server-msg-2');
+      expect(cachedAfter.pages[0].data[0].clientTempId).toBe(optimisticTempId);
     });
   });
 
