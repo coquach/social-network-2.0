@@ -146,6 +146,7 @@ export const useRestoreModeratedContent = () => {
 
     onSuccess: () => {
       toast.success('Đã khôi phục nội dung');
+      void queryClient.invalidateQueries({ queryKey: ['admin-content-entries'] });
       invalidate();
     },
 

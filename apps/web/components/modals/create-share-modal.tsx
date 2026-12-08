@@ -7,6 +7,7 @@ import {
 } from '@repo/shared';
 import { useCreateShareModal } from '@/store/use-post-modal';
 import { useAuth } from '@clerk/nextjs';
+import { isAxiosError } from 'axios';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
@@ -32,12 +33,27 @@ import { LiveRegion } from '@/components/ui/live-region';
 
 const MAX_WORDS = 200;
 
+function getShareErrorMessage(error: Error) {
+  const message = isAxiosError<{ message?: string }>(error)
+    ? error.response?.data?.message ?? error.message
+    : error.message;
+
+  return message?.trim().toLowerCase() === 'cannot share your own post'
+    ? 'Bạn không thể chia sẻ bài viết của chính mình.'
+    : 'Không thể chia sẻ bài viết. Vui lòng thử lại.';
+}
+
 export const CreateShareModal = () => {
   const { userId } = useAuth();
   const { isOpen, closeModal, data } = useCreateShareModal();
 
   const postId = data?.postId || '';
-  const { mutateAsync, isPending } = useSharePost();
+  const { mutate, isPending, error, reset: resetShare } = useSharePost();
+
+  const handleClose = () => {
+    resetShare();
+    closeModal();
+  };
 
   const form = useForm({
     defaultValues: {
@@ -45,7 +61,7 @@ export const CreateShareModal = () => {
       audience: Audience.PUBLIC,
       postId,
     }  ,
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       // validate toàn form bằng zod
       const parsed = CreateShareInputSchema.safeParse(value);
       if (!parsed.success) {
@@ -54,14 +70,12 @@ export const CreateShareModal = () => {
       }
       if (!parsed.data.postId) return;
 
-      const promise = mutateAsync(parsed.data, {
+      mutate(parsed.data, {
         onSuccess: () => {
           form.reset();
-          closeModal();
+          handleClose();
         },
       });
-
-      toast.promise(promise, { loading: 'Đang chia sẻ...' });
     },
   });
 
@@ -77,7 +91,7 @@ export const CreateShareModal = () => {
   }, [data?.postId]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={closeModal}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
       <LiveRegion 
         message={isPending ? 'Đang chia sẻ bài viết...' : ''} 
         politeness="polite"
@@ -212,9 +226,15 @@ export const CreateShareModal = () => {
             </div>
           </ScrollArea>
 
+          {error ? (
+            <p role="alert" className="shrink-0 border-t border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {getShareErrorMessage(error)}
+            </p>
+          ) : null}
+
           {/* Footer cố định */}
           <DialogFooter className="shrink-0 border-t border-sky-100 bg-white/95 px-4 py-3">
-            <Button type="button" variant="ghost" onClick={closeModal}>
+            <Button type="button" variant="ghost" onClick={handleClose}>
               Huỷ
             </Button>
             <Button type="submit" disabled={isPending}>

@@ -89,6 +89,8 @@ export const useReportsByTarget = (
     },
     onSuccess: () => {
       invalidateLogs();
+      void queryClient.invalidateQueries({ queryKey: ['admin-content-entries'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-reports', targetId, targetType] });
       queryClient.setQueryData<InfiniteData<CursorPageResponse<ReportDTO>>>(
         queryKey,
         (old) => {
@@ -101,7 +103,9 @@ export const useReportsByTarget = (
               data: page.data
                 .map((report) => ({
                   ...report,
-                  status: ReportStatus.RESOLVED,
+                  status: report.status === ReportStatus.PENDING
+                    ? ReportStatus.RESOLVED
+                    : report.status,
                 }))
                 .filter((report) =>
                   status && status !== 'all' ? report.status === status : true
@@ -111,7 +115,7 @@ export const useReportsByTarget = (
           };
         }
       );
-      toast.success('Ẩn báo cáo thành công');
+      toast.success('Đã ẩn nội dung');
     },
     onError: (error) => {
       toast.error(error?.message || 'Đã có lỗi xảy ra khi xử lý báo cáo');
@@ -127,6 +131,8 @@ export const useReportsByTarget = (
     },
     onSuccess: () => {
       invalidateLogs();
+      void queryClient.invalidateQueries({ queryKey: ['admin-content-entries'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-reports', targetId, targetType] });
       queryClient.setQueryData<InfiniteData<CursorPageResponse<ReportDTO>>>(
         queryKey,
         (old) => {
@@ -138,7 +144,9 @@ export const useReportsByTarget = (
               data: page.data
                 .map((report) => ({
                   ...report,
-                  status: ReportStatus.REJECTED,
+                  status: report.status === ReportStatus.PENDING
+                    ? ReportStatus.REJECTED
+                    : report.status,
                 }))
                 .filter((report) =>
                   status && status !== 'all' ? report.status === status : true

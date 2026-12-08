@@ -20,7 +20,7 @@ const getWebNotificationRoute = (data) => {
 
   if (type === 'call') return '/chat/call';
   if (type === 'message' || (!targetId && conversationId)) {
-    return conversationId ? `/chat/${conversationId}` : '/notifications';
+    return conversationId ? `/conversations/${conversationId}` : '/notifications';
   }
 
   switch (type) {

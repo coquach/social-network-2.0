@@ -13,6 +13,7 @@ import { AdminActivityLog } from "../_components/admin-activity-log";
 import { UsersTable } from "./_components/table";
 import { UsersToolbar } from "./_components/toolbar";
 import { CreateUserDialog } from "./_components/create-user-dialog";
+import { getTrustStats, type TrustLevel } from "./_components/trust-stats";
 
 export default function AdminUsersPage() {
   const searchParams = useSearchParams();
@@ -26,13 +27,15 @@ export default function AdminUsersPage() {
       const page = Number(sp.get("page") ?? "1");
       const limit = Number(sp.get("limit") ?? "10");
       const status = sp.get("status") || undefined;
-      const role = sp.get("role") || undefined;
+      const role = sp.get("role");
       const query = sp.get("query") || undefined;
       return {
         page: Number.isFinite(page) && page > 0 ? page : 1,
         limit: Number.isFinite(limit) && limit > 0 ? limit : 10,
         status: status as UserStatus | undefined,
-        role: role as SystemRole | undefined,
+        role: role === SystemRole.ADMIN || role === SystemRole.MODERATOR
+          ? role
+          : SystemRole.USER,
         query,
       };
     },
@@ -43,8 +46,15 @@ export default function AdminUsersPage() {
     parseFilterFromParams(paramsString)
   );
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [trustLevel, setTrustLevel] = React.useState<TrustLevel | "all">("all");
 
   const { data, isLoading, isFetching } = useSystemUsers(filter);
+  const users = React.useMemo(() => {
+    const rows = data?.data ?? [];
+    return trustLevel === "all"
+      ? rows
+      : rows.filter((user) => getTrustStats(user).trustLevel === trustLevel);
+  }, [data?.data, trustLevel]);
 
   const handleFilterChange = React.useCallback(
     (changes: Partial<SystemUserFilter>) => {
@@ -58,7 +68,8 @@ export default function AdminUsersPage() {
   }, []);
 
   const handleReset = React.useCallback(() => {
-    setFilter((prev) => ({ page: 1, limit: prev.limit ?? 10 }));
+    setTrustLevel("all");
+    setFilter((prev) => ({ page: 1, limit: prev.limit ?? 10, role: SystemRole.USER }));
   }, []);
 
   // sync filter -> URL (avoid replace if unchanged)
@@ -112,13 +123,15 @@ export default function AdminUsersPage() {
       <div className="space-y-4 rounded-2xl border border-sky-100 bg-white p-4 shadow-sm">
         <UsersToolbar
           filter={filter}
+          trustLevel={trustLevel}
+          onTrustLevelChange={setTrustLevel}
           onFilterChange={handleFilterChange}
           onReset={handleReset}
           loading={isLoading || isFetching}
         />
 
         <UsersTable
-          users={data?.data ?? []}
+          users={users}
           page={filter.page ?? 1}
           pageSize={filter.limit ?? 10}
           total={data?.total ?? 0}

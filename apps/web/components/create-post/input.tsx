@@ -20,7 +20,10 @@ import { CreatePostComponentProps } from './types';
  * Input - Text input area for post content
  * Includes character counter and validation
  */
-export const CreatePostInput = ({ className }: Omit<CreatePostComponentProps, 'children'>) => {
+export const CreatePostInput = ({
+  className,
+  autoFocus,
+}: Omit<CreatePostComponentProps, 'children'> & { autoFocus?: boolean }) => {
   const { form, isPending, placeholder, maxWords } = useCreatePostContext();
 
   return (
@@ -47,6 +50,7 @@ export const CreatePostInput = ({ className }: Omit<CreatePostComponentProps, 'c
             <Field data-invalid={isInvalid}>
               <InputGroup className="rounded-xl">
                 <InputGroupTextarea
+                  autoFocus={autoFocus}
                   id={field.name}
                   name={field.name}
                   value={value}

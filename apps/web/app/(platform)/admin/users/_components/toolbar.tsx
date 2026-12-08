@@ -15,9 +15,12 @@ import {
 } from "@/components/ui/select";
 import { SystemUserFilter } from "@/lib/actions/admin/admin-users-action";
 import { SystemRole, UserStatus } from "@repo/shared";
+import type { TrustLevel } from "./trust-stats";
 
 type UsersToolbarProps = {
   filter: SystemUserFilter;
+  trustLevel: TrustLevel | "all";
+  onTrustLevelChange: (level: TrustLevel | "all") => void;
   onFilterChange: (changes: Partial<SystemUserFilter>) => void;
   onReset: () => void;
   loading?: boolean;
@@ -25,6 +28,8 @@ type UsersToolbarProps = {
 
 export function UsersToolbar({
   filter,
+  trustLevel,
+  onTrustLevelChange,
   onFilterChange,
   onReset,
   loading,
@@ -47,6 +52,7 @@ export function UsersToolbar({
   );
 
   const handleReset = () => {
+    debouncedSearch.cancel();
     setSearch("");
     onReset();
   };
@@ -101,10 +107,10 @@ export function UsersToolbar({
         <div>
           <div className="mb-1 text-xs font-medium text-slate-500">Vai trò</div>
           <Select
-            value={filter.role ?? "all"}
+            value={filter.role ?? SystemRole.USER}
             onValueChange={(val) =>
               onFilterChange({
-                role: val === "all" ? undefined : (val as SystemRole),
+                role: val as SystemRole,
                 page: 1,
               })
             }
@@ -113,10 +119,28 @@ export function UsersToolbar({
               <SelectValue placeholder="Chọn vai trò" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
               <SelectItem value={SystemRole.ADMIN}>Quản trị</SelectItem>
-              <SelectItem value={SystemRole.MODERATOR}>Điều hành</SelectItem>
+              <SelectItem value={SystemRole.MODERATOR}>Kiểm duyệt viên</SelectItem>
               <SelectItem value={SystemRole.USER}>Người dùng</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <label htmlFor="user-trust-level" className="mb-1 block text-xs font-medium text-slate-500">
+            Mức uy tín
+          </label>
+          <Select
+            value={trustLevel}
+            onValueChange={(value) => onTrustLevelChange(value as TrustLevel | "all")}
+          >
+            <SelectTrigger id="user-trust-level" className="border-sky-100 focus:ring-sky-200">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả</SelectItem>
+              <SelectItem value="GOOD">Uy tín tốt (80–100)</SelectItem>
+              <SelectItem value="WARNING">Cần theo dõi (50–79)</SelectItem>
+              <SelectItem value="HIGH_RISK">Rủi ro cao (&lt;50)</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -34,7 +34,7 @@ import { toast } from 'sonner';
 
 const roleLabels: Record<SystemRole, string> = {
   [SystemRole.ADMIN]: 'Quản trị viên',
-  [SystemRole.MODERATOR]: 'Điều hành viên',
+  [SystemRole.MODERATOR]: 'Kiểm duyệt viên',
   [SystemRole.USER]: 'Người dùng',
 };
 

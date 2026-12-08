@@ -76,7 +76,7 @@ export const useGroupModeration = () => {
   const queryClient = useQueryClient();
 
   const invalidateGroups = () => queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
-  const invalidateLogs = () => queryClient.invalidateQueries({ queryKey: ['admin-audit-logs', LogType.POST_LOG] });
+  const invalidateLogs = () => queryClient.invalidateQueries({ queryKey: ['admin-audit-logs', LogType.GROUP_LOG] });
 
   const banMutation = useMutation({
     mutationFn: async (groupId: string) => {
@@ -84,9 +84,10 @@ export const useGroupModeration = () => {
       if (!token) throw new Error('Token is required');
       return banGroup(token, groupId);
     },
-    onSuccess: () => {
+    onSuccess: (_, groupId) => {
       toast.success('Đã hạn chế nhóm thành công');
       invalidateGroups();
+      void queryClient.invalidateQueries({ queryKey: ['group-reports', groupId] });
       invalidateLogs();
     },
     onError: (error) => {
@@ -131,7 +132,7 @@ export const useIgnoreGroupReports = () => {
   const queryClient = useQueryClient();
   const invalidateLogs = () =>
     queryClient.invalidateQueries({
-      queryKey: ['admin-audit-logs', LogType.POST_LOG],
+      queryKey: ['admin-audit-logs', LogType.GROUP_LOG],
     });
   return useMutation({
     mutationFn: async (groupId: string) => {
@@ -139,8 +140,10 @@ export const useIgnoreGroupReports = () => {
       if (!token) throw new Error('Token is required');
       return ignoreReportGroup(token, groupId);
     },
-    onSuccess: () => {
+    onSuccess: (_, groupId) => {
       toast.success('Đã bỏ qua báo cáo nhóm');
+      void queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
+      void queryClient.invalidateQueries({ queryKey: ['group-reports', groupId] });
       invalidateLogs();
     },
     onError: (error) => {

@@ -17,7 +17,8 @@ import { CreatePostProps } from './types';
 export const ChannelComposer = ({
   placeholder = 'Bạn đang nghĩ gì?',
   isPrivacyChangeable = true,
-}: Omit<CreatePostProps, 'children' | 'groupId'>) => {
+  autoFocus,
+}: Omit<CreatePostProps, 'children' | 'groupId'> & { autoFocus?: boolean }) => {
   return (
     <CreatePostProvider
       placeholder={placeholder}
@@ -25,7 +26,7 @@ export const ChannelComposer = ({
     >
       <CreatePostFrame>
         <CreatePostHeader />
-        <CreatePostInput />
+        <CreatePostInput autoFocus={autoFocus} />
         <CreatePostMediaPreview />
         <div className="flex items-center justify-between border-t border-gray-200 pt-3 gap-2">
           <div className="flex items-center gap-3">

@@ -37,9 +37,9 @@ import {
 } from '@/lib/schemas/profile.schema';
 import { useProfileModal } from '@/store/use-profile-modal';
 import { useUser as useClerkUser } from '@clerk/nextjs';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import Image from 'next/image';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
 
@@ -63,6 +63,19 @@ export const ProfileModal = () => {
   );
   const { user } = useClerkUser();
   const [customInterest, setCustomInterest] = useState('');
+  const bioInput = useRef<HTMLTextAreaElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const coverButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!profileModal.isOpen || isLoading || isError) return;
+
+    const frame = requestAnimationFrame(() => {
+      if (profileModal.focusField === 'bio') bioInput.current?.focus();
+      if (profileModal.focusField === 'cover') coverButton.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [profileModal.isOpen, profileModal.focusField, isLoading, isError]);
 
   const form = useForm({
     defaultValues: {
@@ -143,8 +156,8 @@ export const ProfileModal = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchedUser]);
 
-  const avatarFile = form.state.values.avatarUrl;
-  const coverFile = form.state.values.coverImageUrl;
+  const avatarFile = useStore(form.store, (state) => state.values.avatarUrl);
+  const coverFile = useStore(form.store, (state) => state.values.coverImageUrl);
 
   const [avatarPreview, setAvatarPreview] = useState<string>(
     fetchedUser?.avatarUrl || '/images/placeholder.png'
@@ -265,6 +278,7 @@ export const ProfileModal = () => {
                     <Field>
                       <FieldLabel htmlFor="cover-image">Ảnh bìa</FieldLabel>
                       <input
+                        ref={coverInput}
                         hidden
                         type="file"
                         accept="image/*"
@@ -277,9 +291,12 @@ export const ProfileModal = () => {
                           );
                         }}
                       />
-                      <label
-                        htmlFor="cover-image"
-                        className="group relative block h-28 w-full cursor-pointer overflow-hidden rounded-xl border border-gray-200"
+                      <button
+                        ref={coverButton}
+                        type="button"
+                        aria-label="Chọn ảnh bìa"
+                        onClick={() => coverInput.current?.click()}
+                        className="group relative block h-28 w-full cursor-pointer overflow-hidden rounded-xl border border-gray-200 focus-visible:ring-2 focus-visible:ring-sky-500"
                       >
                         <Image
                           src={coverPreview}
@@ -288,13 +305,13 @@ export const ProfileModal = () => {
                           loading="lazy"
                           className="object-cover"
                         />
-                        <div className="absolute inset-0 hidden items-center justify-center bg-black/35 group-hover:flex">
+                        <div className="absolute inset-0 hidden items-center justify-center bg-black/35 group-hover:flex group-focus-visible:flex">
                           <div className="flex items-center gap-2 text-sm text-white">
                             <ImageIcon className="h-4 w-4" />
                             Thay ảnh bìa
                           </div>
                         </div>
-                      </label>
+                      </button>
                     </Field>
                   )}
                 </form.Field>
@@ -446,6 +463,7 @@ export const ProfileModal = () => {
                         <FieldLabel htmlFor="bio">Tiểu sử</FieldLabel>
                         <InputGroup className="rounded-xl">
                           <InputGroupTextarea
+                            ref={bioInput}
                             id="bio"
                             name={field.name}
                             value={value}

@@ -1,5 +1,5 @@
 'use client';
-import { MoreHorizontal } from 'lucide-react';
+import { Camera, MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,27 +22,20 @@ import {
   useSendFriendRequest,
   useUnblockUser,
 } from '@repo/shared';
-import { format as formatDate } from 'date-fns';
 import {
-  Briefcase,
-  Building2,
-  CalendarDays,
   Check,
-  GraduationCap,
-  MapPin,
   MessageCircle,
   PenBox,
   ShieldAlert,
   ShieldX,
-  Tags,
   UserPlus,
   UserX,
   X,
 } from 'lucide-react';
 import { CldImage } from 'next-cloudinary';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useMemo } from 'react';
 
 export const UserProfileInfo = () => {
   const params = useParams<{ userId: string }>();
@@ -71,11 +64,6 @@ export const UserProfileInfo = () => {
   const { onOpen: openImageViewer } = useImageViewerModal();
   const profileModal = useProfileModal();
 
-  const formattedCreatedAt = useMemo(() => {
-    if (!fetchedUser?.createdAt) return null;
-    return formatDate(new Date(fetchedUser.createdAt), 'dd/MM/yyyy');
-  }, [fetchedUser?.createdAt]);
-
   const isBusy =
     isRequesting ||
     isAccepting ||
@@ -90,7 +78,7 @@ export const UserProfileInfo = () => {
     return (
       <div className="w-full">
         <div className="relative">
-          <Skeleton className="h-70 w-full" />
+          <Skeleton className="h-48 w-full rounded-t-none rounded-b-2xl sm:h-56" />
           <div className="px-6 pb-6 md:px-8">
             <div className="-mt-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div className="flex items-end gap-4">
@@ -120,21 +108,35 @@ export const UserProfileInfo = () => {
   const isSelf = relationStatus === 'SELF';
   const isBlocked = relationStatus === 'BLOCKED';
   const avatarSrc = fetchedUser.avatarUrl || '/images/placeholder.png';
-  const interests = fetchedUser.interests?.filter(Boolean) ?? [];
+  const { postCount, friendCount } = fetchedUser;
 
   return (
     <div className="w-full">
       <div className="relative">
-        <div className="relative h-70 w-full border-b border-slate-200 bg-slate-200">
+        <div className="relative h-48 w-full overflow-hidden rounded-b-2xl border-b border-sky-100 bg-sky-100 sm:h-56">
           {coverUrl ? (
             <CldImage
               src={coverUrl}
               alt="Ảnh bìa"
               fill
+              sizes="(min-width: 1320px) 1256px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
               className="object-cover"
             />
           ) : (
-            <div className="h-full w-full bg-linear-to-r from-slate-200 via-slate-100 to-slate-200" />
+            <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,#ecfeff,transparent_55%),radial-gradient(ellipse_at_82%_0%,#bae6fd,transparent_67%),linear-gradient(120deg,#a5f3fc,#e0f2fe_58%,#c7d2fe)]">
+              <div className="absolute inset-0 bg-[repeating-radial-gradient(ellipse_at_84%_140%,transparent_0_16px,#ffffff65_17px_18px,transparent_19px_31px)]" />
+            </div>
+          )}
+          {!coverUrl && isSelf && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="absolute right-4 bottom-3 rounded-full border-white/80 bg-white/90 text-slate-800 shadow-sm hover:bg-white sm:right-6"
+              onClick={() => profileModal.onOpen(fetchedUser.id, 'cover')}
+            >
+              <Camera className="size-4" />
+              Thêm ảnh bìa
+            </Button>
           )}
           {coverUrl && (
             <button
@@ -146,32 +148,40 @@ export const UserProfileInfo = () => {
           )}
         </div>
 
-        <div className="relative px-6 pb-6 md:px-8">
+        <div className="relative px-4 pb-5 sm:px-6 md:px-8">
           <div className="-mt-9 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="flex items-end gap-4">
               <button
                 type="button"
                 onClick={() => openImageViewer(avatarSrc, 'Ảnh đại diện')}
-                className="relative h-26 w-26 cursor-zoom-in overflow-hidden rounded-full border-4 border-white bg-slate-200 shadow-md ring-1 ring-black/5"
+                className="relative size-20 shrink-0 cursor-zoom-in self-start overflow-hidden rounded-full border-4 border-white bg-slate-100 shadow-sm ring-1 ring-black/5 sm:size-26"
                 aria-label="Xem ảnh đại diện"
               >
                 <Image
                   src={avatarSrc}
                   alt="Ảnh đại diện"
                   fill
+                  sizes="(min-width: 640px) 104px, 80px"
                   loading="lazy"
                   className="object-cover"
                 />
               </button>
 
-              <div className="space-y-1 pb-1">
-                <h1 className="text-2xl font-semibold text-slate-900 md:text-3xl">
+              <div className="min-w-0 space-y-1 pt-10">
+                <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
                   {fetchedUser.firstName} {fetchedUser.lastName}
                 </h1>
-                {formattedCreatedAt && (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <CalendarDays className="h-4 w-4" />
-                    {`Tham gia vào ${formattedCreatedAt}`}
+                {!isBlocked && (typeof postCount === 'number' || typeof friendCount === 'number') && (
+                  <div className="flex flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600">
+                    {typeof postCount === 'number' && (
+                      <span><strong className="font-semibold text-slate-900">{postCount.toLocaleString('vi-VN')}</strong> Bài đăng</span>
+                    )}
+                    {typeof postCount === 'number' && typeof friendCount === 'number' && <span aria-hidden="true">·</span>}
+                    {typeof friendCount === 'number' && (
+                      <Link href={`/profile/${userId}/friends`} className="rounded-sm hover:text-sky-700 hover:underline">
+                        <strong className="font-semibold text-slate-900">{friendCount.toLocaleString('vi-VN')}</strong> Bạn bè
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
@@ -322,63 +332,6 @@ export const UserProfileInfo = () => {
                 </>
               )}
             </div>
-          </div>
-
-          <div className="mt-4 px-4 py-3">
-            <p className="text-sm leading-relaxed text-slate-600">
-              {fetchedUser.bio || 'Chưa có tiểu sử.'}
-            </p>
-
-            {(fetchedUser.location ||
-              fetchedUser.jobTitle ||
-              fetchedUser.company ||
-              fetchedUser.school) && (
-              <div className="mt-4 grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-                {fetchedUser.location && (
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 text-slate-400" />
-                    <span>{fetchedUser.location}</span>
-                  </div>
-                )}
-                {fetchedUser.jobTitle && (
-                  <div className="flex items-start gap-2">
-                    <Briefcase className="mt-0.5 h-4 w-4 text-slate-400" />
-                    <span>{fetchedUser.jobTitle}</span>
-                  </div>
-                )}
-                {fetchedUser.company && (
-                  <div className="flex items-start gap-2">
-                    <Building2 className="mt-0.5 h-4 w-4 text-slate-400" />
-                    <span>{fetchedUser.company}</span>
-                  </div>
-                )}
-                {fetchedUser.school && (
-                  <div className="flex items-start gap-2">
-                    <GraduationCap className="mt-0.5 h-4 w-4 text-slate-400" />
-                    <span>{fetchedUser.school}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {interests.length > 0 && (
-              <div className="mt-4">
-                <div className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
-                  <Tags className="h-4 w-4 text-slate-400" />
-                  Quan tâm
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {interests.map((interest) => (
-                    <span
-                      key={interest}
-                      className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
-                    >
-                      {interest}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

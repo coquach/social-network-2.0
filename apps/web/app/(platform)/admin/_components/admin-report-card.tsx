@@ -3,12 +3,13 @@
 import { Badge } from '@/components/ui/badge';
 import { ReportDTO, ReportStatus } from '@repo/shared';
 import { GroupReportDTO } from '@repo/shared';
-import { formatDateVN } from '@/utils/user.utils';
 
 export type AdminReport = ReportDTO | GroupReportDTO;
 
 type AdminReportCardProps = {
   report: AdminReport;
+  showFullReason?: boolean;
+  reporterName?: string;
 };
 
 const statusMeta: Record<string, { label: string; className: string }> = {
@@ -32,7 +33,7 @@ const resolveStatus = (status?: string) => {
   return status as ReportStatus;
 };
 
-export function AdminReportCard({ report }: AdminReportCardProps) {
+export function AdminReportCard({ report, showFullReason = false, reporterName }: AdminReportCardProps) {
   const statusKey = resolveStatus(report.status);
   const meta = statusMeta[statusKey] ?? statusMeta[ReportStatus.PENDING];
 
@@ -48,11 +49,15 @@ export function AdminReportCard({ report }: AdminReportCardProps) {
             <span className="text-xs text-slate-400">#{report.id}</span>
           </div>
 
-          <div className="line-clamp-2 text-sm text-slate-700">{report.reason || 'Không có nội dung'}</div>
+          <div className={`whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-slate-700 ${showFullReason ? '' : 'line-clamp-2'}`}>
+            {report.reason || 'Chưa có lý do'}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span>{formatDateVN(report.createdAt)}</span>
-            {report.reporterId ? <span>• Người báo cáo: {report.reporterId}</span> : null}
+          <div className="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere] text-xs text-slate-500">
+            <span>{new Date(report.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>
+            {report.reporterId ? (
+              <span title={report.reporterId}>• Người báo cáo: {reporterName || report.reporterId}</span>
+            ) : null}
             {'groupId' in report && report.groupId ? <span>• Nhóm: {report.groupId}</span> : null}
             {'targetId' in report && report.targetId ? <span>• ID: {report.targetId}</span> : null}
           </div>

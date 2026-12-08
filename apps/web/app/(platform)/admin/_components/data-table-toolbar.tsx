@@ -24,6 +24,8 @@ const columnLabels: Record<string, string> = {
   userId: 'Mã người dùng',
   status: 'Trạng thái',
   reason: 'Lý do',
+  trustScore: 'Uy tín (30d)',
+  recentViolations: 'Vi phạm (30d)',
 };
 
 type DataTableToolbarProps<TData> = {

@@ -9,26 +9,41 @@ import {
   updateSystemUserRole,
 } from '@/lib/actions/admin/admin-users-action';
 import { LogType } from '@/models/log/logDTO';
-import {
-  
-  SystemRole,
-  SystemUserDTO,
-} from '@repo/shared';
+import { getApiClient, SystemRole, userService } from '@repo/shared';
+import type { UserTrustStatsDTO } from '@/models/user/admin-userDTO';
 import { withAbortOnUnload } from '@/utils/with-abort-unload';
-import { PageResponse } from '@repo/shared';
 import { useAuth } from '@clerk/nextjs';
 import {
   keepPreviousData,
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+export const useAdminUserProfile = (userId?: string) =>
+  useQuery({
+    queryKey: ['admin-user-profile', userId],
+    queryFn: userId ? () => userService.getUser(userId) : skipToken,
+    staleTime: 30_000,
+    retry: false,
+  });
+
+export const useAdminUserTrustStats = (userId?: string) =>
+  useQuery({
+    queryKey: ['admin-user-trust-stats', userId],
+    queryFn: userId
+      ? () => getApiClient().get<UserTrustStatsDTO | null>(`/users/admin/${userId}/trust-stats`)
+      : skipToken,
+    staleTime: 30_000,
+    retry: false,
+  });
+
 export const useSystemUsers = (filter: SystemUserFilter) => {
   const { getToken } = useAuth();
 
-  return useQuery<PageResponse<SystemUserDTO>>({
+  return useQuery({
     queryKey: ['admin-system-users', filter],
     queryFn: async () => {
       const token = await getToken();

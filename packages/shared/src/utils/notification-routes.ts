@@ -82,7 +82,11 @@ export const getNotificationRoute = (
   }
 
   if (type === 'message' || (!targetId && conversationId)) {
-    return conversationId ? `/chat/${conversationId}` : '/notifications';
+    if (!conversationId) {
+      return '/notifications';
+    }
+
+    return platform === 'web' ? `/conversations/${conversationId}` : `/chat/${conversationId}`;
   }
 
   // 4. Platform-specific routing mapping

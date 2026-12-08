@@ -4,6 +4,7 @@ import {
   BottomSheetModal,
   BottomSheetView,
   BottomSheetScrollView,
+  type BottomSheetScrollViewMethods,
 } from '@gorhom/bottom-sheet';
 import {
   useModerationRecordDetail,
@@ -12,23 +13,25 @@ import {
   TargetType,
   AppealStatus,
 } from '@repo/shared';
-import React, { useCallback, useMemo, useState, useEffect } from 'react';
+import React, { useCallback, useMemo, useRef, useState, useEffect } from 'react';
 import { ActivityIndicator, Text, View, TextInput, Pressable, Keyboard, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '~/providers/theme-provider';
 
 interface ModerationHistoryDetailSheetProps {
   moderationId: string | null;
+  focusAppeal?: boolean;
   onClose: () => void;
 }
 
 export const ModerationHistoryDetailSheet = React.forwardRef<
   BottomSheetModal,
   ModerationHistoryDetailSheetProps
->(({ moderationId, onClose }, ref) => {
+>(({ moderationId, focusAppeal, onClose }, ref) => {
   const insets = useSafeAreaInsets();
   const { resolvedTheme } = useAppTheme();
   const isDark = resolvedTheme === 'dark';
+  const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
 
   const { data, isLoading, refetch } = useModerationRecordDetail(moderationId ?? '');
   const appealMutation = useCreateModerationAppeal();
@@ -106,6 +109,7 @@ export const ModerationHistoryDetailSheet = React.forwardRef<
           </View>
         ) : moderation ? (
           <BottomSheetScrollView
+            ref={scrollRef}
             contentContainerStyle={{
               padding: 24,
               paddingBottom: insets.bottom + 24,
@@ -245,7 +249,13 @@ export const ModerationHistoryDetailSheet = React.forwardRef<
             )}
 
             {/* Appeal Section */}
-            <View className="mb-8 rounded-3xl border border-sky-100 bg-sky-50/30 p-5 dark:border-sky-900/30 dark:bg-sky-950/10">
+            <View
+              onLayout={focusAppeal ? (event) => {
+                const y = Math.max(0, event.nativeEvent.layout.y - 12);
+                requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: true }));
+              } : undefined}
+              className="mb-8 rounded-3xl border border-sky-100 bg-sky-50/30 p-5 dark:border-sky-900/30 dark:bg-sky-950/10"
+            >
               <View className="flex-row items-center justify-between mb-4">
                 <Text className="text-base font-bold text-sky-900 dark:text-sky-100">
                   Gửi kháng cáo

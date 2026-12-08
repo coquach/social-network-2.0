@@ -66,15 +66,18 @@ function DecisionBadge({ decision }: { decision?: string }) {
 export function ModerationDetailSheet({
   moderationId,
   open,
+  focusAppeal,
   onOpenChange,
 }: {
   moderationId: string | null;
   open: boolean;
+  focusAppeal?: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const detailQuery = useModerationRecordDetail(moderationId ?? '');
   const appealMutation = useCreateModerationAppeal();
   const [appealReason, setAppealReason] = React.useState('');
+  const appealSection = React.useRef<HTMLElement>(null);
 
   const moderation = detailQuery.data?.moderation;
   const target = detailQuery.data?.target;
@@ -90,6 +93,10 @@ export function ModerationDetailSheet({
   React.useEffect(() => {
     setAppealReason('');
   }, [moderationId, open]);
+
+  React.useEffect(() => {
+    if (open && focusAppeal && moderation?.id) appealSection.current?.focus();
+  }, [open, focusAppeal, moderation?.id]);
 
   const handleSubmitAppeal = async () => {
     if (!moderation || !appealReason.trim() || hasPendingAppeal) {
@@ -312,7 +319,7 @@ export function ModerationDetailSheet({
                   )}
                 </section>
 
-                <section className="space-y-3 rounded-2xl border border-sky-200/70 bg-sky-50/60 p-4 shadow-sm dark:border-sky-900/50 dark:bg-sky-950/20">
+                <section ref={appealSection} tabIndex={-1} aria-label="Gửi kháng cáo" className="space-y-3 rounded-2xl border border-sky-200/70 bg-sky-50/60 p-4 shadow-sm focus:outline-none dark:border-sky-900/50 dark:bg-sky-950/20">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-sky-700 dark:text-sky-300">
                       Gửi kháng cáo

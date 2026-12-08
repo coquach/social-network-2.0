@@ -1,4 +1,5 @@
 import { getApiClient } from "@repo/shared";
+import type { AdminSystemUserDTO } from '@/models/user/admin-userDTO';
 import { PageResponse, Pagination } from "@repo/shared";
 import {
   
@@ -15,15 +16,15 @@ export interface SystemUserFilter extends Pagination {
 export const getSystemUsers = async (
   token: string,
   filter: SystemUserFilter,
-): Promise<PageResponse<SystemUserDTO>> => {
+): Promise<PageResponse<AdminSystemUserDTO>> => {
   try {
-    const response = await getApiClient().get<PageResponse<SystemUserDTO>>(
+    const response = await getApiClient().get<PageResponse<AdminSystemUserDTO>>(
       `users/admin/system-users`,
       {
         params: filter,
       },
     );
-    return response as any;
+    return response;
   } catch (error) {
     console.error(error);
     throw error;
