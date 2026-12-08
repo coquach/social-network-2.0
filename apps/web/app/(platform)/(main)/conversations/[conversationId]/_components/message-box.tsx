@@ -91,8 +91,9 @@ function AudioMessagePlayer({
   }, [safeAudioUrl, att.duration]);
 
   useEffect(() => {
+    const audio = audioRef.current;
     return () => {
-      audioRef.current?.pause();
+      audio?.pause();
     };
   }, []);
 
