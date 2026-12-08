@@ -338,6 +338,14 @@ export function ConversationMessageList({
     );
   }
 
+  if (rows.length === 0) {
+    return (
+      <View className="flex-1 items-center justify-center px-4">
+        <EmptyState />
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1">
       <FlashList
@@ -361,11 +369,6 @@ export function ConversationMessageList({
           }
         }}
         onEndReachedThreshold={0.2}
-        ListEmptyComponent={
-          <View className="px-4" style={{ transform: [{ scaleY: -1 }] }}>
-            <EmptyState />
-          </View>
-        }
         ListFooterComponent={
           isFetchingNextPage ? (
             <View className="pb-4 pt-2">

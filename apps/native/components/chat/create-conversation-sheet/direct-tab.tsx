@@ -22,6 +22,7 @@ type CreateDirectConversationTabProps = {
   hasQuery: boolean;
   hasNextPage?: boolean;
   isFetchingNextPage: boolean;
+  isKeyboardOpen?: boolean;
   isLoading: boolean;
   onLoadMore: () => void;
   onRemoveUser: () => void;
@@ -36,6 +37,7 @@ export function CreateDirectConversationTab({
   hasNextPage,
   hasQuery,
   isFetchingNextPage,
+  isKeyboardOpen = false,
   isLoading,
   onLoadMore,
   onRemoveUser,
@@ -45,7 +47,10 @@ export function CreateDirectConversationTab({
   return (
     <ScrollView
       className="w-full"
+      style={{ maxHeight: isKeyboardOpen ? 220 : 360 }}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={{ gap: 16, paddingBottom: 8 }}
     >
       <Controller

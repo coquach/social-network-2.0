@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
@@ -39,7 +40,8 @@ export const PostAction = React.memo(function PostAction({
   isShare = false,
   onPressComment,
 }: PostActionProps) {
-  /** ===================== THEME ===================== */
+  /** ===================== THEME & AUTH ===================== */
+  const { userId } = useAuth();
   const { resolvedTheme } = useAppTheme();
   const colors = appThemeColors[resolvedTheme];
 
@@ -147,6 +149,8 @@ export const PostAction = React.memo(function PostAction({
     return data?.post?.postId;
   }, [data, rootType]);
 
+  const isOwnPost = Boolean(userId && data?.userId && userId === data.userId);
+
   /** ===================== UI ===================== */
   const selected = reactionOptions.find((r) => r.type === selectedReaction);
 
@@ -225,7 +229,7 @@ export const PostAction = React.memo(function PostAction({
         </Pressable>
 
         {/* SHARE */}
-        {isShare && rootType === RootType.POST && (
+        {isShare && rootType === RootType.POST && !isOwnPost && (
           <Pressable
             className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
             onPress={() => {

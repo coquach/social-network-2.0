@@ -86,7 +86,61 @@ flowchart LR
 
 ---
 
-## 🚀 Quick Start
+## 📱 Hướng dẫn Cài đặt & Sử dụng (End-User & Demo Guide)
+
+> **Lưu ý dành cho Ban Giám Khảo / Người dùng cuối:** Hệ thống đã được triển khai trực tuyến (Web trên Vercel, Backend trên Azure) và đóng gói sẵn file cài đặt Android (`.apk`). Bạn có thể trải nghiệm trực tiếp mà không cần cài đặt môi trường lập trình.
+
+### 1. Truy cập & Tải ứng dụng
+
+| Nền tảng | Liên kết | Ghi chú |
+|---|---|---|
+| 🌐 **Web App (Vercel)** | [Sentimeta-web](https://sentimeta.vercel.app) | Khuyến nghị dùng trình duyệt Chrome / Edge / Safari |
+| 📱 **Android App (APK)** | [Sentimeta-v1.0.0](https://github.com/coquach/social-network-2.0/releases/tag/v1.0.0) | Yêu cầu Android 7.0+ |
+
+### 2. Tài khoản dùng thử (Demo Accounts)
+
+Bạn có thể đăng ký tài khoản mới trực tiếp bằng Email/Google qua Clerk, hoặc sử dụng tài khoản mẫu dưới đây để trải nghiệm nhanh (nhắn tin, kết bạn, tương tác nhóm):
+
+* **Tài khoản 1:**
+  * Email: `demo.user001@example.com`
+  * Mật khẩu: `DemoUser!2026001`
+* **Tài khoản 2 (dùng để test chat / kết bạn):**
+  * Email: `demo.user002@example.com`
+  * Mật khẩu: `DemoUser!2026002`
+
+### 3. Hướng dẫn cài đặt Mobile App (Android APK)
+
+1. Truy cập trang **Releases** của repository tại: [Sentimeta-v1.0.0](https://github.com/coquach/social-network-2.0/releases/tag/v1.0.0).
+2. Tải về tệp `.apk` trong mục **Assets** của bản phát hành.
+3. Mở tệp `.apk` vừa tải trên thiết bị Android (hoặc trình giả lập Android).
+4. Nếu hệ thống yêu cầu cấp quyền, chọn **Cài đặt (Settings)** → bật **Cho phép từ nguồn này (Allow from this source / Install unknown apps)**.
+5. Nhấn **Cài đặt (Install)** và mở ứng dụng **Sentimeta** sau khi hoàn tất.
+
+### 4. Hướng dẫn sử dụng các tính năng chính
+
+1. **Đăng nhập, Đăng ký & Onboarding:**
+   * Mở Web App hoặc Mobile App, chọn **Đăng nhập / Đăng ký** để đăng nhập qua Clerk (hỗ trợ Email/Mật khẩu hoặc Google, có luồng **Quên mật khẩu**).
+   * Với tài khoản mới, hoàn tất bước xác nhận chính sách (**Policy Onboarding**) và màn hình chào mừng (**Welcome**) để vào giao diện chính.
+2. **Bảng tin & Tương tác bài viết (News Feed):**
+   * Tại tab **Newfeeds**, lướt xem các bài viết được gợi ý theo mức độ quan tâm (Recommendation Engine).
+   * Nhấn nút tạo bài viết để đăng nội dung văn bản hoặc hình ảnh; nhấn vào từng bài viết để xem chi tiết, bình luận và tương tác (Khi đăng bài/bình luận ở chế độ công khai hệ thống AI sẽ thực hiện kiểm duyệt và phân tích cảm xúc bất đồng bộ).
+3. **Phân tích cảm xúc AI (Emotion Intelligence & Sentiment):**
+   * Truy cập mục **Sentiment** để theo dõi kết quả phân tích sắc thái cảm xúc tự động dựa trên nội dung bài viết và lịch sử tương tác.
+   * Xem lại lịch sử phân tích (**Sentiment History**) và chi tiết phân tích cho từng mục tiêu (**Sentiment Analysis**).
+4. **Nhắn tin Realtime, Gọi Video & AI Chatbot (Chat & Call):**
+   * Mở mục **Chat** để nhắn tin thời gian thực (WebSocket) 1-1 hoặc theo nhóm với người dùng khác.
+   * Trò chuyện trực tiếp với **AI Chatbot (RAG)** tích hợp sẵn trong giao diện chat để được tư vấn và giải đáp theo ngữ cảnh.
+   * Nhấn biểu tượng gọi trong cuộc trò chuyện để thực hiện **gọi video trực tuyến** (Stream Video).
+5. **Nhóm cộng đồng & Quản trị nhóm (Groups):**
+   * Tại mục **Groups**, tìm kiếm và gửi yêu cầu tham gia nhóm hoặc tạo nhóm mới (**Create Group**).
+   * Nếu là quản trị viên nhóm (**Admin**), có thể duyệt yêu cầu tham gia (**Join Requests**), kiểm duyệt bài viết (**Post Moderation**), phân quyền thành viên (**Members & Roles**) và theo dõi nhật ký hoạt động (**Logs**).
+6. **Tìm kiếm, Kết bạn, Thông báo & Cài đặt:**
+   * Dùng **Search** để tìm người dùng, bài viết hoặc nhóm; quản lý danh sách và lời mời kết bạn tại **Friends**.
+   * Theo dõi cập nhật mới tại **Notifications**; tuỳ chỉnh quyền riêng tư, thông báo và xem lịch sử hoạt động/kiểm duyệt tại **Profile → Settings**.
+
+---
+
+## 🚀 Quick Start (For Developers)
 
 ### 1. Start the Backend
 Ensure the `SE121-microservices` backend services and API Gateway (`:4000`) are running before starting the frontend clients.

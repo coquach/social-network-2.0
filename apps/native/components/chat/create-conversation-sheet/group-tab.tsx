@@ -28,6 +28,7 @@ type CreateGroupConversationTabProps = {
   hasQuery: boolean;
   hasNextPage?: boolean;
   isFetchingNextPage: boolean;
+  isKeyboardOpen?: boolean;
   isLoading: boolean;
   onAddUser: (user: UserDTO) => void;
   onClearAvatar: () => void;
@@ -46,6 +47,7 @@ export function CreateGroupConversationTab({
   hasNextPage,
   hasQuery,
   isFetchingNextPage,
+  isKeyboardOpen = false,
   isLoading,
   onAddUser,
   onClearAvatar,
@@ -60,7 +62,10 @@ export function CreateGroupConversationTab({
   return (
     <ScrollView
       className="w-full"
+      style={{ maxHeight: isKeyboardOpen ? 220 : 380 }}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={{ gap: 16, paddingBottom: 8 }}
     >
       <Card variant="secondary" className="rounded-[28px]">
