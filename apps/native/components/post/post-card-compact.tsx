@@ -17,7 +17,7 @@ export interface PostCardCompactProps {
   author?: UserSnapshotDTO;
 }
 
-export function PostCardCompact({ data, author }: PostCardCompactProps) {
+function PostCardCompactComponent({ data, author }: PostCardCompactProps) {
   const router = useRouter();
 
   const goToPost = React.useCallback(() => {
@@ -69,6 +69,8 @@ export function PostCardCompact({ data, author }: PostCardCompactProps) {
     </AppCard>
   );
 }
+
+export const PostCardCompact = React.memo(PostCardCompactComponent);
 
 export function PostCardCompactSkeleton() {
   return (

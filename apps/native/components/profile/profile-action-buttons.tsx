@@ -116,16 +116,24 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
 
   return (
     <>
-      <View className="mt-4 flex-row gap-2 w-full">
+      <View
+        className={`mt-4 w-full gap-2 ${
+          relationStatus === 'REQUESTED_IN' ? 'flex-col' : 'flex-row'
+        }`}
+      >
         {/* Dynamic Relation Button */}
         {relationStatus === RelationStatus.NONE && (
           <Pressable
             onPress={handleAddFriend}
             disabled={sendFriendRequest.isPending}
-            className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-primary active:opacity-85 dark:bg-app-primary-dark"
+            className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-primary px-3 active:opacity-85 dark:bg-app-primary-dark"
           >
             <Ionicons name="person-add-outline" size={18} color="#ffffff" />
-            <Text className="text-[15px] font-semibold text-white">
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              className="shrink text-[15px] font-semibold text-white"
+            >
               {sendFriendRequest.isPending ? 'Đang gửi...' : 'Thêm bạn bè'}
             </Text>
           </Pressable>
@@ -136,45 +144,63 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
           <Pressable
             onPress={handleRemoveFriend}
             disabled={removeFriend.isPending}
-            className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-rose-500 active:opacity-85"
+            className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-rose-500 px-3 active:opacity-85"
           >
             <Ionicons name="close-circle-outline" size={18} color="#ffffff" />
-            <Text className="text-[15px] font-semibold text-white">
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              className="shrink text-[15px] font-semibold text-white"
+            >
               Huỷ lời mời
             </Text>
           </Pressable>
         )}
 
         {relationStatus === 'REQUESTED_IN' && (
-          <>
+          <View className="flex-row gap-2 w-full">
             <Pressable
               onPress={handleAcceptFriend}
               disabled={acceptFriendRequest.isPending}
-              className="h-11 flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-app-primary active:opacity-85 dark:bg-app-primary-dark"
+              className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-app-primary px-3 active:opacity-85 dark:bg-app-primary-dark"
             >
-              <Text className="text-[15px] font-semibold text-white">
+              <Ionicons name="checkmark-outline" size={18} color="#ffffff" />
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+                className="shrink text-[15px] font-semibold text-white"
+              >
                 Chấp nhận
               </Text>
             </Pressable>
             <Pressable
               onPress={handleRejectFriend}
               disabled={rejectFriendRequest.isPending}
-              className="h-11 flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-rose-500 active:opacity-85"
+              className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-3 active:opacity-85"
             >
-              <Text className="text-[15px] font-semibold text-white">
+              <Ionicons name="close-outline" size={18} color="#ffffff" />
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+                className="shrink text-[15px] font-semibold text-white"
+              >
                 Từ chối
               </Text>
             </Pressable>
-          </>
+          </View>
         )}
 
         {relationStatus === RelationStatus.FRIEND && (
           <Pressable
             onPress={() => setIsOptionsVisible(true)}
-            className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-surface-elevated active:opacity-85 dark:bg-app-surface-elevated-dark"
+            className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-surface-elevated px-3 active:opacity-85 dark:bg-app-surface-elevated-dark"
           >
             <Ionicons name="checkmark-circle-outline" size={18} color="#10b981" />
-            <Text className="text-[15px] font-semibold text-emerald-500">
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              className="shrink text-[15px] font-semibold text-emerald-500"
+            >
               Bạn bè
             </Text>
           </Pressable>
@@ -184,7 +210,9 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
         <Pressable
           onPress={handleMessage}
           disabled={!canMessage || isStartingChat}
-          className={`h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl ${
+          className={`min-h-10 h-11 flex-row items-center justify-center gap-2 rounded-xl px-3 ${
+            relationStatus === 'REQUESTED_IN' ? 'w-full' : 'flex-1'
+          } ${
             canMessage
               ? 'bg-app-surface-elevated active:opacity-85 dark:bg-app-surface-elevated-dark'
               : 'bg-app-border dark:bg-app-border-dark opacity-50'
@@ -200,7 +228,9 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
                 color={canMessage ? '#334155' : '#94a3b8'}
               />
               <Text
-                className={`text-[15px] font-semibold ${canMessage ? 'text-app-fg dark:text-app-fg-dark' : 'text-app-muted-fg'}`}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+                className={`shrink text-[15px] font-semibold ${canMessage ? 'text-app-fg dark:text-app-fg-dark' : 'text-app-muted-fg'}`}
               >
                 Nhắn tin
               </Text>

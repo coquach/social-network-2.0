@@ -1,72 +1,93 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React from 'react';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import {
+  useAnimatedScrollHandler,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { useTabBarVisibility } from './tab-bar-visibility-context';
+import {
+  TAB_BAR_HIDE_DURATION,
+  TAB_BAR_SHOW_DURATION,
+  useTabBarVisibility,
+} from './tab-bar-visibility-context';
 
-const TOP_THRESHOLD = 12;
-const DELTA_THRESHOLD = 8;
+const TOP_THRESHOLD = 16;
+const DELTA_THRESHOLD = 28;
 
 export function useTabBarAutoHide() {
-  const { setIsVisible } = useTabBarVisibility();
-  const lastOffsetYRef = React.useRef(0);
-  const isVisibleRef = React.useRef(true);
-
-  const setVisibility = React.useCallback(
-    (nextVisible: boolean) => {
-      if (isVisibleRef.current === nextVisible) {
-        return;
-      }
-
-      isVisibleRef.current = nextVisible;
-      setIsVisible(nextVisible);
-    },
-    [setIsVisible],
-  );
+  const { tabBarVisibility, isTabBarHidden, setIsVisible } =
+    useTabBarVisibility();
+  const lastOffsetY = useSharedValue(0);
+  const accumulatedDelta = useSharedValue(0);
 
   useFocusEffect(
     React.useCallback(() => {
-      lastOffsetYRef.current = 0;
-      isVisibleRef.current = true;
+      lastOffsetY.value = 0;
+      accumulatedDelta.value = 0;
       setIsVisible(true);
 
       return () => {
         setIsVisible(true);
       };
-    }, [setIsVisible]),
+    }, [accumulatedDelta, lastOffsetY, setIsVisible]),
   );
 
-  const handleOffsetChange = React.useCallback(
+  const updateTabBarFromOffset = React.useCallback(
     (offsetY: number) => {
+      'worklet';
       const nextOffset = Math.max(0, offsetY);
-      const delta = nextOffset - lastOffsetYRef.current;
+      const delta = nextOffset - lastOffsetY.value;
+      lastOffsetY.value = nextOffset;
 
       if (nextOffset <= TOP_THRESHOLD) {
-        setVisibility(true);
-        lastOffsetYRef.current = nextOffset;
+        if (isTabBarHidden.value) {
+          isTabBarHidden.value = false;
+          tabBarVisibility.value = withTiming(1, {
+            duration: TAB_BAR_SHOW_DURATION,
+          });
+        }
+        accumulatedDelta.value = 0;
         return;
       }
 
-      if (delta > DELTA_THRESHOLD) {
-        setVisibility(false);
-      } else if (delta < -DELTA_THRESHOLD) {
-        setVisibility(true);
+      if (
+        (delta > 0 && accumulatedDelta.value < 0) ||
+        (delta < 0 && accumulatedDelta.value > 0)
+      ) {
+        accumulatedDelta.value = delta;
+      } else {
+        accumulatedDelta.value += delta;
       }
 
-      lastOffsetYRef.current = nextOffset;
+      if (!isTabBarHidden.value && accumulatedDelta.value > DELTA_THRESHOLD) {
+        isTabBarHidden.value = true;
+        accumulatedDelta.value = 0;
+        tabBarVisibility.value = withTiming(0, {
+          duration: TAB_BAR_HIDE_DURATION,
+        });
+      } else if (
+        isTabBarHidden.value &&
+        accumulatedDelta.value < -DELTA_THRESHOLD
+      ) {
+        isTabBarHidden.value = false;
+        accumulatedDelta.value = 0;
+        tabBarVisibility.value = withTiming(1, {
+          duration: TAB_BAR_SHOW_DURATION,
+        });
+      }
     },
-    [setVisibility],
+    [accumulatedDelta, isTabBarHidden, lastOffsetY, tabBarVisibility],
   );
 
-  const handleScroll = React.useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      handleOffsetChange(event.nativeEvent.contentOffset.y);
+  const handleScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      updateTabBarFromOffset(event.contentOffset.y);
     },
-    [handleOffsetChange],
-  );
+  });
 
   return {
-    handleOffsetChange,
+    updateTabBarFromOffset,
     handleScroll,
   };
 }

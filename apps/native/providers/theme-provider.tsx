@@ -35,7 +35,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   const systemColorScheme = useColorScheme();
   const { theme } = useUniwind();
   const [themePreference, setThemePreferenceState] =
-    React.useState<ThemePreference>('system');
+    React.useState<ThemePreference>('light');
   const [isHydrated, setIsHydrated] = React.useState(false);
 
   const applyColorScheme = React.useCallback((nextTheme: ThemePreference) => {
@@ -62,7 +62,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
         setThemePreferenceState(storedTheme);
         applyColorScheme(storedTheme);
       } else {
-        applyColorScheme('system');
+        applyColorScheme('light');
       }
 
       setIsHydrated(true);

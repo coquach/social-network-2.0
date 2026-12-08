@@ -122,14 +122,13 @@ export const NotificationCard = React.memo(function NotificationCard({
         }
       }}
     >
-      <Pressable
-        onPress={() => onPress(item, display, canExpand)}
-        className={`px-4 py-3.5 border-b border-slate-100 dark:border-app-border-dark flex-row items-start ${
-          display.isUnread
-            ? 'bg-sky-50/60 dark:bg-sky-500/10'
-            : 'bg-white dark:bg-app-bg-dark'
-        }`}
-      >
+      <View className="bg-white dark:bg-app-bg-dark">
+        <Pressable
+          onPress={() => onPress(item, display, canExpand)}
+          className={`px-4 py-3.5 border-b border-slate-100 dark:border-app-border-dark flex-row items-start ${
+            display.isUnread ? 'bg-sky-50/60 dark:bg-sky-500/10' : ''
+          }`}
+        >
         <NotificationAvatar display={display} />
 
         <View className="flex-1 min-w-0">
@@ -226,6 +225,7 @@ export const NotificationCard = React.memo(function NotificationCard({
           <Ionicons name="trash-outline" size={16} color="#94a3b8" />
         </Pressable>
       </Pressable>
+      </View>
     </ReanimatedSwipeable>
   );
 });

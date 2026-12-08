@@ -1,6 +1,6 @@
-# Sentimeta Frontend Blueprint (`social-network-2.0`)
+# Sentimeta — Cross-Platform Social Network (`social-network-2.0`)
 
-👉 **Backend Repository:** [SE121-microservices](../SE121-microservices/README.md)
+> **Backend Repository:** `SE121-microservices` (NestJS microservices, sibling repository)
 
 ## System Overview
 Sentimeta is a modern cross-platform social networking ecosystem deeply integrated with Artificial Intelligence (AI) technologies including Emotion Intelligence, Mental Health RAG Chatbots, and Personalized Recommendation Engines. The frontend architecture is organized as a Turborepo monorepo delivering parity across Web (Next.js 15 App Router) and Mobile (Expo SDK 55 React Native) through a shared business and data layer (`@repo/shared`).
@@ -53,7 +53,7 @@ flowchart LR
   - [typescript-config](./packages/typescript-config/README.md): Shared TypeScript compiler options (`base.json`, `nextjs.json`, `react-native-library.json`).
 
 ## Global Invariants
-- All client interactions with backend microservices must import DTO schemas and API clients from `[shared](./packages/shared/README.md)`.
+- All client interactions with backend microservices must import DTO schemas and API clients from [shared](./packages/shared/README.md).
 - Cross-platform UI components must use React Native primitives to preserve web and mobile layout parity.
 - Authentication tokens must be managed through Clerk session interceptors before forwarding requests to the Backend API Gateway.
 - Monorepo compilation and caching are governed by Turborepo (`turbo.json`).
@@ -67,15 +67,6 @@ flowchart LR
 - Run: `npm run typecheck`
 - Run: `npm run lint`
 - Run: `npm test`
-
----
-
-## 📸 UI Showcase
-
-| Newsfeed (Web & App) | Realtime Chat & AI Chatbot | Profile & Emotion Analytics |
-| :---: | :---: | :---: |
-| `![Newsfeed Placeholder]()` | `![Chat Placeholder]()` | `![Profile Placeholder]()` |
-| Personalized newsfeed driven by Recommendation AI. | Realtime chat messaging and empathetic AI Assistant dialogues. | User profile with integrated Emotion AI analytics and trends. |
 
 ---
 
@@ -98,11 +89,12 @@ flowchart LR
 ## 🚀 Quick Start
 
 ### 1. Start the Backend
-Refer to detailed instructions in the [SE121-microservices README](../SE121-microservices/README.md).
+Ensure the `SE121-microservices` backend services and API Gateway (`:4000`) are running before starting the frontend clients.
 
 ### 2. Start the Frontend
 
 ```bash
+git clone https://github.com/coquach/social-network-2.0.git
 cd social-network-2.0
 
 # Install dependencies
@@ -113,7 +105,7 @@ cp apps/web/.env.example apps/web/.env
 cp apps/native/.env.example apps/native/.env
 ```
 
-*Populate Clerk, Firebase, Cloudinary, and API credentials in the generated `.env` files.*
+*Populate Clerk, Stream, Firebase, Cloudinary, and API credentials in the generated `.env` files.*
 
 ```bash
 # Start all workspaces (Web & Native) in parallel
@@ -138,10 +130,11 @@ npm run ios --workspace sentimeta-native
 
 | Category | Environment Variables |
 |---|---|
-| **Clerk Auth** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| **Clerk Auth** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
 | **Clerk Routes** | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL`, `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` |
 | **Backend & WS** | `NEXT_PUBLIC_BACKEND_API_URL`, `NEXT_PUBLIC_WS_URL` |
-| **Cloudinary** | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` |
+| **Cloudinary** | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` |
+| **Stream Video** | `NEXT_PUBLIC_STREAM_API_KEY` |
 | **Firebase Push** | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_VAPID_KEY` |
 
 ### 2. Native (`apps/native/.env`)
@@ -150,7 +143,7 @@ npm run ios --workspace sentimeta-native
 |---|---|
 | **Clerk Auth** | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` |
 | **Backend & WS** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WS_URL` |
-| **Cloudinary** | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME`, `EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET` |
+| **Stream Video** | `EXPO_PUBLIC_STREAM_API_KEY` |
 
 ---
 
@@ -163,9 +156,16 @@ Run from the repository root (`social-network-2.0/`):
 | `npm run dev` | Launch all monorepo apps in development mode with Turborepo |
 | `npm run lint` | Run ESLint across all workspaces |
 | `npm run typecheck` | Run TypeScript type checks across all workspaces |
+| `npm run test` | Run Vitest unit and integration tests |
 | `npm run build` | Execute production builds across Turborepo dependency graph |
 | `npm run ci` | Run lint, typecheck, and build sequence |
 | `npm run format` | Run Prettier code formatting |
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
 
 ---
 

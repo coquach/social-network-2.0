@@ -26,6 +26,7 @@ import {
 import { ActionConfirmationCard } from "./action-confirmation-card";
 import { AssistantActionButtons } from "./assistant-action-buttons";
 import { AssistantCards } from "./assistant-cards";
+import { AssistantMarkdown } from "./assistant-markdown";
 
 export type AssistantMessageItem = {
   id: string;
@@ -269,20 +270,21 @@ export function AssistantMessageList({
                         : "mr-auto max-w-[85%] rounded-[16px] border-[1.5px] border-app-border bg-white px-3 py-2 shadow-xs dark:border-app-border-dark dark:bg-app-surface-elevated-dark"
                     }
                   >
-                    <View className="flex-row flex-wrap items-center">
-                      <Text
-                        className={
-                          isUser
-                            ? "text-sm text-white"
-                            : "text-sm text-app-fg dark:text-app-fg-dark"
-                        }
-                      >
+                    {isUser ? (
+                      <Text className="text-sm leading-5 text-white">
                         {message.content}
                       </Text>
-                      {isStreaming && (
-                        <View className="ml-1 h-4 w-1.5 bg-app-primary animate-pulse" />
-                      )}
-                    </View>
+                    ) : (
+                      <View>
+                        <AssistantMarkdown
+                          content={message.content}
+                          onNavigate={onActionNavigate}
+                        />
+                        {isStreaming && (
+                          <View className="mt-1 h-3.5 w-1.5 rounded-xs bg-app-primary animate-pulse" />
+                        )}
+                      </View>
+                    )}
                     {!isUser && (
                       <>
                         {(() => {
