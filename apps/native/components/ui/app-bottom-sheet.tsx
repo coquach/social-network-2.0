@@ -3,8 +3,8 @@ import {
   BottomSheetModal,
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
-import React, { useEffect, useRef } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Keyboard, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appThemeColors } from '~/constants/theme';
@@ -26,6 +26,7 @@ type AppBottomSheetProps = {
   keyboardBehavior?: 'interactive' | 'extend' | 'fillParent';
   keyboardBlurBehavior?: 'none' | 'restore';
   androidKeyboardInputMode?: 'adjustPan' | 'adjustResize';
+  avoidKeyboard?: boolean;
 };
 
 export function AppBottomSheet({
@@ -43,12 +44,39 @@ export function AppBottomSheet({
   keyboardBehavior = 'interactive',
   keyboardBlurBehavior = 'restore',
   androidKeyboardInputMode = 'adjustPan',
+  avoidKeyboard = false,
 }: AppBottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const { resolvedTheme } = useAppTheme();
   const colors = appThemeColors[resolvedTheme];
   const hasOpenedRef = useRef(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (!avoidKeyboard || !visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [avoidKeyboard, visible]);
 
   useEffect(() => {
     if (!visible) {
@@ -91,6 +119,7 @@ export function AppBottomSheet({
       ref={bottomSheetRef}
       index={0}
       enableDynamicSizing={true}
+      maxDynamicContentSize={Math.round(windowHeight * 0.92)}
       enablePanDownToClose={dismissible}
       keyboardBehavior={keyboardBehavior}
       keyboardBlurBehavior={keyboardBlurBehavior}
@@ -98,6 +127,7 @@ export function AppBottomSheet({
       backdropComponent={renderBackdrop}
       onDismiss={() => {
         hasOpenedRef.current = false;
+        setKeyboardHeight(0);
         Keyboard.dismiss();
         onClose();
       }}
@@ -113,7 +143,10 @@ export function AppBottomSheet({
     >
       <BottomSheetView
         style={{
-          paddingBottom: Math.max(insets.bottom, 16),
+          paddingBottom:
+            avoidKeyboard && keyboardHeight > 0
+              ? keyboardHeight + 12
+              : Math.max(insets.bottom, 16),
           alignItems: 'stretch',
         }}
         className="px-5 pt-3"

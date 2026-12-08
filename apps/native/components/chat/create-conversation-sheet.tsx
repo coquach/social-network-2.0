@@ -10,7 +10,7 @@ import { Tabs } from 'heroui-native/tabs';
 import { useToast } from 'heroui-native/toast';
 import React from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 
 import { AppBottomSheet } from '~/components/ui/app-bottom-sheet';
 import { PrimaryButton, SecondaryButton } from '~/components/ui/app-button';
@@ -48,8 +48,33 @@ export function CreateConversationSheet({
   const { mutateAsync: createConversation, isPending } =
     useCreateConversation();
   const [activeTab, setActiveTab] = React.useState<ConversationTab>('direct');
+  const [isKeyboardOpen, setIsKeyboardOpen] = React.useState(false);
   const [selectedDirectUser, setSelectedDirectUser] =
     React.useState<UserDTO | null>(null);
+
+  React.useEffect(() => {
+    if (!visible) {
+      setIsKeyboardOpen(false);
+      return;
+    }
+
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setIsKeyboardOpen(true);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setIsKeyboardOpen(false);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
   const [selectedGroupUsers, setSelectedGroupUsers] = React.useState<UserDTO[]>(
     [],
   );
@@ -261,10 +286,15 @@ export function CreateConversationSheet({
       visible={visible}
       onClose={handleDismiss}
       title="Tạo cuộc trò chuyện mới"
-      description="Bắt đầu một cuộc trò chuyện mới với một người hoặc tạo nhóm chat với nhiều người cùng lúc."
+      description={
+        isKeyboardOpen
+          ? undefined
+          : 'Bắt đầu một cuộc trò chuyện mới với một người hoặc tạo nhóm chat với nhiều người cùng lúc.'
+      }
       titleClassName="text-center"
       descriptionClassName="text-center"
       bodyClassName="mt-4"
+      avoidKeyboard
       androidKeyboardInputMode="adjustResize"
       footer={
         <View className="flex-row gap-3">
@@ -319,6 +349,7 @@ export function CreateConversationSheet({
               hasQuery={deferredDirectQuery.length > 0}
               hasNextPage={directSearch.hasNextPage}
               isFetchingNextPage={directSearch.isFetchingNextPage}
+              isKeyboardOpen={isKeyboardOpen}
               isLoading={directSearch.isLoading}
               onLoadMore={() => {
                 void directSearch.fetchNextPage();
@@ -342,6 +373,7 @@ export function CreateConversationSheet({
               hasQuery={deferredGroupQuery.length > 0}
               hasNextPage={groupSearch.hasNextPage}
               isFetchingNextPage={groupSearch.isFetchingNextPage}
+              isKeyboardOpen={isKeyboardOpen}
               isLoading={groupSearch.isLoading}
               onAddUser={handleAddGroupUser}
               onClearAvatar={clearAvatar}
