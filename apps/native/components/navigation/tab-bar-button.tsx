@@ -72,18 +72,18 @@ export function TabBarButton({
       accessibilityLabel={label}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="min-w-18 items-center justify-center py-2"
+      className="flex-1 items-center justify-center px-0.5 py-2"
     >
-      <View className="items-center">
-        <View className="relative h-12 w-16 items-center justify-center">
+      <View className="w-full items-center">
+        <View className="relative h-11 w-14 items-center justify-center">
           <Animated.View
             style={capsuleStyle}
-            className="absolute h-12 w-16 rounded-[20px]"
+            className="absolute h-11 w-14 rounded-[18px]"
           />
           <Animated.View style={iconStyle}>
             {avatarUrl ? (
               <View
-                className="h-9 w-9 overflow-hidden rounded-full"
+                className="h-8 w-8 overflow-hidden rounded-full"
                 style={{
                   borderWidth: isFocused ? 2 : 1.5,
                   borderColor: isFocused ? activeColor : inactiveColor,
@@ -98,15 +98,17 @@ export function TabBarButton({
             ) : (
               <Ionicons
                 name={icon}
-                size={26}
+                size={24}
                 color={isFocused ? activeColor : inactiveColor}
               />
             )}
           </Animated.View>
         </View>
-        <Animated.View style={labelStyle}>
+        <Animated.View style={labelStyle} className="w-full items-center px-0.5">
           <Text
-            className={`text-[11px] font-semibold ${
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.05}
+            className={`text-center text-[10px] font-semibold ${
               isFocused
                 ? 'text-app-primary dark:text-app-primary-dark'
                 : 'text-app-muted-fg dark:text-app-muted-fg-dark'

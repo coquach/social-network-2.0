@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, View, RefreshControlProps } from 'react-native';
+import { View, RefreshControlProps } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTabBarAutoHide } from '~/components/navigation/use-tab-bar-auto-hide';
 import { cn } from '~/lib/cn';
 
@@ -34,7 +35,7 @@ export function AppScrollScreen({ children, className = '', refreshControl }: Sc
   const { handleScroll } = useTabBarAutoHide();
 
   return (
-    <ScrollView
+    <Animated.ScrollView
       className={cn('flex-1 bg-app-bg dark:bg-app-bg-dark', className)}
       refreshControl={refreshControl}
       contentContainerStyle={{
@@ -50,6 +51,6 @@ export function AppScrollScreen({ children, className = '', refreshControl }: Sc
       showsVerticalScrollIndicator={false}
     >
       {children}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }

@@ -25,7 +25,9 @@ function SharePostComponent({
   return (
     <AppCard
       className={
-        compact ? 'gap-2 rounded-2xl p-3' : 'gap-2.5 rounded-3xl p-3.5'
+        compact
+          ? 'gap-2 rounded-2xl p-3 shadow-none'
+          : 'gap-2.5 rounded-3xl p-3.5 shadow-none'
       }
     >
       <PostHeader

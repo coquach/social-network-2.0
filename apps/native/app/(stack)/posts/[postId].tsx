@@ -10,6 +10,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppKeyboardAvoidingView } from '~/components/ui/app-keyboard-avoiding-view';
+import { PrimaryButton } from '~/components/ui/app-button';
+import { AppHeader } from '~/components/ui/app-header';
+import { AppScreen } from '~/components/ui/app-screen';
 
 import {
   RootType,
@@ -165,9 +168,12 @@ function PostDetailScreenContent() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator size="small" color={colors.primary} />
-      </View>
+      <AppScreen className="px-0 pt-0 pb-0">
+        <AppHeader title="Bài viết" variant="bordered" />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="small" color={colors.primary} />
+        </View>
+      </AppScreen>
     );
   }
 
@@ -215,13 +221,16 @@ function PostDetailScreenContent() {
           rootType={RootType.POST}
           listHeaderComponent={header}
           contentContainerStyle={{
-            paddingBottom: 20,
+            paddingBottom: Math.max(insets.bottom + 16, 24),
           }}
           style={{ flex: 1 }}
         />
 
         {/* INPUT (FIX CHUẨN) */}
-        <View className="pb-4 pt-1 bg-app-bg dark:bg-app-bg-dark">
+        <View
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+          className="pt-1 bg-app-bg dark:bg-app-bg-dark"
+        >
           <CommentInput
             ref={inputRef}
             rootId={post.id}
@@ -235,10 +244,40 @@ function PostDetailScreenContent() {
 
 /** ================= FALLBACK ================= */
 function PostNotFound() {
+  const router = useRouter();
+  const { resolvedTheme } = useAppTheme();
+  const colors = appThemeColors[resolvedTheme];
+
+  const handleGoBack = React.useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/');
+  }, [router]);
+
   return (
-    <View className="flex-1 items-center justify-center">
-      <Text>Không tìm thấy bài viết</Text>
-    </View>
+    <AppScreen className="px-0 pt-0 pb-0">
+      <AppHeader title="Bài viết" variant="bordered" />
+      <View className="flex-1 items-center justify-center px-6">
+        <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl bg-app-surface-elevated dark:bg-app-surface-elevated-dark">
+          <Ionicons
+            name="document-text-outline"
+            size={30}
+            color={colors.mutedForeground}
+          />
+        </View>
+        <Text className="text-center text-lg font-bold text-app-fg dark:text-app-fg-dark">
+          Bài viết không còn tồn tại
+        </Text>
+        <Text className="mt-1.5 text-center text-sm leading-5 text-app-muted-fg dark:text-app-muted-fg-dark">
+          Bài viết này có thể đã bị xóa hoặc bạn không có quyền xem.
+        </Text>
+        <PrimaryButton className="mt-6 px-6" onPress={handleGoBack}>
+          Quay lại
+        </PrimaryButton>
+      </View>
+    </AppScreen>
   );
 }
 
