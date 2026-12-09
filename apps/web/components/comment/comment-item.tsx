@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useDisReact, useReact, useComments, useUpdateComment, CommentDTO, CommentStatDTO, MediaType, ReactionType, RootType, TargetType } from '@repo/shared';
+import { useDisReact, useReact } from '@repo/shared/hooks';
+import { useComments, useUpdateComment } from '@repo/shared/hooks';
 import { Reaction, reactionMap } from '@/lib/types/reaction';
 import { cn } from '@/lib/utils';
+import { CommentDTO, CommentStatDTO } from '@repo/shared';
+import {
+  MediaType,
+  ReactionType,
+  RootType,
+  TargetType,
+} from '@repo/shared';
 import {
   useDeleteCommentModal,
   useReactionModal,
@@ -13,7 +21,7 @@ import { formatCount } from '@/utils/format-count';
 import { getTopReactions } from '@/utils/get-top-reactions';
 import { formatDistanceToNow } from 'date-fns';
 import { Edit, Flag, MessageCircle, MoreHorizontal, Trash } from 'lucide-react';
-import Image from 'next/image';
+import { CldImage } from 'next-cloudinary';
 import { toast } from 'sonner';
 import { CommentAvatar } from '../avatar';
 import { ReactionHoverPopup } from '../reaction-hover-popup';
@@ -55,11 +63,14 @@ export const CommentItem = ({
   const [showReplyInput, setShowReplyInput] = useState(false);
   const [showReplies, setShowReplies] = useState(false);
 
-  const { data: replyData, isLoading: loadingReplies } = useComments({
-    rootId,
-    rootType: rootType as any,
-    parentId: comment.id,
-  });
+  const { data: replyData, isLoading: loadingReplies } = useComments(
+    {
+      rootId,
+      rootType,
+      parentId: comment.id,
+    },
+    { enabled: showReplies }
+  );
 
   const replies = useMemo(
     () => (replyData ? replyData.pages.flatMap((p) => p.data) : []),
@@ -82,12 +93,12 @@ export const CommentItem = ({
 
   //  local selected + sync when server changes
   const [selected, setSelected] = useState<Reaction | null>(
-    findReaction(comment.reactedType as any)
+    findReaction(comment.reactedType)
   );
 
   useEffect(() => {
     // sync after refetch/invalidate
-    setSelected(findReaction(comment.reactedType as any));
+    setSelected(findReaction(comment.reactedType));
   }, [comment.reactedType]);
 
   const handleMouseEnter = () => {
@@ -115,13 +126,13 @@ export const CommentItem = ({
         if (isSame) {
           await disReact({
             targetId: comment.id,
-            targetType: TargetType.COMMENT as any,
+            targetType: TargetType.COMMENT,
           });
         } else {
           await react({
             targetId: comment.id,
-            targetType: TargetType.COMMENT as any,
-            reactionType: r.type as any,
+            targetType: TargetType.COMMENT,
+            reactionType: r.type,
           });
         }
       } catch {
@@ -143,13 +154,13 @@ export const CommentItem = ({
       if (prev) {
         await disReact({
           targetId: comment.id,
-          targetType: TargetType.COMMENT as any,
+          targetType: TargetType.COMMENT,
         });
       } else {
         await react({
           targetId: comment.id,
-          targetType: TargetType.COMMENT as any,
-          reactionType: ReactionType.LIKE as any,
+          targetType: TargetType.COMMENT,
+          reactionType: ReactionType.LIKE,
         });
       }
     } catch {
@@ -204,8 +215,7 @@ export const CommentItem = ({
     if (!editing) setDraftContent(comment.content);
   }, [comment.content, editing]); // intentionally not include editing to avoid reset while typing
 
-  const updateCommentMutation = useUpdateComment(comment.id);
-  const isPending = updateCommentMutation.isPending;
+  const { mutateAsync: updateComment, isPending } = useUpdateComment(comment.id);
 
   const onSave = useCallback(async () => {
     const next = draftContent.trim();
@@ -217,20 +227,21 @@ export const CommentItem = ({
     setLocalContent(next);
     setEditing(false);
 
-    const promise = updateCommentMutation.mutateAsync({ content: next }).catch(() => {
+    const promise = updateComment(
+      { content: next },
+      {
+        onError: () => {
           // rollback
           setLocalContent(prev);
           setDraftContent(prev);
           setEditing(true);
-          throw new Error('Cập nhật bình luận thất bại!');
-    });
+        },
+      }
+    );
 
-    toast.promise(promise, { 
-        loading: 'Đang cập nhật bình luận...',
-        success: 'Cập nhật bình luận thành công!',
-    });
+    toast.promise(promise, { loading: 'Đang cập nhật bình luận...' });
     await promise;
-  }, [draftContent, localContent, updateCommentMutation]);
+  }, [draftContent, localContent, updateComment]);
 
   // =========================
   // UI (unchanged)
@@ -316,7 +327,7 @@ export const CommentItem = ({
           {comment.media && (
             <div className="mt-2">
               {comment.media.type === MediaType.IMAGE ? (
-                <Image
+                <CldImage
                   src={comment.media.url}
                   alt=""
                   width={200}

@@ -9,7 +9,8 @@ import { NotificationDropdown } from './notification-dropdown';
 import { Search } from './search';
 import { Tabs } from './tabs';
 import { ThemeSwitcher } from './theme-switcher';
-import { Settings } from 'lucide-react';
+import { Settings, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 
 export const Navbar = () => {
   const pathname = usePathname();
@@ -32,6 +33,13 @@ export const Navbar = () => {
             <div className="h-full flex items-center">
               <ThemeSwitcher size="sm" />
             </div>
+            <Link
+              href="/assistant"
+              aria-label="Trợ lý AI"
+              className="md:hidden flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition"
+            >
+              <Sparkles className="h-4 w-4" />
+            </Link>
             {showMessageDropdown && (
               <div className="h-full">
                 <MessageDropdown />

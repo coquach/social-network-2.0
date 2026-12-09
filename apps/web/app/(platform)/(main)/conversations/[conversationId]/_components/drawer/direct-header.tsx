@@ -1,8 +1,9 @@
 'use client';
 
-import { ConversationDTO, useUser } from '@repo/shared';
+import { ConversationDTO } from '@repo/shared';
 import { useAuth } from '@clerk/nextjs';
 import { useMemo } from 'react';
+import { useUser as useGetUser } from '@repo/shared/hooks';
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ export const DirectHeader = ({
     return conversation.participants.find((p) => p !== currentUserId);
   }, [conversation.participants, currentUserId]);
 
-  const { data: otherUser, isLoading } = useUser(otherUserId ?? '', { enabled: !!otherUserId });
+  const { data: otherUser, isLoading } = useGetUser(otherUserId ?? '');
 
   const title = useMemo(() => {
     if (isLoading) return 'Đang tải...';

@@ -6,36 +6,34 @@ import { toast } from 'sonner';
 
 import { AudienceSelect } from '@/components/audience-select';
 import { LargeAvatar } from '@/components/avatar';
+import { FormTextarea } from '@/components/form/form-textarea';
+import SharedPostPreview from '@/components/post/share-post-review';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
+import { useUpdateShare } from '@repo/shared/hooks';
+import { Audience } from '@repo/shared';
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroupTextarea,
-} from '@/components/ui/input-group';
-import { LiveRegion } from '@/components/ui/live-region';
-import { cn } from '@/lib/utils';
-import { useUpdateSharePostModal } from '@/store/use-post-modal';
-import { countChars } from '@/utils/count-chars';
-import { useUpdateShare, SharePostSnapshotDTO, UpdateShareInput, Audience } from '@repo/shared';
-import {
+  SharePostSnapshotDTO,
+  UpdateShareInput,
   UpdateShareInputSchema,
-} from '@repo/shared/schemas';
+} from '@repo/shared';
+import { useUpdateShareModal } from '@/store/use-post-modal';
 
-const MAX_WORDS = 1000;
+export const UpdateSharePostModal = () => {
+  const { isOpen, closeModal, data, } = useUpdateShareModal();
 
-export const UpdateShareModal = () => {
-  const { isOpen, closeModal, data } = useUpdateSharePostModal();
 
   const snapshot = data as SharePostSnapshotDTO;
+  console.log('snapshot', snapshot);
+
   const form = useForm<UpdateShareInput>({
     defaultValues: {
       content: snapshot?.content ?? '',
@@ -43,9 +41,7 @@ export const UpdateShareModal = () => {
     },
   });
 
-  const { mutateAsync: updateShare, isPending } = useUpdateShare(
-    snapshot?.shareId ?? ''
-  );
+  const { mutateAsync: updateShare, isPending } = useUpdateShare(snapshot?.shareId ?? '');
 
   useEffect(() => {
     form.reset({
@@ -59,76 +55,50 @@ export const UpdateShareModal = () => {
     // Validate with Zod
     const result = UpdateShareInputSchema.safeParse(vals);
     if (!result.success) {
-      toast.error('Nội dung không hợp lệ');
+      toast.error('Dữ liệu không hợp lệ');
       return;
     }
-
-    const p = updateShare(vals).then(() => {
-      toast.success('Đã cập nhật bài chia sẻ!');
-      closeModal();
-    });
-
-    toast.promise(p, {
-      loading: 'Đang cập nhật...',
-    });
+    const promise = updateShare(result.data).then(() => closeModal());
+    toast.promise(promise, { loading: 'Đang cập nhật chia sẻ...' });
   };
-
-  const currentContent = form.watch('content') ?? '';
 
   return (
     <Dialog open={isOpen} onOpenChange={closeModal}>
-      <LiveRegion 
-        message={isPending ? 'Đang cập nhật...' : ''} 
-        politeness="polite"
-      />
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-xl p-0 overflow-hidden">
         <DialogHeader className="shrink-0 border-b border-sky-100 bg-white/95 px-4 py-3">
-          <DialogTitle className="text-base font-semibold text-center">
+          <DialogTitle className="text-lg font-semibold text-center">
             Chỉnh sửa chia sẻ
           </DialogTitle>
-          <DialogDescription className="text-center text-xs text-gray-500 mt-1">
-            Cập nhật nội dung hoặc chế độ hiển thị cho bài chia sẻ của bạn.
-          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="p-4">
-          <div className="flex items-center gap-3 mb-4">
-            <LargeAvatar userId={snapshot?.userId ?? ''} />
-            <div>
+        <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <div className="flex flex-row items-start gap-4 p-4">
+            <LargeAvatar userId={snapshot?.userId} hasBorder />
+
+            <div className="flex-1 space-y-2 p-2">
               <AudienceSelect
-                value={form.watch('audience') ?? Audience.PUBLIC}
-                onChange={(val) => form.setValue('audience', val as Audience)}
+                value={form.watch('audience') as Audience}
+                onChange={(val) => form.setValue('audience', val as never)}
+              />
+
+              <FormTextarea
+                id="content"
+                placeholder="Cập nhật nội dung chia sẻ..."
+                defaultValue={form.getValues('content')}
+                className="w-full resize-none bg-transparent text-sm placeholder-gray-400 text-gray-700"
+                errors={form.formState.errors}
+                {...form.register('content')}
               />
             </div>
           </div>
 
-          <InputGroup className="rounded-xl">
-            <InputGroupTextarea
-              {...form.register('content')}
-              placeholder="Nói gì đó về bài viết này..."
-              rows={4}
-              className={cn(
-                'max-h-40 resize-none overflow-y-auto min-h-10',
-                'whitespace-pre-wrap wrap-break-word'
-              )}
-              disabled={isPending}
-            />
-            <InputGroupAddon align="block-end">
-              <InputGroupText className="tabular-nums">
-                {countChars(currentContent)}/{MAX_WORDS}
-              </InputGroupText>
-            </InputGroupAddon>
-          </InputGroup>
+          {snapshot?.post && (
+            <ScrollArea className="max-h-[60vh] p-4">
+              <SharedPostPreview post={snapshot.post} />
+            </ScrollArea>
+          )}
 
-          <DialogFooter className="mt-4 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={closeModal}
-              disabled={isPending}
-            >
-              Hủy
-            </Button>
+          <DialogFooter>
             <Button
               type="submit"
               disabled={isPending}

@@ -1,10 +1,10 @@
 'use client';
-import { useConversationNav } from '@/hooks/use-conversation-nav';
+import { useConversationId } from '@/hooks/use-conversation-id';
 import { EmptyState } from './_components/empty-state';
 import clsx from 'clsx';
 
 export const Conversations = () => {
-  const { isOpen } = useConversationNav();
+  const { isOpen } = useConversationId();
   return (
     <div
       className={clsx(

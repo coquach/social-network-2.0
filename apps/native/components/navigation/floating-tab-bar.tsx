@@ -2,11 +2,7 @@ import { useUser } from '@clerk/expo';
 import type { NavigationHelpers, ParamListBase, TabNavigationState } from '@react-navigation/native';
 import React from 'react';
 import { Platform, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appThemeColors } from '~/constants/theme';
@@ -17,9 +13,6 @@ import { TabBarButton } from './tab-bar-button';
 import { useTabBarVisibility } from './tab-bar-visibility-context';
 import { useCreatePostModal } from '@repo/shared/store/useCreatePostModal';
 
-const TAB_BAR_SHOW_DURATION = 320;
-const TAB_BAR_HIDE_DURATION = 500;
-
 const TAB_META = {
   newfeeds: { label: 'Bảng tin', icon: 'newspaper-outline' as const },
   groups: { label: 'Nhóm', icon: 'people-outline' as const },
@@ -27,8 +20,8 @@ const TAB_META = {
   profile: { label: 'Cá nhân', icon: 'person-circle-outline' as const },
 };
 
-const LEFT_TABS: Array<keyof typeof TAB_META> = ['newfeeds', 'groups'];
-const RIGHT_TABS: Array<keyof typeof TAB_META> = ['sentiment', 'profile'];
+const LEFT_TABS: (keyof typeof TAB_META)[] = ['newfeeds', 'groups'];
+const RIGHT_TABS: (keyof typeof TAB_META)[] = ['sentiment', 'profile'];
 
 function isKnownTab(name: string): name is keyof typeof TAB_META {
   return name in TAB_META;
@@ -37,7 +30,11 @@ function isKnownTab(name: string): name is keyof typeof TAB_META {
 type TabBarProps = {
   state: TabNavigationState<ParamListBase>;
   navigation: NavigationHelpers<ParamListBase> & {
-    emit: (event: { type: string; target?: string; canPreventDefault?: boolean }) => { defaultPrevented: boolean };
+    emit: (event: {
+      type: string;
+      target?: string;
+      canPreventDefault?: boolean;
+    }) => { defaultPrevented: boolean };
     navigate: (name: string, params?: object) => void;
   };
 };
@@ -46,7 +43,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const { resolvedTheme } = useAppTheme();
-  const { isVisible } = useTabBarVisibility();
+  const { tabBarVisibility } = useTabBarVisibility();
   const colors = appThemeColors[resolvedTheme];
   const isCreateSheetOpen = useCreatePostModal((state) => state.isOpen);
   const openCreatePost = React.useCallback(() => {
@@ -54,13 +51,6 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
       useCreatePostModal.getState().open();
     }
   }, []);
-  const tabBarVisibility = useSharedValue(1);
-
-  React.useEffect(() => {
-    tabBarVisibility.value = withTiming(isVisible ? 1 : 0, {
-      duration: isVisible ? TAB_BAR_SHOW_DURATION : TAB_BAR_HIDE_DURATION,
-    });
-  }, [isVisible, tabBarVisibility]);
 
   const animatedTabBarStyle = useAnimatedStyle(() => {
     return {
@@ -152,30 +142,30 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
   return (
     <>
       <Animated.View
-        pointerEvents={isVisible && !isCreateSheetOpen ? 'box-none' : 'none'}
+        pointerEvents={isCreateSheetOpen ? 'none' : 'box-none'}
         className="absolute bottom-0 left-0 right-0"
         style={[
           { paddingBottom: Math.max(insets.bottom, 10) },
           animatedTabBarStyle,
         ]}
       >
-        <View className="px-4">
+        <View className="px-3">
           <View
-            className="flex-row items-end rounded-[40px] border border-app-border bg-app-surface px-3 pt-2 dark:border-app-border-dark dark:bg-app-surface-dark"
+            className="flex-row items-end rounded-[36px] border border-app-border bg-app-surface px-2 pt-2 dark:border-app-border-dark dark:bg-app-surface-dark"
             style={{
-              minHeight: 84,
+              minHeight: 80,
               paddingBottom: Platform.OS === 'ios' ? 10 : 9,
               boxShadow: '0 -10px 30px rgba(15, 23, 42, 0.08)',
             }}
           >
-            <View className="flex-1 flex-row items-end justify-between pr-2">
+            <View className="flex-1 flex-row items-end gap-0.5 pr-1">
               {LEFT_TABS.map(renderTab)}
             </View>
             <CreatePostTabButton
               isActive={isCreateSheetOpen}
               onPress={openCreatePost}
             />
-            <View className="flex-1 flex-row items-end justify-between pl-2">
+            <View className="flex-1 flex-row items-end gap-0.5 pl-1">
               {RIGHT_TABS.map(renderTab)}
             </View>
           </View>

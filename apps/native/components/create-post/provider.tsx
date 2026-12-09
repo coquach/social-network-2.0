@@ -3,6 +3,8 @@ import React from 'react';
 import {
   Audience,
   Emotion,
+  MEDIA_PURPOSE_LIMITS,
+  MediaPurpose,
   feelingMap,
   type UploadableFile,
   useCreatePost,
@@ -20,7 +22,7 @@ import type {
   CreatePostView,
 } from './types';
 
-const MAX_MEDIA = 5;
+const MAX_MEDIA = MEDIA_PURPOSE_LIMITS[MediaPurpose.POST_MEDIA].maxFilesPerBatch ?? 6;
 const MAX_WORDS = 2000;
 
 export function CreatePostProvider({

@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
-import { GroupRole } from '@repo/shared';
+import { GroupRole } from '@repo/shared/types/enums';
 
 const ADMIN_ROLES = new Set<GroupRole>([
   GroupRole.OWNER,

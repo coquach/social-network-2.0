@@ -1,9 +1,7 @@
 'use client';
 import { PostCardPreview } from '@/components/post/post-card-preview';
-import { PostSnapshotDTO, useApproveGroupPost, useRejectGroupPost } from '@repo/shared';
+import { PostSnapshotDTO } from '@repo/shared';
 import { useState } from 'react';
-import { CheckCircle, XCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +12,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { useApproveGroupPost as useApprovePostInGroup, useRejectGroupPost as useRejectPostInGroup } from '@repo/shared/hooks';
+import { CheckCircle, XCircle } from 'lucide-react';
 
 type ModerationPostSlideProps = {
   groupId: string;
@@ -25,33 +26,40 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
     null
   );
 
-  const { mutate: approve, isPending: approveMutationPending } =
-    useApproveGroupPost();
-  const { mutate: reject, isPending: rejectMutationPending } =
-    useRejectGroupPost();
+  const rawPost = post as PostSnapshotDTO & { id?: string; _id?: string };
+  const resolvedPostId = rawPost.postId ?? rawPost.id ?? rawPost._id ?? '';
+  const previewPost = post.postId ? post : { ...post, postId: resolvedPostId };
+
+  const { mutateAsync: approveMutation, isPending: approveMutationPending } =
+    useApprovePostInGroup();
+  const { mutateAsync: rejectMutation, isPending: rejectMutationPending } =
+    useRejectPostInGroup();
 
   const isProcessing = approveMutationPending || rejectMutationPending;
 
-  const handleApprove = () => {
-    approve(
-      { postId: post.postId, groupId },
-      { onSettled: () => setConfirmType(null) }
-    );
+  const handleApprove = async () => {
+    if (!resolvedPostId) return;
+    try {
+      return await approveMutation({ postId: resolvedPostId, groupId });
+    } finally {
+      return setConfirmType(null);
+    }
   };
 
-  const handleReject = () => {
-    reject(
-      { postId: post.postId, groupId },
-      { onSettled: () => setConfirmType(null) }
-    );
+  const handleReject = async () => {
+    if (!resolvedPostId) return;
+    try {
+      return await rejectMutation({ postId: resolvedPostId, groupId });
+    } finally {
+      return setConfirmType(null);
+    }
   };
-
 
   return (
     <>
       <div className="flex flex-col gap-3 max-w-[640px] w-full">
         {/* Card bài viết, không cần stats & actions */}
-        <PostCardPreview data={post} />
+        <PostCardPreview data={previewPost} />
 
         {/* Hai nút duyệt / từ chối nằm chung với card */}
         <div className="flex items-center justify-end gap-2">

@@ -194,30 +194,30 @@ export default function EmotionAnalysisScreen() {
             </Card>
 
             {/* CONTENT PREVIEW */}
-            {analysis.content ? (
-              <Card className="bg-white dark:bg-[#1e293b] rounded-[24px] p-6 shadow-sm border border-slate-200 dark:border-slate-800 mt-2">
-                <View className="mb-4 flex-row items-center justify-between">
-                  <View>
-                    <Text className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
-                      Nội dung phân tích
-                    </Text>
-                    <Text className="text-xs text-slate-500">
-                      Từ {targetType === 'POST' ? 'bài viết' : 'bình luận'} gốc
-                    </Text>
-                  </View>
-                  <View className="bg-sky-100 dark:bg-sky-900/30 px-3 py-1.5 rounded-full">
-                    <Text className="text-sky-700 dark:text-sky-400 text-xs font-bold uppercase tracking-wider">
-                      {targetType}
-                    </Text>
-                  </View>
-                </View>
-                <View className="bg-slate-50 dark:bg-black/20 p-4 rounded-[16px] border border-slate-100 dark:border-slate-800/50">
-                  <Text className="text-base text-slate-700 dark:text-slate-300 leading-6">
-                    {analysis.content.content || 'Không có nội dung văn bản.'}
+            <Card className="bg-white dark:bg-[#1e293b] rounded-[24px] p-6 shadow-sm border border-slate-200 dark:border-slate-800 mt-2">
+              <View className="mb-4 flex-row items-center justify-between">
+                <View>
+                  <Text className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
+                    Nội dung phân tích
+                  </Text>
+                  <Text className="text-xs text-slate-500">
+                    Từ {targetType === 'POST' ? 'bài viết' : 'bình luận'} gốc
                   </Text>
                 </View>
-              </Card>
-            ) : null}
+                <View className="bg-sky-100 dark:bg-sky-900/30 px-3 py-1.5 rounded-full">
+                  <Text className="text-sky-700 dark:text-sky-400 text-xs font-bold uppercase tracking-wider">
+                    {targetType}
+                  </Text>
+                </View>
+              </View>
+              <View className="bg-slate-50 dark:bg-black/20 p-4 rounded-[16px] border border-slate-100 dark:border-slate-800/50">
+                <Text className="text-base text-slate-700 dark:text-slate-300 leading-6">
+                  {analysis.content
+                    ? analysis.content.content || 'Không có nội dung văn bản.'
+                    : 'Nội dung gốc đã bị xoá hoặc không còn khả dụng.'}
+                </Text>
+              </View>
+            </Card>
 
             {/* FEEDBACK SECTION */}
             <FeedbackSection summary={analysis} />

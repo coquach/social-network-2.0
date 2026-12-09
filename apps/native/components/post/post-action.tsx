@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
@@ -39,7 +40,8 @@ export const PostAction = React.memo(function PostAction({
   isShare = false,
   onPressComment,
 }: PostActionProps) {
-  /** ===================== THEME ===================== */
+  /** ===================== THEME & AUTH ===================== */
+  const { userId } = useAuth();
   const { resolvedTheme } = useAppTheme();
   const colors = appThemeColors[resolvedTheme];
 
@@ -147,6 +149,8 @@ export const PostAction = React.memo(function PostAction({
     return data?.post?.postId;
   }, [data, rootType]);
 
+  const isOwnPost = Boolean(userId && data?.userId && userId === data.userId);
+
   /** ===================== UI ===================== */
   const selected = reactionOptions.find((r) => r.type === selectedReaction);
 
@@ -176,27 +180,29 @@ export const PostAction = React.memo(function PostAction({
         />
       )}
 
-      <View ref={actionRowRef} className="flex-row items-stretch gap-1.5">
+      <View ref={actionRowRef} className="flex-row items-stretch gap-1">
         {/* LIKE */}
         <Pressable
-          className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-transparent px-2.5 py-2.5 active:opacity-70 active:scale-[0.98]"
+          className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
           onPress={handleQuickReact}
           onLongPress={openReactionPicker}
         >
           {selected ? (
-            <Text className="text-[18px]">{selected.emoji}</Text>
+            <Text className="text-[16px]">{selected.emoji}</Text>
           ) : (
             <Ionicons
               name="thumbs-up-outline"
-              size={22}
+              size={18}
               color={colors.mutedForeground}
             />
           )}
           <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.1}
             className={
               selected
-                ? 'text-[13px] font-semibold text-app-primary'
-                : 'text-[13px] font-semibold text-app-fg'
+                ? 'shrink text-[12px] font-semibold text-app-primary dark:text-app-primary-dark'
+                : 'shrink text-[12px] font-semibold text-app-fg dark:text-app-fg-dark'
             }
           >
             {selected?.label ?? 'Thích'}
@@ -205,23 +211,27 @@ export const PostAction = React.memo(function PostAction({
 
         {/* COMMENT */}
         <Pressable
-          className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-transparent px-2.5 py-2.5 active:opacity-70 active:scale-[0.98]"
+          className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
           onPress={handleCommentPress}
         >
           <Ionicons
             name="chatbubble-outline"
-            size={22}
+            size={18}
             color={colors.mutedForeground}
           />
-          <Text className="text-[13px] font-semibold text-app-fg">
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.1}
+            className="shrink text-[12px] font-semibold text-app-fg dark:text-app-fg-dark"
+          >
             Bình luận
           </Text>
         </Pressable>
 
         {/* SHARE */}
-        {isShare && rootType === RootType.POST && (
+        {isShare && rootType === RootType.POST && !isOwnPost && (
           <Pressable
-            className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-transparent px-2.5 py-2.5 active:opacity-70 active:scale-[0.98]"
+            className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
             onPress={() => {
               if (!resolvedPostId) return;
               useShareBottomSheetStore.getState().open(resolvedPostId);
@@ -229,10 +239,14 @@ export const PostAction = React.memo(function PostAction({
           >
             <Ionicons
               name="paper-plane-outline"
-              size={22}
+              size={18}
               color={colors.mutedForeground}
             />
-            <Text className="text-[13px] font-semibold text-app-fg">
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              className="shrink text-[12px] font-semibold text-app-fg dark:text-app-fg-dark"
+            >
               Chia sẻ
             </Text>
           </Pressable>

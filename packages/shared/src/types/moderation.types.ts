@@ -6,8 +6,21 @@
 import type { PageResponse } from './common.types';
 import type { TargetType } from './enums';
 import type { CommentDTO } from './comment.types';
-import type { PostDTO } from './post.types';
+import type { PostDTO, PostModerationAction } from './post.types';
 import type { SharePostDTO } from './share.types';
+
+export interface UserTrustStatsDTO {
+  trustScore: number;
+  trustLevel: 'GOOD' | 'WARNING' | 'HIGH_RISK';
+  windowDays: number;
+  recentHardBlockCount: number;
+  recentHateSpeechCount: number;
+  recentSevereViolationCount: number;
+  recentWarningCount: number;
+  totalHardBlockCount: number;
+  totalHateSpeechCount: number;
+  totalWarningCount: number;
+}
 
 export enum AppealStatus {
   PENDING = 'PENDING',
@@ -36,6 +49,9 @@ export interface ContentModerationDTO {
   targetId: string;
   targetType: TargetType | string;
   isViolation: boolean;
+  action?: string;
+  label?: string;
+  mentalHealthSupport?: boolean;
   violations: ModerationViolationDTO[];
   maxSeverity: string;
   confidence: number;
@@ -67,6 +83,7 @@ export interface GetMyModerationQuery {
   page?: number;
   limit?: number;
   targetType?: TargetType;
+  action?: PostModerationAction;
 }
 
 export type ModerationPageResponseDTO = PageResponse<ContentModerationDTO>;

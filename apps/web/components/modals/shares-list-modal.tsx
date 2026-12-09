@@ -5,7 +5,7 @@ import { Loader2 } from '@/lib/icons';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { ScrollArea } from '../ui/scroll-area';
 
-import { usePostShares } from '@repo/shared';
+import { usePostShares } from '@repo/shared/hooks';
 import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { ErrorFallback } from '../error-fallback';

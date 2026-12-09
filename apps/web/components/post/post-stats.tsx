@@ -4,21 +4,23 @@ import {
   ReactionType,
   RootType,
   TargetType,
-  PostSnapshotDTO,
-  PostStatDTO,
-  SharePostSnapshotDTO,
-  SharePostStatDTO,
 } from '@repo/shared';
 import { MessageCircle, Repeat2 } from '@/lib/icons';
 import { useCallback, useMemo } from 'react';
+
+import { PostSnapshotDTO, PostStatDTO } from '@repo/shared';
 import {
+  SharePostSnapshotDTO,
+  SharePostStatDTO,
+} from '@repo/shared';
+import {
+  useCommentModal,
   useReactionModal,
   useShareListModal,
 } from '@/store/use-post-modal';
 import { formatCount } from '@/utils/format-count';
 import { getTopReactions } from '@/utils/get-top-reactions';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
 
 interface PostStatsProps {
   targetId: string;
@@ -36,8 +38,8 @@ export default function PostStats({
   isShare = false,
 }: PostStatsProps) {
   const reactionModal = useReactionModal();
+  const commentModal = useCommentModal();
   const shareListModal = useShareListModal();
-  const router = useRouter();
   const computed = useMemo(() => {
     if (!stats) return null;
 
@@ -72,9 +74,13 @@ export default function PostStats({
   }, [reactionModal, targetType, targetId]);
 
   const onOpenComments = useCallback(() => {
-    const path = isShare ? `/shares/${targetId}` : `/posts/${targetId}`;
-    router.push(path, { scroll: false });
-  }, [router, targetId, isShare]);
+    commentModal.openModal(
+      targetId,
+      isShare ? RootType.POST : RootType.SHARE,
+      data.userId,
+      data
+    );
+  }, [commentModal, targetId, isShare, data]);
 
   const onOpenShares = useCallback(() => {
     shareListModal.openModal(targetId);

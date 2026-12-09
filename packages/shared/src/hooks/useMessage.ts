@@ -14,12 +14,18 @@ import { useUploadOptional } from '../contexts/upload-context';
 import type { CursorPageResponse, QueryParams } from '../types/common.types';
 import type { ConversationDTO } from '../types/conversation.types';
 import { MediaType, MessageStatus, ReactionType } from '../types/enums';
+import { MediaPurpose } from '../types/media.types';
 import type { AttachmentDTO, CreateMessageInput, MessageDTO } from '../types/message.types';
 import type { UploadableFile } from '../types/upload.types';
 import {
   cancelQueries,
   invalidateQueries,
 } from '../utils/cache-utils';
+import {
+  abandonUploadedMediaBestEffort,
+  extractPublicIdsFromUploadResults,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import { queryConfigs } from '../utils/query-configs';
 import { getRecommendedUploadBatchOptions } from '../utils/upload.utils';
 import { queryKeys } from './query-keys';
@@ -126,6 +132,7 @@ export const useSendMessage = (conversationId: string) => {
             mimeType: toAttachmentMimeType(f.type, fileObj.type),
             fileName: fileObj.name || '',
             size: fileObj.size || 0,
+            duration: f.duration ?? fileObj.duration,
           };
         }) || [],
         replyTo: replyMessage,
@@ -133,6 +140,7 @@ export const useSendMessage = (conversationId: string) => {
         createdAt: now,
         updatedAt: now,
         clientStatus: 'sending',
+        clientTempId: tempId,
       };
 
       // Add optimistic message to cache      
@@ -170,16 +178,23 @@ export const useSendMessage = (conversationId: string) => {
     mutationFn: async ({ uploadFiles, ...input }) => {
       // Token injection handled by API client interceptor
       let attachments: AttachmentDTO[] = [];
+      let uploadedPublicIds: string[] = [];
 
-      // Upload files if provided and upload service available
-      if (uploadFiles && uploadFiles.length > 0 && uploadService) {
+      // Upload files if provided
+      if (uploadFiles && uploadFiles.length > 0) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
         try {
           const uploadResults = await uploadService.uploadMultiple(
             uploadFiles,
             getRecommendedUploadBatchOptions(uploadFiles, {
+              purpose: MediaPurpose.CHAT_MEDIA,
               folder: `conversations/${conversationId}/messages`,
             }),
           );
+          uploadedPublicIds = extractPublicIdsFromUploadResults(uploadResults);
 
           attachments = uploadResults.map((result) => ({
             url: result.url,
@@ -188,29 +203,36 @@ export const useSendMessage = (conversationId: string) => {
             fileName: result.fileName,
             thumbnailUrl: result.thumbnailUrl,
             size: result.size,
+            duration: result.duration,
           }));
         } catch (uploadError) {
           console.error('File upload failed:', uploadError);
-          throw new Error('Failed to upload files. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
       // Send message with attachments
-      return messageService.sendMessage({
-        ...input,
-        attachments: attachments.length > 0 ? attachments : undefined,
-      });
+      try {
+        return await messageService.sendMessage({
+          ...input,
+          attachments:
+            attachments.length > 0 ? attachments : input.attachments,
+        });
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+        throw submitError;
+      }
     },
     onSuccess: (newMessage, _variables, context) => {
       // Replace optimistic message with real message
       queryClient.setQueriesData<InfiniteData<CursorPageResponse<MessageDTO>>>(
         { queryKey: queryKeys.messages.list(newMessage.conversationId) },
         (old) => {
-          if (!old) return old;
+          if (!old || old.pages.length === 0) return old;
 
           const firstPage = old.pages[0];
           
-          // Check if real message already exists (avoid duplicates)
+          // Check if real message already exists (e.g. arrived via socket before HTTP onSuccess)
           const realMessageExists = firstPage.data.some(
             (message) => message._id === newMessage._id
           );
@@ -220,23 +242,33 @@ export const useSendMessage = (conversationId: string) => {
               pages: [
                 {
                   ...firstPage,
-                  data: firstPage.data.filter(
-                    (message) => message._id !== context?.tempId
-                  ),
+                  data: firstPage.data
+                    .filter((message) => message._id !== context?.tempId)
+                    .map((message) =>
+                      message._id === newMessage._id
+                        ? {
+                            ...newMessage,
+                            clientTempId:
+                              message.clientTempId ?? context?.tempId,
+                          }
+                        : message
+                    ),
                 },
                 ...old.pages.slice(1),
               ],
             };
           }
 
-          // Replace temp message with real message
+          // Replace temp message in-place while preserving stable clientTempId key
           return {
             ...old,
             pages: [
               {
                 ...firstPage,
                 data: firstPage.data.map((msg) =>
-                  msg._id === context?.tempId ? newMessage : msg
+                  msg._id === context?.tempId
+                    ? { ...newMessage, clientTempId: context?.tempId }
+                    : msg
                 ),
               },
               ...old.pages.slice(1),

@@ -35,7 +35,7 @@ export function addItemToInfiniteCache<T>(
   queryClient.setQueriesData<InfiniteData<CursorPageResponse<T>>>(
     { queryKey },
     (oldData) => {
-      if (!oldData) return oldData;
+      if (!isInfiniteData<T>(oldData)) return oldData;
 
       return {
         ...oldData,
@@ -71,7 +71,7 @@ export function updateItemInInfiniteCache<T>(
   queryClient.setQueriesData<InfiniteData<CursorPageResponse<T>>>(
     { queryKey, exact: false },
     (oldData) => {
-      if (!oldData) return oldData;
+      if (!isInfiniteData<T>(oldData)) return oldData;
 
       return {
         ...oldData,
@@ -106,7 +106,7 @@ export function removeItemFromInfiniteCache<T>(
   queryClient.setQueriesData<InfiniteData<CursorPageResponse<T>>>(
     { queryKey, exact: false },
     (oldData) => {
-      if (!oldData) return oldData;
+      if (!isInfiniteData<T>(oldData)) return oldData;
 
       return {
         ...oldData,
@@ -174,7 +174,7 @@ export function incrementCountInInfiniteCache<T extends Record<string, any>>(
   queryClient.setQueriesData<InfiniteData<CursorPageResponse<T>>>(
     { queryKey, exact: false },
     (oldData) => {
-      if (!oldData) return oldData;
+      if (!isInfiniteData<T>(oldData)) return oldData;
 
       return {
         ...oldData,

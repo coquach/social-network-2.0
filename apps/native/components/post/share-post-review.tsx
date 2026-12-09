@@ -5,7 +5,7 @@ import { PostCardPreview } from './post-card-preview';
 import type { PostSnapshotDTO, UserSnapshotDTO } from '@repo/shared';
 
 export interface SharePostReviewProps {
-  post: PostSnapshotDTO;
+  post?: PostSnapshotDTO | null;
   author?: UserSnapshotDTO;
 }
 
@@ -13,17 +13,12 @@ export function SharePostReview({ post, author }: SharePostReviewProps) {
   const router = useRouter();
   const { height } = useWindowDimensions();
 
-  const authorData: UserSnapshotDTO = author ?? {
-    id: post.userId,
-    firstName: '',
-    lastName: '',
-  };
-
   // navigation centralized (giống web)
+  const postId = post?.postId;
   const goToPost = React.useCallback(() => {
-    if (!post?.postId) return;
-    router.push(`/posts/${post.postId}` as never);
-  }, [post?.postId, router]);
+    if (!postId) return;
+    router.push(`/posts/${postId}` as never);
+  }, [postId, router]);
 
   // giới hạn chiều cao preview
   const maxPreviewHeight = React.useMemo(
@@ -33,6 +28,7 @@ export function SharePostReview({ post, author }: SharePostReviewProps) {
 
   // detect nested share (share của share)
   const nestedPost = React.useMemo(() => {
+    if (!post) return null;
     const candidate = (post as PostSnapshotDTO & { post?: unknown }).post;
 
     if (!candidate || typeof candidate !== 'object') return null;
@@ -41,6 +37,22 @@ export function SharePostReview({ post, author }: SharePostReviewProps) {
 
     return typeof maybePost.postId === 'string' ? maybePost : null;
   }, [post]);
+
+  if (!post || !post.postId) {
+    return (
+      <View className="rounded-2xl border border-app-border/70 bg-app-surface-elevated/50 p-4 dark:border-app-border-dark/70 dark:bg-app-surface-elevated-dark/50">
+        <Text className="text-xs italic text-app-muted-fg dark:text-app-muted-fg-dark">
+          Bài viết gốc này hiện không khả dụng hoặc đã bị gỡ bỏ.
+        </Text>
+      </View>
+    );
+  }
+
+  const authorData: UserSnapshotDTO = author ?? {
+    id: post.userId ?? '',
+    firstName: '',
+    lastName: '',
+  };
 
   return (
     <View className="gap-2.5">

@@ -4,6 +4,11 @@
  */
 
 import { getApiClient } from '../client';
+import {
+  Emotion,
+  PostGroupStatus,
+  TargetType,
+} from '../../types/enums';
 import type {
   PostDTO,
   CreatePostInput,
@@ -12,8 +17,6 @@ import type {
   CursorPageResponse,
   CreateReactionInput,
   RemoveReactionInput,
-  Emotion,
-  PostGroupStatus,
   EditHistoryDTO,
   PostSnapshotDTO,
 } from '../../types';
@@ -69,7 +72,7 @@ export const postService = {
   async getUserPosts(
     userId: string,
     params?: GetPostQueryParams,
-  ): Promise<CursorPageResponse<PostDTO>> {
+  ): Promise<CursorPageResponse<PostSnapshotDTO>> {
     return getApiClient().getCursorPage(`/posts/user/${userId}`, { params });
   },
 
@@ -96,8 +99,8 @@ export const postService = {
   async createPostInGroup(
     data: CreatePostInput,
   ): Promise<CreatePostInGroupResponse> {
-    const groupId = data.groupId;
-    return getApiClient().post(`/groups/${groupId}/posts`, data);
+    const { groupId, ...payload } = data;
+    return getApiClient().post(`/groups/${groupId}/posts`, payload);
   },
 
   /**
@@ -139,8 +142,9 @@ export const postService = {
    * React to post
    */
   async reactToPost(data: CreateReactionInput): Promise<void> {
-    return getApiClient().post(`/posts/${data.targetId}/reactions`, {
-      reactionType: data.reactionType,
+    return getApiClient().post('/reactions', {
+      ...data,
+      targetType: data.targetType ?? TargetType.POST,
     });
   },
 
@@ -148,17 +152,19 @@ export const postService = {
    * Remove reaction from post
    */
   async removeReaction(data: RemoveReactionInput): Promise<void> {
-    return getApiClient().delete(`/posts/${data.targetId}/reactions`);
+    return getApiClient().delete('/reactions', {
+      data: {
+        ...data,
+        targetType: data.targetType ?? TargetType.POST,
+      },
+    });
   },
 
   /**
    * Share post
    */
   async sharePost(data: SharePostInput): Promise<PostDTO> {
-    return getApiClient().post(`/posts/${data.postId}/share`, {
-      content: data.content,
-      audience: data.audience,
-    });
+    return getApiClient().post('/shares', data);
   },
 
   /**
@@ -168,8 +174,12 @@ export const postService = {
     postId: string,
     params?: { reactionType?: string; cursor?: string; limit?: number },
   ): Promise<CursorPageResponse<any>> {
-    return getApiClient().getCursorPage(`/posts/${postId}/reactions`, {
-      params,
+    return getApiClient().getCursorPage('/reactions', {
+      params: {
+        targetId: postId,
+        targetType: TargetType.POST,
+        ...params,
+      },
     });
   },
 

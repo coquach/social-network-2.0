@@ -20,16 +20,18 @@ import {
 } from '@/components/ui/sheet';
 
 import {
-  useUpdateConversation,
   useDeleteConversation,
-  useLeaveConversation,
   useHideConversation,
+  useLeaveConversation,
   useUnhideConversation,
-  ConversationDTO,
-  UpdateConversationInput,
+  useUpdateConversation,
 } from '@repo/shared';
 
 import { MediaItem } from '@/lib/types/media';
+import {
+  ConversationDTO,
+  UpdateConversationInput,
+} from '@repo/shared';
 import { useAuth } from '@clerk/nextjs';
 import { EyeOff, Eye, LogOut, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -77,19 +79,14 @@ export const ProfileDrawer = ({
   const handleUpdateGroup = (
     dto: UpdateConversationInput,
     media?: MediaItem,
+    publicId?: string
   ) => {
-    updateConversation({ 
-      ...dto, 
-      uploadGroupAvatar: media ? { file: media.file, type: media.type as any } : undefined 
-    });
+    updateConversation({ ...dto, uploadGroupAvatar: media }, { onSuccess: () => {} });
   };
 
   const handleDelete = () => {
-    deleteConversation(conversation._id, {
-      onSuccess: () => {
-        router.replace('/conversations');
-      }
-    });
+    deleteConversation(conversation._id);
+    router.replace('/conversations');
   };
 
   const handleLeave = () => {

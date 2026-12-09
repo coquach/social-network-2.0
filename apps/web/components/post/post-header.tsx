@@ -5,18 +5,18 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+
 import {
-  useUser,
-  TargetType,
   Audience,
   Emotion,
-  PostSnapshotDTO,
-  SharePostSnapshotDTO,
+  TargetType,
 } from '@repo/shared';
+import { PostSnapshotDTO } from '@repo/shared';
+import { SharePostSnapshotDTO } from '@repo/shared';
 import {
   useDeletePostModal,
   useUpdatePostModal,
-  useUpdateSharePostModal,
+  useUpdateShareModal,
 } from '@/store/use-post-modal';
 import { useAuth } from '@clerk/nextjs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -56,6 +56,7 @@ interface PostHeaderProps {
   audience: Audience;
   isShared?: boolean;
   showSettings?: boolean;
+  showContentWarningBadge?: boolean;
 }
 
 export default function PostHeader({
@@ -67,14 +68,14 @@ export default function PostHeader({
   audience,
   isShared,
   showSettings = true,
+  showContentWarningBadge = false,
 }: PostHeaderProps) {
   const { userId: currentUserId } = useAuth();
   const router = useRouter();
-  const { data: fetchedUser } = useUser(userId);
 
   const { openModal: deletePostModalOpen } = useDeletePostModal();
   const { openModal: updatePostModalOpen } = useUpdatePostModal();
-  const { openModal: updateSharePostModalOpen } = useUpdateSharePostModal();
+  const { openModal: updateSharePostModalOpen } = useUpdateShareModal();
 
   const isOwner = currentUserId === userId;
 
@@ -96,10 +97,11 @@ export default function PostHeader({
   }, [createdAt]);
 
   const displayName = useMemo(() => {
-    const first = fetchedUser?.firstName?.trim();
-    const last = fetchedUser?.lastName?.trim();
+    const user = data.user;
+    const first = user?.firstName?.trim();
+    const last = user?.lastName?.trim();
     return [first, last].filter(Boolean).join(' ') || 'Người dùng';
-  }, [fetchedUser?.firstName, fetchedUser?.lastName]);
+  }, [data.user]);
 
   const group = useMemo(() => {
     if (isShared) return undefined;
@@ -127,16 +129,30 @@ export default function PostHeader({
 
   const feeling = useMemo(() => {
     if (isShared) return null;
-    const emo = (data as PostSnapshotDTO).mainEmotion as Emotion | undefined;
+    const emo = (data as PostSnapshotDTO).mainEmotion as Emotion | null;
     if (!emo) return null;
     return feelingMap.get(emo) ?? null;
   }, [data, isShared]);
+
+  const secondaryFeelings = useMemo(() => {
+    if (isShared) return [];
+    const list = (data as PostSnapshotDTO).secondaryEmotions ?? [];
+    return list
+      .map((emo) => feelingMap.get(emo))
+      .filter((f) => f != null);
+  }, [data, isShared]);
+
+  const visibleSecondaryFeelings = secondaryFeelings.slice(0, 2);
+  const extraSecondaryCount = Math.max(
+    0,
+    secondaryFeelings.length - visibleSecondaryFeelings.length,
+  );
 
   return (
     <>
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <PostHeaderAvatar userId={userId} />
+          <PostHeaderAvatar userId={userId} user={data.user} />
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 min-w-0">
@@ -189,6 +205,12 @@ export default function PostHeader({
             <div className="mt-0.5 flex items-center flex-wrap gap-2 text-xs text-neutral-500">
               <span>{createdAtText}</span>
 
+              {showContentWarningBadge ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                  ⚠ Lưu ý nội dung
+                </span>
+              ) : null}
+
               <span className="text-neutral-300">•</span>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -209,6 +231,22 @@ export default function PostHeader({
                     <span className="font-medium">{feeling.name}</span>
                   </span>
                 </>
+              )}
+
+              {visibleSecondaryFeelings.map((f, index) => (
+                <span key={`${f.type}-${index}`} className="inline-flex items-center gap-1">
+                  <span className="text-neutral-300">•</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gray-50 px-2 py-0.5 text-[11px] text-neutral-500">
+                    <span>{f.emoji}</span>
+                    <span>{f.name}</span>
+                  </span>
+                </span>
+              ))}
+
+              {extraSecondaryCount > 0 && (
+                <span className="text-[11px] text-neutral-400">
+                  +{extraSecondaryCount}
+                </span>
               )}
             </div>
           </div>

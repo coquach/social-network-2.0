@@ -167,7 +167,7 @@ const getInsightTypeLabel = (type: string) => {
           />
         }
         contentContainerStyle={{
-          paddingBottom: 120,
+          paddingBottom: Math.max(insets.bottom + 110, 130),
           paddingTop: insets.top + 20,
         }}
       >

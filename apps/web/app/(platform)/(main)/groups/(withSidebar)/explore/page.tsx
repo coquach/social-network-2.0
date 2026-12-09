@@ -6,14 +6,13 @@ import { auth } from '@clerk/nextjs/server';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
 import { ExploreList } from './explore-list';
-import { queryKeys } from '@repo/shared';
 
 export const metadata: Metadata = {
   title: 'Khám phá nhóm',
-  description: 'Khám phá các cộng đồng mới trên Sentimeta.',
+  description: 'Khám phá những nhóm phù hợp với bạn.',
 };
 
-export default async function ExplorePage() {
+export default async function GroupExplorePage() {
   const { getToken } = await auth();
 
   const token = await getToken();
@@ -21,12 +20,11 @@ export default async function ExplorePage() {
     redirect('/sign-in');
   }
   const queryClient = getQueryClient();
-  await queryClient.prefetchInfiniteQuery({
-    queryKey: queryKeys.groups.recommended(),
-    queryFn: async ({ pageParam }) => {
-      return await getCachedRecommendedGroups(token, { limit: 10, cursor: pageParam as string | undefined });
+  queryClient.prefetchQuery({
+    queryKey: ['my-groups'],
+    queryFn: async () => {
+      return await getCachedRecommendedGroups({ limit: 10 });
     },
-    initialPageParam: undefined as string | undefined,
   });
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
@@ -38,4 +36,3 @@ export default async function ExplorePage() {
     </HydrationBoundary>
   );
 }
-

@@ -11,7 +11,7 @@ type Props = {
 };
 
 const isVideoMedia = (item: MediaDTO) => {
-  if (item.type === 'video') {
+  if (item.type === MediaType.VIDEO) {
     return true;
   }
 

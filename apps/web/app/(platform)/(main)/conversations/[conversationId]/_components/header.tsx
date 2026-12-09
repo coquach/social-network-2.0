@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Ellipsis, Search } from 'lucide-react';
 import { MdCall } from 'react-icons/md';
@@ -8,90 +8,46 @@ import { IoMdVideocam } from 'react-icons/io';
 import { useAuth } from '@clerk/nextjs';
 import { formatDistanceToNow } from 'date-fns';
 import { vi as viVN } from 'date-fns/locale';
-import { useQueryClient } from '@tanstack/react-query';
 
-import {
-  ConversationDTO,
-  useUser,
-  usePresenceStore,
-  CallType,
-  queryKeys,
-} from '@repo/shared';
-import { ProfileDrawer } from './drawer/profile-drawer';
-import { useCallActions } from '@/hooks/use-call-actions';
+import { CallType, ConversationDTO, useCallStore, usePresenceStore } from '@repo/shared';
+import { useUser as useGetUser } from '@repo/shared/hooks';
 import { toast } from 'sonner';
-import { useSocket } from '@/components/providers/socket-provider';
 
+import { useCallActions } from '@/hooks/use-call-actions';
+import { ProfileDrawer } from './drawer/profile-drawer';
 import { GroupAvatar } from '../../_components/group-avatar';
 import { DirectAvatar } from '../../_components/direct-avatar';
 
 export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
   const { userId: currentUserId } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { chatSocket } = useSocket();
-  const queryClient = useQueryClient();
-
-  const { startCall, joinOngoingCall, endCall } = useCallActions();
-
-  useEffect(() => {
-    if (!chatSocket || !conversation._id) return;
-
-    const onCallInvite = (payload: any) => {
-      if (payload.conversationId === conversation._id) {
-        queryClient.setQueryData(
-          queryKeys.conversations.detail(conversation._id),
-          (old: any) => old ? { ...old, activeCallId: payload.id || payload._id } : old
-        );
-      }
-    };
-
-    const onCallEnded = (payload: any) => {
-      if (payload.conversationId === conversation._id) {
-        queryClient.setQueryData(
-          queryKeys.conversations.detail(conversation._id),
-          (old: any) => old ? { ...old, activeCallId: undefined } : old
-        );
-      }
-    };
-
-    chatSocket.on('call.invite', onCallInvite);
-    chatSocket.on('call.ended', onCallEnded);
-
-    return () => {
-      chatSocket.off('call.invite', onCallInvite);
-      chatSocket.off('call.ended', onCallEnded);
-    };
-  }, [chatSocket, conversation._id, queryClient]);
+  const { startCall } = useCallActions();
+  const activeCall = useCallStore((s) => s.activeCall);
+  const outgoingCall = useCallStore((s) => s.outgoingCall);
+  const incomingCall = useCallStore((s) => s.incomingCall);
+  const isCallBusy = Boolean(activeCall || outgoingCall || incomingCall);
 
   const handleStartCall = async (type: CallType) => {
-    if (!conversation._id) return;
     const result = await startCall(conversation._id, type);
-    if (!result.ok) {
+    if (!result.ok && result.message) {
       toast.error(result.message);
     }
-  };
-
-  const handleJoinCall = async () => {
-    if (!conversation.activeCallId) return;
-    await joinOngoingCall(conversation.activeCallId);
   };
 
   /** ----------- OTHER USER (1–1) ----------- */
   const otherUserId = useMemo(() => {
     if (conversation.isGroup) return undefined;
     const others = conversation.participants.filter(
-      (participant) => participant !== currentUserId,
+      (participant) => participant !== currentUserId
     );
     return others[0];
   }, [conversation.isGroup, conversation.participants, currentUserId]);
 
-  const { data: otherUser } = useUser(otherUserId ?? '', {
-    enabled: !!otherUserId,
-  });
+  const { data: otherUser } = useGetUser(otherUserId ?? '');
 
   /** ----------- PRESENCE (1–1) ----------- */
   const presence = usePresenceStore((state) =>
-    otherUserId ? state.getById(otherUserId) : undefined,
+    otherUserId ? state.getById(otherUserId) : undefined
   );
 
   /** ----------- TITLE ----------- */
@@ -186,8 +142,8 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
         presence?.status === 'online'
           ? 'bg-green-500'
           : presence?.status === 'away'
-            ? 'bg-yellow-500'
-            : 'bg-gray-400'
+          ? 'bg-yellow-500'
+          : 'bg-gray-400'
       }
     `}
                   />
@@ -198,46 +154,29 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
           )}
         </div>
 
-        <div className="flex items-center gap-4 text-sky-500 cursor-pointer transition">
-          <Search size={24} className="hover:text-sky-600" />
-          
-          {conversation.activeCallId ? (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleJoinCall}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-1.5 rounded-full flex items-center gap-1.5 transition duration-200 shadow-sm"
-              >
-                <IoMdVideocam size={16} />
-                <span>Tham gia</span>
-              </button>
-              <button
-                onClick={() => {
-                  endCall(conversation.activeCallId, conversation.isGroup);
-                }}
-                className="bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm px-4 py-1.5 rounded-full flex items-center gap-1.5 transition duration-200 shadow-sm"
-                title="Kết thúc phiên gọi hiện tại"
-              >
-                <MdCall size={16} />
-                <span>Kết thúc</span>
-              </button>
-            </div>
-          ) : (
-            <>
-              <MdCall
-                size={24}
-                className="hover:text-sky-600"
-                onClick={() => handleStartCall(CallType.AUDIO)}
-              />
-              <IoMdVideocam
-                size={24}
-                className="hover:text-sky-600"
-                onClick={() => handleStartCall(CallType.VIDEO)}
-              />
-            </>
-          )}
-
+        <div className="flex items-center gap-4 text-sky-500 transition">
+          <button
+            type="button"
+            disabled={isCallBusy}
+            onClick={() => void handleStartCall(CallType.AUDIO)}
+            aria-label="Gọi thoại"
+            className="cursor-pointer hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <MdCall size={24} />
+          </button>
+          <button
+            type="button"
+            disabled={isCallBusy}
+            onClick={() => void handleStartCall(CallType.VIDEO)}
+            aria-label="Gọi video"
+            className="cursor-pointer hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <IoMdVideocam size={24} />
+          </button>
+          <Search size={24} className="cursor-pointer hover:text-sky-600" />
           <Ellipsis
             size={32}
+            className="cursor-pointer hover:text-sky-600"
             onClick={() => {
               setDrawerOpen(true);
             }}

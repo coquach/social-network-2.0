@@ -1,13 +1,15 @@
 'use client';
 
-import { RootType, TargetType, PostSnapshotDTO } from '@repo/shared';
+import { RootType, TargetType } from '@repo/shared';
+import { PostSnapshotDTO } from '@repo/shared';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { TextCollapse } from '../text-collapse';
 import { Skeleton } from '../ui/skeleton';
 import PostActions from './post-action';
 import PostHeader from './post-header';
 import PostMedia from './post-media';
+import { PostSupportBanner, PostWarningNotice } from './post-moderation';
 import PostStats from './post-stats';
 
 interface PostCardFullProps {
@@ -18,15 +20,16 @@ interface PostCardFullProps {
  * Full-featured post card with stats and actions.
  * Use for main feed displays where users can interact with posts.
  */
-export const PostCardFull = ({ data }: PostCardFullProps) => {
+const PostCardFullComponent = ({ data }: PostCardFullProps) => {
   const router = useRouter();
+
   const goToPost = useCallback(() => {
     if (!data?.postId) return;
-    router.push(`/posts/${data.postId}`, { scroll: false });
+    router.push(`/posts/${data.postId}`);
   }, [router, data?.postId]);
 
   return (
-    <article className="w-full rounded-2xl border border-gray-100 bg-white p-4 sm:p-6 space-y-4">
+    <article className="w-full rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 transition-shadow duration-200 hover:shadow-md">
       <PostHeader
         data={data}
         postId={data.postId}
@@ -34,14 +37,30 @@ export const PostCardFull = ({ data }: PostCardFullProps) => {
         audience={data.audience}
         createdAt={data.createdAt}
       />
-      <TextCollapse
-        text={data.content}
-        maxLength={100}
-        className="min-w-0 text-[15px] leading-6 text-slate-800"
-        textClassName="wrap-break-word"
-        buttonClassName="mt-1 text-sm"
+
+      {data.needsMentalSupport ? (
+        <PostSupportBanner postId={data.postId} authorId={data.userId} />
+      ) : null}
+
+      <div className="space-y-4">
+        <TextCollapse
+          text={data.content}
+          maxLength={100}
+          className="min-w-0 text-[15px] leading-6 text-card-foreground"
+          textClassName="wrap-break-word"
+          buttonClassName="mt-1 text-sm"
+        />
+        <PostMedia media={data.mediaPreviews} onClick={goToPost} />
+      </div>
+
+      <PostWarningNotice
+        authorId={data.userId}
+        hasWarning={data.hasWarning}
+        warningReason={data.warningReason}
+        needsMentalSupport={data.needsMentalSupport}
+        moderationAction={data.moderationAction}
       />
-      <PostMedia media={data.mediaPreviews} onClick={goToPost} />
+
       <PostStats
         targetId={data.postId}
         targetType={TargetType.POST}
@@ -60,47 +79,73 @@ export const PostCardFull = ({ data }: PostCardFullProps) => {
   );
 };
 
-PostCardFull.Skeleton = function PostCardFullSkeleton() {
+function PostCardFullSkeleton() {
   return (
-    <div className="bg-white rounded-xl shadow p-4 sm:p-8 space-y-4 w-full animate-pulse">
+    <div className="bg-card rounded-2xl border border-border p-4 sm:p-8 space-y-4 w-full">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Skeleton className="h-10 w-10 rounded-full" />
+        <div className="skeleton-shimmer h-10 w-10 rounded-full" />
         <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="h-3 w-1/4" />
+          <div className="skeleton-shimmer h-4 w-1/3" />
+          <div className="skeleton-shimmer h-3 w-1/4" />
         </div>
       </div>
 
       {/* Content */}
       <div className="space-y-2">
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-5/6" />
-        <Skeleton className="h-3 w-4/6" />
+        <div className="skeleton-shimmer h-3 w-full" />
+        <div className="skeleton-shimmer h-3 w-5/6" />
+        <div className="skeleton-shimmer h-3 w-4/6" />
       </div>
 
       {/* Media preview */}
       <div className="grid grid-cols-2 gap-1">
-        <Skeleton className="w-full h-48 rounded-lg" />
-        <Skeleton className="w-full h-48 rounded-lg" />
+        <div className="skeleton-shimmer w-full h-48 rounded-lg" />
+        <div className="skeleton-shimmer w-full h-48 rounded-lg" />
       </div>
+
       {/* Stat */}
-      <div className="flex items-center justify-between text-sm text-gray-600">
-        <div className="flex items-center gap-2">
-          <Skeleton className="w-16 h-4 rounded" />
-        </div>
+      <div className="flex items-center justify-between">
+        <div className="skeleton-shimmer w-16 h-4 rounded" />
         <div className="flex items-center gap-4">
-          <Skeleton className="w-12 h-4 rounded" />
-          <Skeleton className="w-12 h-4 rounded" />
+          <div className="skeleton-shimmer w-12 h-4 rounded" />
+          <div className="skeleton-shimmer w-12 h-4 rounded" />
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex justify-between pt-2 border-t border-gray-100">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-4 w-16" />
+      <div className="flex justify-between pt-2 border-t border-border">
+        <div className="skeleton-shimmer h-4 w-16" />
+        <div className="skeleton-shimmer h-4 w-16" />
+        <div className="skeleton-shimmer h-4 w-16" />
       </div>
     </div>
   );
-};
+}
+
+export const PostCardFull = Object.assign(
+  React.memo(PostCardFullComponent, (prev, next) => {
+    return (
+      prev.data.postId === next.data.postId &&
+      prev.data.user?.id === next.data.user?.id &&
+      prev.data.user?.firstName === next.data.user?.firstName &&
+      prev.data.user?.lastName === next.data.user?.lastName &&
+      prev.data.user?.avatarUrl === next.data.user?.avatarUrl &&
+      prev.data.content === next.data.content &&
+      prev.data.audience === next.data.audience &&
+      prev.data.reactedType === next.data.reactedType &&
+      prev.data.mediaRemaining === next.data.mediaRemaining &&
+      prev.data.mediaPreviews?.length === next.data.mediaPreviews?.length &&
+      prev.data.postStat?.reactions === next.data.postStat?.reactions &&
+      prev.data.postStat?.comments === next.data.postStat?.comments &&
+      prev.data.postStat?.shares === next.data.postStat?.shares &&
+      prev.data.hasWarning === next.data.hasWarning &&
+      prev.data.warningReason === next.data.warningReason &&
+      prev.data.needsMentalSupport === next.data.needsMentalSupport &&
+      prev.data.moderationAction === next.data.moderationAction
+    );
+  }),
+  {
+    Skeleton: PostCardFullSkeleton,
+  }
+);

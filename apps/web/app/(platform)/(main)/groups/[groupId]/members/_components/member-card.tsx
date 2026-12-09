@@ -1,6 +1,7 @@
 import { AvatarWithStatus } from '@/components/avatar';
 import { cn } from '@/lib/utils';
-import { GroupRole, GroupMemberDTO } from '@repo/shared';
+import { GroupRole } from '@repo/shared/types/enums';
+import { GroupMemberDTO } from '@repo/shared';
 
 type MemberCardProps = {
   member: GroupMemberDTO;

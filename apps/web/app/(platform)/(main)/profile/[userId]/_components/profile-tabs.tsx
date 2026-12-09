@@ -1,91 +1,43 @@
-﻿'use client';
+'use client';
 
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useCallback, useMemo } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
-type ProfileTabId = 'posts' | 'friends' | 'shared';
-
-interface ProfileTab {
-  id: ProfileTabId;
-  label: string;
-  segment: string;
-}
-
-const TABS: ProfileTab[] = [
-  {
-    id: 'posts',
-    label: 'Bài đăng',
-    segment: '',
-  },
-
-  {
-    id: 'shared',
-    label: 'Đã chia sẻ',
-    segment: '/shared',
-  },
-  {
-    id: 'friends',
-    label: 'Bạn bè',
-    segment: '/friends',
-  },
+const tabs = [
+  { label: 'Bài đăng', segment: '' },
+  { label: 'Đã chia sẻ', segment: '/shared' },
+  { label: 'Bạn bè', segment: '/friends' },
 ];
 
-export const ProfileTabs = () => {
-  const { userId } = useParams<{ userId: string }>() as { userId: string };
+export const ProfileTabs = ({ userId }: { userId: string }) => {
   const pathname = usePathname();
-  const router = useRouter();
-  const basePath = useMemo(() => {
-    if (!userId) return '';
-    return `/profile/${userId}`;
-  }, [userId]);
-
-  const handleTabClick = useCallback(
-    (tab: ProfileTab) => {
-      if (!basePath) return;
-      const href = `${basePath}${tab.segment}`;
-      if (href === pathname) return;
-      router.push(href);
-    },
-    [basePath, pathname, router],
-  );
-
-  const getIsActive = (tab: ProfileTab) => {
-    if (!basePath) return false;
-    const href = `${basePath}${tab.segment}`;
-    if (tab.id === 'posts') {
-      return pathname === basePath;
-    }
-    return pathname === href;
-  };
 
   return (
-    <div className="border-t border-slate-100">
-      <div className="border-b bg-white">
-        <div className="px-4 md:px-6">
-          <div className="overflow-x-auto">
-            <ul className="flex min-w-max flex-nowrap space-x-6 md:space-x-8">
-              {TABS.map((tab) => {
-                const isActive = getIsActive(tab);
+    <nav aria-label="Nội dung trang cá nhân" className="border-t border-slate-100 px-4 sm:px-6 md:px-8">
+      <ul className="flex gap-5 sm:gap-8">
+        {tabs.map(({ label, segment }) => {
+          const href = `/profile/${userId}${segment}`;
+          const isActive = pathname === href;
 
-                return (
-                  <li
-                    key={tab.id}
-                    onClick={() => handleTabClick(tab)}
-                    className={[
-                      'cursor-pointer whitespace-nowrap border-b-2 py-3 text-sm transition-colors md:py-4 md:text-base',
-                      isActive
-                        ? 'border-sky-500 text-sky-500 font-medium'
-                        : 'border-transparent text-gray-600 hover:border-sky-500/90 hover:text-sky-500/90',
-                    ].join(' ')}
-                  >
-                    {tab.label}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+          return (
+            <li key={segment}>
+              <Link
+                href={href}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'block whitespace-nowrap border-b-[3px] px-0.5 py-3 text-sm font-medium transition-colors sm:py-3.5',
+                  isActive
+                    ? 'border-cyan-500 text-sky-800'
+                    : 'border-transparent text-slate-600 hover:border-cyan-200 hover:text-sky-800',
+                )}
+              >
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 };

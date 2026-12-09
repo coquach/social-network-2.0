@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
-import { useGroupLogs, GroupRole, GroupEventLog, GroupPermission } from '@repo/shared';
+import { useGroupLogs } from '@repo/shared';
+
+import { GroupRole } from '@repo/shared/types/enums';
 
 import {
   Select,
@@ -14,6 +16,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GroupEventLog } from "@repo/shared";
+import { GroupPermission } from '@repo/shared/types/enums';
 import { LogRow } from './log-row';
 
 // ===== single source of truth =====

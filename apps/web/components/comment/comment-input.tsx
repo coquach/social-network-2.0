@@ -1,8 +1,11 @@
 'use client';
 
-import { useCreateComment, CreateCommentInput, CreateCommentInputSchema, MediaType, RootType } from '@repo/shared';
+import { useCreateComment } from '@repo/shared/hooks';
 import { MediaItem } from '@/lib/types/media';
 import { cn } from '@/lib/utils';
+import { CreateCommentInputSchema as CommentSchema } from '@repo/shared/schemas';
+import type { CreateCommentInput as CreateCommentForm } from '@repo/shared';
+import { MediaType, RootType } from '@repo/shared';
 import { useAuth } from '@clerk/nextjs';
 import { useForm } from '@tanstack/react-form';
 import {
@@ -61,18 +64,21 @@ export const CommentInput = ({
   const imgInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
 
-  const preview = useMemo(
-    () => (media ? URL.createObjectURL(media.file) : null),
-    [media]
-  );
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, [preview]);
+  const [preview, setPreview] = useState<string | null>(null);
 
-  const createCommentMutation = useCreateComment();
-  const isPending = createCommentMutation.isPending;
+  useEffect(() => {
+    if (!media) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(media.file);
+    setPreview(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [media]);
+
+  const { mutateAsync: createComment, isPending } = useCreateComment();
 
   const form = useForm({
     defaultValues: {
@@ -80,45 +86,49 @@ export const CommentInput = ({
       rootType,
       parentId,
       content: '',
-    } satisfies CreateCommentInput,
+    } satisfies CreateCommentForm,
 
     validators: {
       onSubmit: ({ value }) => {
-        const result = CreateCommentInputSchema.safeParse(value);
+        const result = CommentSchema.safeParse(value);
         if (result.success) return undefined;
         return result.error.issues.map((i) => i.message);
       },
     },
 
     onSubmit: async ({ value }) => {
-      const input = {
-        rootId: value.rootId,
-        rootType: value.rootType as any,
-        parentId: value.parentId,
-        content: value.content.trim(),
-        uploadFile: media ? { file: media.file, type: media.type as any } : undefined,
-      };
+      const promise = createComment(
+        {
+            rootId: value.rootId,
+            rootType: value.rootType,
+            parentId: value.parentId,
+            content: value.content.trim(),
+          uploadFile: media,
+        },
+        {
+          onSuccess: () => {
+            form.reset({
+              rootId,
+              rootType,
+              parentId,
+              content: '',
+            });
+            setMedia(undefined);
 
-      const promise = createCommentMutation.mutateAsync(input).then(() => {
-        form.reset({
-          rootId,
-          rootType,
-          parentId,
-          content: '',
-        });
-        setMedia(undefined);
+            if (imgInputRef.current) imgInputRef.current.value = '';
+            if (videoInputRef.current) videoInputRef.current.value = '';
+          },
+        }
+      );
 
-        if (imgInputRef.current) imgInputRef.current.value = '';
-        if (videoInputRef.current) videoInputRef.current.value = '';
-        toast.success('Bình luận đã được tạo thành công!');
+      toast.promise(promise, {
+        loading: 'Đang đăng bình luận...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bình luận thất bại. Vui lòng thử lại.',
       });
-
-      toast.promise(promise, { loading: 'Đang đăng bình luận...' });
-      try {
-        await promise;
-      } catch (error) {
-        // Error handled by toast/mutation
-      }
+      await promise;
     },
   });
 

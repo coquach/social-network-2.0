@@ -179,11 +179,17 @@ export function ResultSection({
         </View>
 
         {!hasQuery ? (
-          <Card.Description className="text-app-surface">{emptyLabel}</Card.Description>
+          <Text className="text-sm leading-5 text-app-fg/75 dark:text-app-fg-dark/80">
+            {emptyLabel}
+          </Text>
         ) : isLoading ? (
-          <Card.Description>Đang tìm người dùng...</Card.Description>
+          <Text className="text-sm leading-5 text-app-fg/75 dark:text-app-fg-dark/80">
+            Đang tìm người dùng...
+          </Text>
         ) : users.length === 0 ? (
-          <Card.Description>Không tìm thấy kết quả phù hợp.</Card.Description>
+          <Text className="text-sm leading-5 text-app-fg/75 dark:text-app-fg-dark/80">
+            Không tìm thấy kết quả phù hợp.
+          </Text>
         ) : (
           <View className="gap-2">
             {users.map((user) => renderUser(user))}

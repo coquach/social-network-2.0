@@ -8,6 +8,7 @@ import {
   useUserPosts,
   useUserShares,
   type SharePostSnapshotDTO,
+  type UserSnapshotDTO,
 } from '@repo/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
@@ -58,6 +59,16 @@ export default function OtherUserProfileScreen() {
   const coverImage =
     user?.coverImage?.url || user?.coverImageUrl || DEFAULT_COVER;
   const bioText = user?.bio?.trim() || DEFAULT_BIO;
+
+  const userSnapshot = React.useMemo<UserSnapshotDTO | undefined>(() => {
+    if (!user) return undefined;
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      avatarUrl: user.avatarUrl,
+    };
+  }, [user?.id, user?.firstName, user?.lastName, user?.avatarUrl]);
 
   // Quyền riêng tư & Block: Khoá trang cá nhân
   const isPrivate =
@@ -393,11 +404,16 @@ export default function OtherUserProfileScreen() {
   const renderItem = React.useCallback(
     ({ item }: { item: ProfileFeedItem }) => {
       if (item.type === 'post') {
-        return <PostCardFull data={toPostSnapshot(item.data)} />;
+        return (
+          <PostCardFull
+            data={toPostSnapshot(item.data)}
+            author={userSnapshot}
+          />
+        );
       }
-      return <SharePost data={item.data} />;
+      return <SharePost data={item.data} author={userSnapshot} />;
     },
-    [],
+    [userSnapshot],
   );
 
   const keyExtractor = React.useCallback((item: ProfileFeedItem) => {

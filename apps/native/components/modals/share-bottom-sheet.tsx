@@ -25,6 +25,44 @@ const shareAudienceOptions: ShareAudienceOption[] = [
   { value: Audience.FRIENDS, label: 'Bạn bè' },
 ];
 
+type ApiErrorLike = {
+  response?: {
+    status?: number;
+    data?: {
+      message?: string | string[];
+    };
+  };
+};
+
+function getShareErrorMessage(error: unknown): string {
+  const apiError = error as ApiErrorLike | null | undefined;
+  const status = apiError?.response?.status;
+  const rawMessage = apiError?.response?.data?.message;
+  const serverMessage = Array.isArray(rawMessage) ? rawMessage[0] : rawMessage;
+  const normalized =
+    typeof serverMessage === 'string' ? serverMessage.trim().toLowerCase() : '';
+
+  if (normalized === 'cannot share your own post') {
+    return 'Bạn không thể chia sẻ bài viết của chính mình.';
+  }
+
+  if (status === 409) {
+    return normalized.includes('already')
+      ? 'Bạn đã chia sẻ bài viết này rồi.'
+      : 'Bạn không thể chia sẻ bài viết của chính mình hoặc bài viết này đã được chia sẻ.';
+  }
+
+  if (status === 404) {
+    return 'Bài viết không còn tồn tại.';
+  }
+
+  if (status === 403) {
+    return 'Bạn không có quyền chia sẻ bài viết này.';
+  }
+
+  return 'Chia sẻ thất bại, vui lòng thử lại.';
+}
+
 export function ShareBottomSheet() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -136,10 +174,7 @@ export function ShareBottomSheet() {
         close();
       }, 150);
     } catch (error) {
-      const errorMsg =
-        error instanceof Error
-          ? error.message
-          : 'Chia sẻ thất bại, vui lòng thử lại';
+      const errorMsg = getShareErrorMessage(error);
 
       toast.show({
         duration: 3000,

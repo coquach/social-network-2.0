@@ -39,6 +39,16 @@ export const getNotificationRoute = (
     return '/notifications';
   }
 
+  // 0. Prefer backend actionUrl on web if it is a valid internal path
+  if (
+    platform === 'web' &&
+    'actionUrl' in data &&
+    typeof data.actionUrl === 'string' &&
+    data.actionUrl.startsWith('/')
+  ) {
+    return data.actionUrl;
+  }
+
   // 1. Extract type
   const type = typeof data.type === 'string' ? data.type : '';
   if (!type) {
@@ -62,13 +72,21 @@ export const getNotificationRoute = (
     actorId = flatData.actorId;
   }
 
-  // 3. Chat / Message / Call routing
+  // 3. Chat / Message / Call / Proactive Intervention routing
+  if (type === 'proactive_intervention') {
+    return platform === 'native' ? '/(main)/sentiment' : '/emotions';
+  }
+
   if (type === 'call') {
     return '/chat/call';
   }
 
   if (type === 'message' || (!targetId && conversationId)) {
-    return conversationId ? `/chat/${conversationId}` : '/notifications';
+    if (!conversationId) {
+      return '/notifications';
+    }
+
+    return platform === 'web' ? `/conversations/${conversationId}` : `/chat/${conversationId}`;
   }
 
   // 4. Platform-specific routing mapping

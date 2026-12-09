@@ -40,10 +40,17 @@ export default function SettingsIndexPage() {
         },
         {
           id: 'privacy-policy',
-          label: 'Chính sách bảo mật',
+          label: 'Chính sách quyền riêng tư',
           icon: <Shield className="h-5 w-5 text-emerald-500" />,
           description: 'Tìm hiểu cách chúng tôi bảo vệ dữ liệu của bạn',
           href: '/settings/privacy-policy',
+        },
+        {
+          id: 'terms-of-service',
+          label: 'Điều khoản sử dụng',
+          icon: <Shield className="h-5 w-5 text-sky-500" />,
+          description: 'Xem các điều khoản sử dụng Sentimeta',
+          href: '/settings/terms-of-service',
         },
       ],
     },

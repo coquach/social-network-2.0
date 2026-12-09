@@ -38,24 +38,26 @@ const toneStyles: Record<
   }
 > = {
   own: {
-    cardContainer: "bg-white/14",
-    bubbleContainer: "bg-white/12",
-    title: "text-white/85",
+    cardContainer: "border border-white/25 bg-sky-600/55 dark:bg-sky-700/60",
+    bubbleContainer: "border border-white/25 bg-sky-600/55 dark:bg-sky-700/60",
+    title: "text-sky-100",
     body: "text-white",
     iconColor: "#ffffff",
-    thumbnailBorder: "border-white/20",
+    thumbnailBorder: "border-white/30",
     closeIconColor: "#ffffff",
-    accent: "bg-white/75",
+    accent: "bg-white",
   },
   other: {
-    cardContainer: "bg-slate-100 dark:bg-slate-700/70",
-    bubbleContainer: "bg-slate-100 dark:bg-slate-700/70",
+    cardContainer:
+      "border border-slate-200/90 bg-white/90 dark:border-slate-600/80 dark:bg-slate-900/60",
+    bubbleContainer:
+      "border border-slate-200/90 bg-white/90 dark:border-slate-600/80 dark:bg-slate-900/60",
     title: "text-slate-500 dark:text-slate-300",
     body: "text-slate-800 dark:text-slate-100",
-    iconColor: "#64748b",
+    iconColor: "#0284c7",
     thumbnailBorder: "border-slate-200 dark:border-slate-600",
     closeIconColor: "#64748b",
-    accent: "bg-sky-500/55 dark:bg-sky-400/65",
+    accent: "bg-sky-500 dark:bg-sky-400",
   },
   composer: {
     cardContainer:
@@ -159,15 +161,18 @@ export function MessageReplyPreview({
   const visual = getReplyVisual(replyTo);
   const firstAttachment = replyTo.attachments?.[0];
   const hasThumbnail =
-    firstAttachment &&
-    (getAttachmentTypeFromMessage(firstAttachment) === MediaType.IMAGE ||
-      getAttachmentTypeFromMessage(firstAttachment) === MediaType.VIDEO);
+    !replyTo.isDeleted &&
+    Boolean(
+      firstAttachment &&
+        (getAttachmentTypeFromMessage(firstAttachment) === MediaType.IMAGE ||
+          getAttachmentTypeFromMessage(firstAttachment) === MediaType.VIDEO),
+    );
 
   const content = (
     <View
       className={cn(
         isBubble
-          ? "w-full self-stretch flex-row items-start gap-2.5 rounded-[18px] px-3 py-2.5"
+          ? "flex-row items-start gap-2 rounded-[14px] px-2.5 py-2"
           : "w-full flex-row items-start rounded-2xl",
         !isBubble && compact ? "gap-2 px-2.5 py-2" : "",
         !isBubble && !compact ? "gap-3 px-3 py-2" : "",
@@ -187,7 +192,7 @@ export function MessageReplyPreview({
         />
       )}
 
-      <View className="min-w-0 flex-1">
+      <View className={cn("min-w-0", isBubble ? "shrink" : "flex-1")}>
         <Text
           numberOfLines={1}
           className={cn("font-semibold", style.title)}
@@ -205,12 +210,11 @@ export function MessageReplyPreview({
             />
           ) : null}
           <Text
-            numberOfLines={isBubble ? 1 : 2}
+            numberOfLines={2}
             className={cn(style.body, replyTo.isDeleted ? "italic opacity-75" : "")}
             style={{
               minWidth: 0,
               flexShrink: 1,
-              flexGrow: isBubble ? 1 : 0,
               fontSize: compact || isBubble ? 12 : 13,
               lineHeight: compact || isBubble ? 16 : 20,
             }}
@@ -246,7 +250,10 @@ export function MessageReplyPreview({
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} className="w-full self-stretch">
+      <Pressable
+        onPress={onPress}
+        className={isBubble ? "max-w-full" : "w-full self-stretch"}
+      >
         {content}
       </Pressable>
     );

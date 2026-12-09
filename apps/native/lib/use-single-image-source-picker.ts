@@ -29,6 +29,7 @@ function buildNativeFileDescriptor(
     uri: string;
     fileName?: string | null;
     mimeType?: string | null;
+    fileSize?: number | null;
   },
   fileNamePrefix: string,
 ): NativeUploadFileDescriptor {
@@ -38,6 +39,7 @@ function buildNativeFileDescriptor(
       params.fileName?.trim() ||
       `${fileNamePrefix}-${Date.now().toString()}.jpg`,
     type: params.mimeType?.trim() || "image/jpeg",
+    size: params.fileSize ?? undefined,
   };
 }
 
@@ -45,7 +47,7 @@ export function useSingleImageSourcePicker({
   permissionAlert,
   allowsEditing = true,
   aspect = [1, 1],
-  quality = 1,
+  quality = 0.7,
   fileNamePrefix = "image",
 }: UseSingleImageSourcePickerOptions) {
   const [selectedImage, setSelectedImage] =
@@ -79,6 +81,7 @@ export function useSingleImageSourcePicker({
               uri: asset.uri,
               fileName: asset.fileName,
               mimeType: asset.mimeType,
+              fileSize: asset.fileSize,
             },
             fileNamePrefix,
           ),

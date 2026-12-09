@@ -1,17 +1,18 @@
 import {
-MediaType,
-useFriendUsers,
-useCurrentUser,
-useMyPosts,
-useMyShares,
-useUpdateProfile,
-type NativeUploadFileDescriptor,
-type PostDTO,
-type PostSnapshotDTO,
-type SharePostSnapshotDTO,
-type UploadableFile,
-toPostSnapshot,
-formatAbsoluteTime,
+  MediaType,
+  useFriendUsers,
+  useCurrentUser,
+  useMyPosts,
+  useMyShares,
+  useUpdateProfile,
+  type NativeUploadFileDescriptor,
+  type PostDTO,
+  type PostSnapshotDTO,
+  type SharePostSnapshotDTO,
+  type UploadableFile,
+  type UserSnapshotDTO,
+  toPostSnapshot,
+  formatAbsoluteTime,
 } from '@repo/shared';
 import { useRouter } from 'expo-router';
 import { useToast } from 'heroui-native/toast';
@@ -24,8 +25,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostCardFull } from '~/components/post/post-card-full';
 import { SharePost } from '~/components/post/share-post';
 import {
-ProfileEditModal,
-type ProfileEditFormValues,
+  ProfileEditModal,
+  type ProfileEditFormValues,
 } from '~/components/profile/profile-edit-modal';
 import { AppCard } from '~/components/ui/app-card';
 import { AppToast } from '~/components/ui/app-toast';
@@ -48,7 +49,13 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
 
-  const { data: currentUser } = useCurrentUser();
+  const {
+    data: currentUser,
+    isLoading: isCurrentUserLoading,
+    isError: isCurrentUserError,
+    error: currentUserError,
+    refetch: refetchCurrentUser,
+  } = useCurrentUser();
   const updateProfile = useUpdateProfile();
 
   const {
@@ -96,6 +103,21 @@ export default function ProfileScreen() {
   const coverImage =
     currentUser?.coverImage?.url || currentUser?.coverImageUrl || DEFAULT_COVER;
   const bioText = currentUser?.bio?.trim() || DEFAULT_BIO;
+
+  const userSnapshot = React.useMemo<UserSnapshotDTO | undefined>(() => {
+    if (!currentUser) return undefined;
+    return {
+      id: currentUser.id,
+      firstName: currentUser.firstName,
+      lastName: currentUser.lastName,
+      avatarUrl: currentUser.avatarUrl,
+    };
+  }, [
+    currentUser?.id,
+    currentUser?.firstName,
+    currentUser?.lastName,
+    currentUser?.avatarUrl,
+  ]);
 
   const myPostItems = React.useMemo(
     () => (myPostsData?.pages ?? []).flatMap((page) => page.data),
@@ -212,6 +234,7 @@ export default function ProfileScreen() {
     activePostTab === 'posts' ? isRefetchingMyPosts : isRefetchingMyShares;
 
   const handleRefresh = React.useCallback(async () => {
+    await refetchCurrentUser();
     if (activePostTab === 'posts') {
       await refetchMyPosts({
         refetchPage: (_page: unknown, index: number) => index === 0,
@@ -222,7 +245,7 @@ export default function ProfileScreen() {
     await refetchMyShares({
       refetchPage: (_page: unknown, index: number) => index === 0,
     } as never);
-  }, [activePostTab, refetchMyPosts, refetchMyShares]);
+  }, [activePostTab, refetchCurrentUser, refetchMyPosts, refetchMyShares]);
 
   const handleLoadMore = React.useCallback(() => {
     if (activePostTab === 'posts') {
@@ -236,12 +259,17 @@ export default function ProfileScreen() {
   const renderItem = React.useCallback(
     ({ item }: { item: ProfileFeedItem }) => {
       if (item.type === 'post') {
-        return <PostCardFull data={toPostSnapshot(item.data)} />;
+        return (
+          <PostCardFull
+            data={toPostSnapshot(item.data)}
+            author={userSnapshot}
+          />
+        );
       }
 
-      return <SharePost data={item.data} />;
+      return <SharePost data={item.data} author={userSnapshot} />;
     },
-    [],
+    [userSnapshot],
   );
 
   const keyExtractor = React.useCallback((item: ProfileFeedItem) => {
@@ -328,7 +356,7 @@ export default function ProfileScreen() {
               <Text className="text-[18px] font-bold text-app-fg dark:text-app-fg-dark">
                 Giới thiệu
               </Text>
-              
+
               <View className="gap-3">
                 {currentUser?.jobTitle || currentUser?.company ? (
                   <View className="flex-row items-center gap-3">
@@ -475,11 +503,10 @@ export default function ProfileScreen() {
             <View className="mb-1 flex-row rounded-2xl bg-app-surface-elevated p-1 dark:bg-app-surface-elevated-dark">
               <Pressable
                 onPress={() => setActivePostTab('posts')}
-                className={`h-10 flex-1 items-center justify-center rounded-xl ${
-                  activePostTab === 'posts'
-                    ? 'bg-app-surface dark:bg-app-surface-dark'
-                    : ''
-                }`}
+                className={`h-10 flex-1 items-center justify-center rounded-xl ${activePostTab === 'posts'
+                  ? 'bg-app-surface dark:bg-app-surface-dark'
+                  : ''
+                  }`}
               >
                 <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">
                   Của tôi
@@ -487,11 +514,10 @@ export default function ProfileScreen() {
               </Pressable>
               <Pressable
                 onPress={() => setActivePostTab('shares')}
-                className={`h-10 flex-1 items-center justify-center rounded-xl ${
-                  activePostTab === 'shares'
-                    ? 'bg-app-surface dark:bg-app-surface-dark'
-                    : ''
-                }`}
+                className={`h-10 flex-1 items-center justify-center rounded-xl ${activePostTab === 'shares'
+                  ? 'bg-app-surface dark:bg-app-surface-dark'
+                  : ''
+                  }`}
               >
                 <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">
                   Chia sẻ
@@ -515,6 +541,35 @@ export default function ProfileScreen() {
       router,
     ],
   );
+
+  if (isCurrentUserLoading && !currentUser) {
+    return (
+      <View className="flex-1 items-center justify-center bg-app-bg dark:bg-app-bg-dark">
+        <ActivityIndicator size="large" color="#0ea5e9" />
+      </View>
+    );
+  }
+
+  if (isCurrentUserError && !currentUser) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-app-bg px-6 dark:bg-app-bg-dark">
+        <Text className="text-center text-base font-semibold text-app-fg dark:text-app-fg-dark">
+          Không thể tải thông tin cá nhân
+        </Text>
+        <Text className="text-center text-sm text-app-muted-fg dark:text-app-muted-fg-dark">
+          {currentUserError instanceof Error
+            ? currentUserError.message
+            : 'Vui lòng kiểm tra kết nối mạng và thử lại.'}
+        </Text>
+        <Pressable
+          onPress={() => void refetchCurrentUser()}
+          className="mt-1 rounded-full bg-app-primary px-5 py-2.5 active:opacity-80 dark:bg-app-primary-dark"
+        >
+          <Text className="text-sm font-semibold text-white">Thử lại</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <>

@@ -5,12 +5,9 @@ import { useDebouncedCallback } from 'use-debounce';
 import { useAuth } from '@clerk/nextjs';
 import { useQueryClient } from '@tanstack/react-query';
 
-import {
-  ConversationDTO,
-  useMarkConversationAsRead,
-  queryKeys,
-} from '@repo/shared';
+import { ConversationDTO, queryKeys } from '@repo/shared';
 import { ensureLastSeenMap } from '@/utils/ensure-last-seen-map';
+import { useMarkConversationAsRead } from '@repo/shared/hooks';
 
 type MarkReadFn = (p: {
   conversationId: string;
@@ -56,7 +53,7 @@ export function MarkReadProvider({ children }: { children: React.ReactNode }) {
           const map = ensureLastSeenMap(old.lastSeenMessageId);
           map.set(userId, lastMessageId);
           return { ...old, lastSeenMessageId: map };
-        },
+        }
       );
 
       mutate(conversationId);
@@ -72,7 +69,7 @@ export function MarkReadProvider({ children }: { children: React.ReactNode }) {
 
       // Gate: nếu cache đã seen tới target => khỏi push
       const conv = queryClient.getQueryData<ConversationDTO>(
-        queryKeys.conversations.detail(conversationId),
+        queryKeys.conversations.detail(conversationId)
       );
       const map = ensureLastSeenMap(conv?.lastSeenMessageId);
       const myLastSeen = map.get(userId);

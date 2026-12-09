@@ -2,22 +2,29 @@
 import { ErrorFallback } from '@/components/error-fallback';
 import { PostCardFull } from '@/components/post/post-card-full';
 import { ShareCard } from '@/components/post/share-post';
-import { useUserShares } from '@repo/shared';
+import { useUserShares } from '@repo/shared/hooks';
 
 import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 export const UserSharePosts = ({ userId }: { userId: string }) => {
-  const { data, isLoading, isError, error, fetchNextPage, isFetchingNextPage } =
-    useUserShares(userId, { limit: 10 });
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useUserShares(userId, { limit: 10 });
 
   const { ref, inView } = useInView();
 
   useEffect(() => {
-    if (inView && !isFetchingNextPage) {
+    if (inView && hasNextPage && !isFetchingNextPage) {
       fetchNextPage();
     }
-  }, [inView, fetchNextPage, isFetchingNextPage, data]);
+  }, [inView, hasNextPage, fetchNextPage, isFetchingNextPage]);
 
   const allPosts = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
@@ -40,9 +47,13 @@ export const UserSharePosts = ({ userId }: { userId: string }) => {
       )}
 
       {allPosts.map((post) => (
-        <ShareCard key={post.shareId
-          
-        } data={post} />
+        <ShareCard
+          key={post.shareId}
+          data={post.post ? {
+            ...post,
+            post: { ...post.post, mainEmotion: undefined, secondaryEmotions: undefined },
+          } : post}
+        />
       ))}
       {isFetchingNextPage && <PostCardFull.Skeleton />}
       <div ref={ref}></div>

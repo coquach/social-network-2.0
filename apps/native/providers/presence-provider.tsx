@@ -1,4 +1,5 @@
 import { useAuth } from '@clerk/expo';
+import { useNativeAppPolicyReady } from './policy-provider';
 import { type PresenceStatus, useConversations, usePresenceStore } from '@repo/shared';
 import React from 'react';
 
@@ -162,12 +163,12 @@ function NativePresenceBootstrap() {
 }
 
 export function NativePresenceProvider({ children }: PresenceProviderProps) {
-  const { isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
 
   return (
     <>
       {children}
-      {isSignedIn ? <NativePresenceBootstrap /> : null}
+      {appReady ? <NativePresenceBootstrap /> : null}
     </>
   );
 }

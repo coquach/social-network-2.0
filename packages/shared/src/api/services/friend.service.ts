@@ -29,8 +29,54 @@ export interface FriendSuggestionDTO {
   commonGroupIds?: string[];
   score?: number;
   reasons?: string[];
+  isEmotionMatched?: boolean;
   recommendationId?: string;
   recommendationRequestId?: string;
+}
+
+export const EMOTION_MATCH_LABELS = {
+  SUPPORTIVE: 'Nguồn năng lượng tích cực & ổn định',
+  AFFINITY: 'Đồng điệu cảm xúc',
+} as const;
+
+export type EmotionMatchTone = 'supportive' | 'affinity';
+
+export interface FriendEmotionBadge {
+  label: string;
+  tone: EmotionMatchTone;
+}
+
+/**
+ * Resolve the emotion badge label and tone from a friend recommendation.
+ * Returns null when the recommendation is not emotion-matched.
+ */
+export function getFriendEmotionBadge(
+  suggestion?: Pick<FriendSuggestionDTO, 'isEmotionMatched' | 'reasons'> | null,
+): FriendEmotionBadge | null {
+  if (!suggestion?.isEmotionMatched) {
+    return null;
+  }
+
+  const reasons = suggestion.reasons?.filter(Boolean) ?? [];
+
+  if (reasons.includes(EMOTION_MATCH_LABELS.SUPPORTIVE)) {
+    return {
+      label: EMOTION_MATCH_LABELS.SUPPORTIVE,
+      tone: 'supportive',
+    };
+  }
+
+  if (reasons.includes(EMOTION_MATCH_LABELS.AFFINITY)) {
+    return {
+      label: EMOTION_MATCH_LABELS.AFFINITY,
+      tone: 'affinity',
+    };
+  }
+
+  return {
+    label: EMOTION_MATCH_LABELS.AFFINITY,
+    tone: 'affinity',
+  };
 }
 
 export interface RecommendationAttributionPayload {

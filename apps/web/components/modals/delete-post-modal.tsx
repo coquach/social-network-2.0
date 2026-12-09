@@ -12,34 +12,27 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Trash2 } from '@/lib/icons';
 
-import { useDeletePost, useDeleteShare } from '@repo/shared';
+import { useDeletePost } from '@repo/shared/hooks';
 import { LiveRegion } from '@/components/ui/live-region';
 import { useDeletePostModal } from '@/store/use-post-modal';
 import { toast } from 'sonner';
+import { useDeleteShare } from '@repo/shared/hooks';
 
 export const DeletePostModal = () => {
   const { isOpen, closeModal, postId, isShare, shareId } = useDeletePostModal();
-  
-  const deletePostMutation = useDeletePost();
-  const deleteShareMutation = useDeleteShare();
+  const { mutateAsync: deletePost, isPending: postPending } = useDeletePost();
+  const { mutateAsync: deleteShare, isPending: sharePending } = useDeleteShare();
 
-  const isPending = deletePostMutation.isPending || deleteShareMutation.isPending;
 
   const handleDelete = async () => {
-    if (!postId && !shareId) {
+    if (!postId) {
       toast.error('Không xác định được bài viết cần xóa');
       return;
     }
 
-    const promise = isShare && shareId
-      ? deleteShareMutation.mutateAsync({ shareId, postId: postId ?? '' }).then(() => {
-          closeModal();
-          toast.success('Xóa chia sẻ bài viết thành công!');
-        })
-      : deletePostMutation.mutateAsync(postId ?? '').then(() => {
-          closeModal();
-          toast.success('Xóa bài viết thành công!');
-        });
+    const promise = isShare
+      ? deleteShare({ shareId: shareId ?? '', postId: postId ?? '' }).then(() => closeModal())
+      : deletePost(postId ?? '').then(() => closeModal());
 
     toast.promise(promise, {
       loading: 'Đang xóa bài viết...',
@@ -54,7 +47,7 @@ export const DeletePostModal = () => {
       }}
     >
       <LiveRegion 
-        message={isPending ? 'Đang xóa bài viết...' : ''} 
+        message={postPending || sharePending ? 'Đang xóa bài viết...' : ''} 
         politeness="polite"
       />
       <AlertDialogContent className="sm:max-w-sm overflow-hidden rounded-2xl border-rose-200 p-0">
@@ -78,7 +71,7 @@ export const DeletePostModal = () => {
         <AlertDialogFooter className="border-t border-rose-100 bg-white/70 px-4 py-3">
           <AlertDialogCancel
             onClick={closeModal}
-            disabled={isPending}
+            disabled={postPending || sharePending}
             className="border-rose-200 text-slate-700 hover:bg-rose-50"
           >
             Hủy
@@ -89,7 +82,7 @@ export const DeletePostModal = () => {
               event.preventDefault();
               await handleDelete();
             }}
-            disabled={isPending}
+            disabled={postPending || sharePending}
             className="bg-rose-600 text-white hover:bg-rose-700"
           >
             Xóa

@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { GroupSummaryDTO, GroupPrivacy } from '@repo/shared';
+import { GroupSummaryDTO } from '@repo/shared';
+import { GroupPrivacy } from '@repo/shared/types/enums';
 
 export function SuggestionGroupItem({
   group,

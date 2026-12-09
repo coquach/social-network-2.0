@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useUser } from '@repo/shared';
+import { useUser as useGetUser } from '@repo/shared/hooks';
 
 import { useAuth } from '@clerk/nextjs';
 import {
@@ -31,7 +31,7 @@ export const MemberRow = ({
   onKick: (userId: string) => void;
 }) => {
   const { userId: me } = useAuth();
-  const { data: u } = useUser(userId);
+  const { data: u } = useGetUser(userId);
 
   const isSelf = me === userId;
   const isTargetAdmin = admins.includes(userId);

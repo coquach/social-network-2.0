@@ -1,11 +1,12 @@
 import { useAuth } from '@clerk/expo';
+import { useNativeAppPolicyReady } from './policy-provider';
 import notifee, { EventType } from 'react-native-notify-kit';
 import { notificationService, queryKeys } from '@repo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { getMessaging, onMessage, onTokenRefresh } from '@react-native-firebase/messaging';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import React, {
   createContext,
   useContext,
@@ -59,6 +60,15 @@ const appId =
   Constants.expoConfig?.ios?.bundleIdentifier ??
   'com.sentimeta.app';
 
+const getMessagingSafely = () => {
+  try {
+    return getMessaging();
+  } catch (error) {
+    console.warn('[notifications] Firebase Messaging unavailable:', error);
+    return null;
+  }
+};
+
 const normalizeError = (error: unknown) =>
   error instanceof Error ? error : new Error(String(error));
 
@@ -93,34 +103,35 @@ export const NotificationProvider = ({
 }: NotificationProviderProps) => {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
+  const appReady = useNativeAppPolicyReady();
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const registeredTokenRef = useRef<string | null>(null);
   const { setIncomingCall, setAutoAcceptCallId } = useCallStore();
   const queryClient = useQueryClient();
-  const segmentsRef = useRef<string[]>([]);
-  
-  try {
-    const { useSegments } = require('expo-router');
-    const segs = useSegments();
-    useEffect(() => {
-      segmentsRef.current = segs;
-    }, [segs]);
-  } catch (e) {
-    // Ignore during tests
-  }
+  const pathnameRef = useRef<string>('');
+  const pathname = usePathname();
+
+  useEffect(() => {
+    pathnameRef.current = pathname || '';
+  }, [pathname]);
 
   // Handle FCM foreground messages
   useEffect(() => {
-    const unsubscribe = onMessage(getMessaging(), async (remoteMessage) => {
+    if (!appReady) return;
+    const messagingInstance = getMessagingSafely();
+    if (!messagingInstance) return;
+    const unsubscribe = onMessage(messagingInstance, async (remoteMessage) => {
       const incomingData = remoteMessage.data as NotificationData | undefined;
 
-      if (Platform.OS === 'android') {
+      if (Platform.OS === 'android' || Platform.OS === 'ios') {
         if (isCallNotificationData(incomingData)) {
           if (incomingData) {
             const convId = incomingData.conversationId;
             const callId = incomingData.callId;
-            const isInsideTargetChat = Boolean(convId && segmentsRef.current.includes('chat') && segmentsRef.current.includes(convId));
+            const isInsideTargetChat = Boolean(
+              convId && pathnameRef.current.includes(`/chat/${convId}`),
+            );
             
             const { incomingCall, activeCall } = useCallStore.getState();
             const isCallAlreadyHandledInApp = (incomingCall?.id === callId) || (activeCall?.id === callId);
@@ -145,9 +156,32 @@ export const NotificationProvider = ({
         }
 
         if (isChatMessageNotificationData(incomingData)) {
-          void upsertChatThreadNotificationFromData(incomingData).catch((notificationError) => {
-            setError(normalizeError(notificationError));
-          });
+          const convId =
+            typeof incomingData?.conversationId === 'string'
+              ? incomingData.conversationId
+              : typeof incomingData?.targetId === 'string'
+                ? incomingData.targetId
+                : null;
+          const isInsideTargetChat = Boolean(
+            convId &&
+              AppState.currentState === 'active' &&
+              pathnameRef.current.includes(`/chat/${convId}`),
+          );
+          if (convId) {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.messages.list(convId),
+            });
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.conversations.all,
+            });
+          }
+          if (!isInsideTargetChat) {
+            void upsertChatThreadNotificationFromData(incomingData).catch(
+              (notificationError) => {
+                setError(normalizeError(notificationError));
+              },
+            );
+          }
         } else {
           const title = remoteMessage.notification?.title || incomingData?.title;
           const body = remoteMessage.notification?.body || incomingData?.body;
@@ -168,10 +202,11 @@ export const NotificationProvider = ({
     });
 
     return unsubscribe;
-  }, []);
+  }, [appReady, queryClient]);
 
   // Handle Notifee display events & taps
   useEffect(() => {
+    if (!appReady) return;
     const unsubscribe = notifee.onForegroundEvent(({ type, detail }) => {
       if (type !== EventType.PRESS && type !== EventType.ACTION_PRESS) {
         return;
@@ -344,11 +379,11 @@ export const NotificationProvider = ({
       unsubscribe();
       appStateSubscription.remove();
     };
-  }, [router]);
+  }, [appReady, router]);
 
   // Sync Token and Auth transitions
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
+    if (!isLoaded || !isSignedIn || !appReady) {
       return;
     }
 
@@ -388,7 +423,9 @@ export const NotificationProvider = ({
     void syncTokens();
 
     // Listen to token refresh events from Firebase
-    const unsubscribeTokenRefresh = onTokenRefresh(getMessaging(), async (nextToken: string) => {
+    const messagingInstance = getMessagingSafely();
+    const unsubscribeTokenRefresh = messagingInstance
+      ? onTokenRefresh(messagingInstance, async (nextToken: string) => {
       if (!nextToken) {
         return;
       }
@@ -415,27 +452,23 @@ export const NotificationProvider = ({
         .catch((registrationError) => {
           setError(normalizeError(registrationError));
         });
-    });
+    })
+      : () => {};
 
     return () => {
       isCancelled = true;
       unsubscribeTokenRefresh();
     };
-  }, [isLoaded, isSignedIn]);
+  }, [appReady, isLoaded, isSignedIn]);
 
-  // Handle Sign Out token cleanup
+  // Handle Sign Out token cleanup (Backend owns token invalidation upon session termination)
   useEffect(() => {
-    if (!isLoaded || isSignedIn || !registeredTokenRef.current) {
+    if (!isLoaded || isSignedIn) {
       return;
     }
 
-    const tokenToRemove = registeredTokenRef.current;
     registeredTokenRef.current = null;
     setPushToken(null);
-
-    void notificationService.removeDeviceToken(tokenToRemove).catch(() => {
-      registeredTokenRef.current = tokenToRemove;
-    });
   }, [isLoaded, isSignedIn]);
 
   const value = useMemo<NotificationContextValue>(

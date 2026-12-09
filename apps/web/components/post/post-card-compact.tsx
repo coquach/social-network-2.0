@@ -1,6 +1,7 @@
 'use client';
 
-import { RootType, TargetType, PostSnapshotDTO } from '@repo/shared';
+import { RootType, TargetType } from '@repo/shared';
+import { PostSnapshotDTO } from '@repo/shared';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { TextCollapse } from '../text-collapse';
@@ -22,7 +23,7 @@ export const PostCardCompact = ({ data }: PostCardCompactProps) => {
   const router = useRouter();
   const goToPost = useCallback(() => {
     if (!data?.postId) return;
-    router.push(`/posts/${data.postId}`, { scroll: false });
+    router.push(`/posts/${data.postId}`);
   }, [router, data?.postId]);
 
   return (

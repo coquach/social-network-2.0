@@ -24,24 +24,24 @@ import {
 } from '@/components/ui/input-group';
 import { LiveRegion } from '@/components/ui/live-region';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  useUser,
-  useUpdateProfile,
-  UpdateUserInput,
-  UserDTO,
-} from '@repo/shared';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useUser, useUpdateProfile } from '@repo/shared/hooks';
+import { MediaType } from '@repo/shared';
+import { ImageIcon, Pencil } from '@/lib/icons';
 import {
   INTEREST_OPTIONS,
-  UpdateUserInputSchema,
 } from '@repo/shared/schemas';
-import { ProfileUpdateSchema, ProfileUpdateForm } from '@/models/user/userDTO';
+import {
+  ProfileUpdateForm,
+  ProfileUpdateSchema,
+} from '@/lib/schemas/profile.schema';
 import { useProfileModal } from '@/store/use-profile-modal';
 import { useUser as useClerkUser } from '@clerk/nextjs';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import Image from 'next/image';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ImageIcon, Pencil, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 const isFile = (value: unknown): value is File => value instanceof File;
 
@@ -58,9 +58,24 @@ export const ProfileModal = () => {
     isError,
     error,
   } = useUser(profileModal.id as string);
-  const { mutateAsync: updateProfile, isPending } = useUpdateProfile();
-  const { user: clerkUser } = useClerkUser();
+  const { mutateAsync: updateUser, isPending } = useUpdateProfile(
+    
+  );
+  const { user } = useClerkUser();
   const [customInterest, setCustomInterest] = useState('');
+  const bioInput = useRef<HTMLTextAreaElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const coverButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!profileModal.isOpen || isLoading || isError) return;
+
+    const frame = requestAnimationFrame(() => {
+      if (profileModal.focusField === 'bio') bioInput.current?.focus();
+      if (profileModal.focusField === 'cover') coverButton.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [profileModal.isOpen, profileModal.focusField, isLoading, isError]);
 
   const form = useForm({
     defaultValues: {
@@ -87,21 +102,35 @@ export const ProfileModal = () => {
     },
     onSubmit: async ({ value }) => {
       const { avatarUrl, coverImageUrl, ...rest } = value;
-      
-      const payload: UpdateUserInput & { uploadAvatar?: { file: File, type: any }, uploadCover?: { file: File, type: any } } = {
-        ...rest,
-        uploadAvatar: isFile(avatarUrl) ? { file: avatarUrl, type: 'IMAGE' } : undefined,
-        uploadCover: isFile(coverImageUrl) ? { file: coverImageUrl, type: 'IMAGE' } : undefined,
-      };
+      const uploadAvatar = isFile(avatarUrl)
+        ? { file: avatarUrl, type: MediaType.IMAGE }
+        : undefined;
+      const uploadCover = isFile(coverImageUrl)
+        ? { file: coverImageUrl, type: MediaType.IMAGE }
+        : undefined;
 
-      const promise = updateProfile(payload as any, {
-        onSuccess: () => {
-          profileModal.onClose();
-          clerkUser?.reload();
+      const promise = updateUser(
+        {
+          ...rest,
+          ...(typeof avatarUrl === 'string' ? { avatarUrl } : {}),
+          uploadAvatar,
+          uploadCover,
         },
-      });
+        {
+          onSuccess: () => {
+            profileModal.onClose();
+            user?.reload();
+          },
+        }
+      );
 
-      toast.promise(promise, { loading: 'Đang cập nhật hồ sơ...' });
+      toast.promise(promise, {
+        loading: 'Đang cập nhật hồ sơ...',
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Cập nhật hồ sơ thất bại. Vui lòng thử lại.',
+      });
       await promise;
     },
   });
@@ -127,32 +156,39 @@ export const ProfileModal = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchedUser]);
 
-  const avatarFile = form.state.values.avatarUrl;
-  const coverFile = form.state.values.coverImageUrl;
+  const avatarFile = useStore(form.store, (state) => state.values.avatarUrl);
+  const coverFile = useStore(form.store, (state) => state.values.coverImageUrl);
 
-  const avatarPreview = useMemo(() => {
-    if (isFile(avatarFile)) return URL.createObjectURL(avatarFile);
-    return fetchedUser?.avatarUrl || '/images/placeholder.png';
-  }, [avatarFile, fetchedUser?.avatarUrl]);
-
-  const coverPreview = useMemo(() => {
-    if (isFile(coverFile)) return URL.createObjectURL(coverFile);
-    return (
-      fetchedUser?.coverImage?.url ||
+  const [avatarPreview, setAvatarPreview] = useState<string>(
+    fetchedUser?.avatarUrl || '/images/placeholder.png'
+  );
+  const [coverPreview, setCoverPreview] = useState<string>(
+    fetchedUser?.coverImage?.url ||
       fetchedUser?.coverImageUrl ||
       '/images/placeholder-bg.png'
+  );
+
+  useEffect(() => {
+    if (isFile(avatarFile)) {
+      const url = URL.createObjectURL(avatarFile);
+      setAvatarPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setAvatarPreview(fetchedUser?.avatarUrl || '/images/placeholder.png');
+  }, [avatarFile, fetchedUser?.avatarUrl]);
+
+  useEffect(() => {
+    if (isFile(coverFile)) {
+      const url = URL.createObjectURL(coverFile);
+      setCoverPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setCoverPreview(
+      fetchedUser?.coverImage?.url ||
+        fetchedUser?.coverImageUrl ||
+        '/images/placeholder-bg.png'
     );
   }, [coverFile, fetchedUser?.coverImage?.url, fetchedUser?.coverImageUrl]);
-
-  useEffect(() => {
-    if (!isFile(avatarFile)) return;
-    return () => URL.revokeObjectURL(avatarPreview);
-  }, [avatarFile, avatarPreview]);
-
-  useEffect(() => {
-    if (!isFile(coverFile)) return;
-    return () => URL.revokeObjectURL(coverPreview);
-  }, [coverFile, coverPreview]);
 
   return (
     <Dialog open={profileModal.isOpen} onOpenChange={profileModal.onClose}>
@@ -160,37 +196,43 @@ export const ProfileModal = () => {
         message={isPending ? 'Đang cập nhật hồ sơ...' : ''}
         politeness="polite"
       />
-      <DialogContent className="max-w-lg overflow-hidden p-0">
-        <DialogHeader>
-          <DialogTitle className="text-center text-2xl font-semibold">
+      <DialogContent className="max-w-lg flex flex-col max-h-[90vh] overflow-hidden p-0">
+        <DialogHeader className="p-5 pb-0 border-b">
+          <DialogTitle className="text-center text-2xl font-semibold mb-5">
             Chỉnh sửa hồ sơ
           </DialogTitle>
         </DialogHeader>
 
         {isLoading && (
-          <div className="space-y-4 p-5">
-            <Skeleton className="h-28 w-full rounded-xl" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-20 w-full rounded-lg" />
-          </div>
+          <ScrollArea className="flex-1">
+            <div className="space-y-4 p-5">
+              <Skeleton className="h-28 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-lg" />
+              <Skeleton className="h-10 w-full rounded-lg" />
+              <Skeleton className="h-20 w-full rounded-lg" />
+            </div>
+          </ScrollArea>
         )}
 
         {isError && (
-          <div className="p-5">
-            <ErrorFallback message={error.message} />
-          </div>
+          <ScrollArea className="flex-1">
+            <div className="p-5">
+              <ErrorFallback message={error.message} />
+            </div>
+          </ScrollArea>
         )}
 
         {!isLoading && !isError && (
           <form
+            className="flex flex-col overflow-hidden min-h-0 flex-1"
             onSubmit={(e) => {
               e.preventDefault();
               e.stopPropagation();
               form.handleSubmit();
             }}
           >
-            <div className="space-y-5 p-5">
+            <ScrollArea className="flex-1">
+              <div className="space-y-5 p-5">
               <FieldGroup className="pr-2">
                 <form.Field name="avatarUrl">
                   {(field) => (
@@ -236,6 +278,7 @@ export const ProfileModal = () => {
                     <Field>
                       <FieldLabel htmlFor="cover-image">Ảnh bìa</FieldLabel>
                       <input
+                        ref={coverInput}
                         hidden
                         type="file"
                         accept="image/*"
@@ -248,9 +291,12 @@ export const ProfileModal = () => {
                           );
                         }}
                       />
-                      <label
-                        htmlFor="cover-image"
-                        className="group relative block h-28 w-full cursor-pointer overflow-hidden rounded-xl border border-gray-200"
+                      <button
+                        ref={coverButton}
+                        type="button"
+                        aria-label="Chọn ảnh bìa"
+                        onClick={() => coverInput.current?.click()}
+                        className="group relative block h-28 w-full cursor-pointer overflow-hidden rounded-xl border border-gray-200 focus-visible:ring-2 focus-visible:ring-sky-500"
                       >
                         <Image
                           src={coverPreview}
@@ -259,13 +305,13 @@ export const ProfileModal = () => {
                           loading="lazy"
                           className="object-cover"
                         />
-                        <div className="absolute inset-0 hidden items-center justify-center bg-black/35 group-hover:flex">
+                        <div className="absolute inset-0 hidden items-center justify-center bg-black/35 group-hover:flex group-focus-visible:flex">
                           <div className="flex items-center gap-2 text-sm text-white">
                             <ImageIcon className="h-4 w-4" />
                             Thay ảnh bìa
                           </div>
                         </div>
-                      </label>
+                      </button>
                     </Field>
                   )}
                 </form.Field>
@@ -417,6 +463,7 @@ export const ProfileModal = () => {
                         <FieldLabel htmlFor="bio">Tiểu sử</FieldLabel>
                         <InputGroup className="rounded-xl">
                           <InputGroupTextarea
+                            ref={bioInput}
                             id="bio"
                             name={field.name}
                             value={value}
@@ -572,11 +619,16 @@ export const ProfileModal = () => {
                 </form.Field>
               </FieldGroup>
             </div>
+            </ScrollArea>
 
-            <DialogFooter>
-              <Button type="submit" disabled={!form.state.isDirty || isPending}>
-                Lưu thay đổi
-              </Button>
+            <DialogFooter className="p-5 border-t mt-auto bg-white">
+              <form.Subscribe selector={(state) => [state.isDirty]}>
+                {([isDirty]) => (
+                  <Button type="submit" disabled={!isDirty || isPending}>
+                    Lưu thay đổi
+                  </Button>
+                )}
+              </form.Subscribe>
             </DialogFooter>
           </form>
         )}

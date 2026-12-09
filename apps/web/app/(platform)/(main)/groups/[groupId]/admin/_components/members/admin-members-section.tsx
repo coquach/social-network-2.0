@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 
-import { useGroupMembers, GroupMemberStatus, GroupRole, GroupMemberDTO } from '@repo/shared';
+import { useGroupMembers } from '@repo/shared';
+import { GroupMemberStatus } from "@repo/shared";
+import { GroupRole } from '@repo/shared/types/enums';
+import { GroupMemberDTO } from '@repo/shared';
 
 import { Skeleton } from '@/components/ui/skeleton';
 

@@ -2,6 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import {
   type FriendSuggestionDTO,
   type UserDTO,
+  getFriendEmotionBadge,
   useAcceptFriendRequest,
   useBlockedUserProfiles,
   useCreateConversation,
@@ -111,15 +112,17 @@ const getSuggestionMeta = (suggestion?: FriendSuggestionDTO) => {
     return undefined;
   }
 
+  const parts: string[] = [];
+
   if (suggestion.mutualFriends > 0) {
-    return `${suggestion.mutualFriends} bạn chung`;
+    parts.push(`${suggestion.mutualFriends} bạn chung`);
   }
 
   if (suggestion.commonGroups && suggestion.commonGroups > 0) {
-    return `${suggestion.commonGroups} nhóm chung`;
+    parts.push(`${suggestion.commonGroups} nhóm chung`);
   }
 
-  return undefined;
+  return parts.length > 0 ? parts.join(' • ') : undefined;
 };
 
 const getRequestedTab = (tab?: string | string[]): FriendsTabKey => {
@@ -177,7 +180,7 @@ export default function FriendsScreen() {
   );
   const suggestionsQuery = useFriendSuggestions(
     { limit: PAGE_SIZE },
-    { enabled: !isViewingOtherUser },
+    { enabled: !isViewingOtherUser && activeTab === 'suggestions' },
   );
   const blockedQuery = useBlockedUserProfiles(
     { limit: PAGE_SIZE },
@@ -579,6 +582,7 @@ export default function FriendsScreen() {
           primaryAction={primaryAction}
           secondaryAction={secondaryAction}
           meta={activeTab === 'suggestions' ? getSuggestionMeta(item.suggestion) : undefined}
+          badge={activeTab === 'suggestions' ? getFriendEmotionBadge(item.suggestion) : undefined}
         />
       );
     },

@@ -8,6 +8,12 @@
  */
 
 import type { MediaType } from './enums';
+import type {
+  MediaPurpose,
+  MediaResourceType,
+  MediaStatus,
+  MediaVisibility,
+} from './media.types';
 
 /**
  * Portable file descriptor for React Native / Expo uploads.
@@ -18,6 +24,7 @@ export interface NativeUploadFileDescriptor {
   name?: string;
   type?: string;
   size?: number;
+  duration?: number;
 }
 
 /**
@@ -29,6 +36,8 @@ export interface UploadableFile<TFile = unknown> {
   type: MediaType;
   // Optional preview URI for immediate display
   previewUri?: string;
+  // Optional video/audio duration in seconds
+  duration?: number;
 }
 
 /**
@@ -38,12 +47,16 @@ export interface UploadResult {
   url: string;
   type: MediaType;
   publicId?: string;
+  resourceType?: MediaResourceType;
+  visibility?: MediaVisibility;
+  purpose?: MediaPurpose;
+  status?: MediaStatus;
   thumbnailUrl?: string;
   mimeType?: string;
   fileName?: string;
   width?: number;
   height?: number;
-  duration?: number; // for videos
+  duration?: number; // for videos/audio
   size?: number;
 }
 
@@ -51,9 +64,12 @@ export interface UploadResult {
  * Upload options/configuration
  */
 export interface UploadOptions {
+  purpose?: MediaPurpose;
+  visibility?: MediaVisibility;
+  duration?: number;
+  skipCompression?: boolean;
   folder?: string;
   resourceType?: 'image' | 'video' | 'raw' | 'auto';
-  publicId?: string;
   signal?: AbortSignal;
   onProgress?: (progress: number) => void;
 }
@@ -93,4 +109,9 @@ export interface IUploadService {
    * Delete uploaded file (if supported)
    */
   deleteFile?(publicId: string): Promise<void>;
+
+  /**
+   * Abandon / clean up uploaded files that were not attached to an entity
+   */
+  abandonFiles?(publicIds: string[]): Promise<void>;
 }

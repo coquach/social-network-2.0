@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable react/no-children-prop */
+
 import { useForm } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
@@ -32,8 +34,9 @@ import {
 
 import { cn } from '@/lib/utils';
 
-import { useCreateReport, CreateReportInput, TargetType } from '@repo/shared';
-import { CreateReportInputSchema } from '@repo/shared/schemas';
+import { useCreateReport } from '@repo/shared/hooks';
+import { CreateReportInput, CreateReportInputSchema } from '@repo/shared';
+import { TargetType } from '@repo/shared'; // chỉnh path
 import { LiveRegion } from '@/components/ui/live-region';
 
 const MAX_REASON = 1000;
@@ -52,8 +55,7 @@ export function CreateReportModal({
   targetId,
   targetType,
 }: CreateReportModalProps) {
-  const createReportMutation = useCreateReport();
-  const isPending = createReportMutation.isPending;
+  const { mutateAsync, isPending } = useCreateReport();
 
   const form = useForm({
     defaultValues: {
@@ -71,27 +73,25 @@ export function CreateReportModal({
       }
 
       // value đã qua zod (targetId/targetType/reason)
-      const p = createReportMutation.mutateAsync(
+      const p = mutateAsync(
         {
           targetId: result.data.targetId,
-          targetType: result.data.targetType as any,
+          targetType: result.data.targetType,
           reason: result.data.reason,
-        }
-      ).then(() => {
+        },
+        {
+          onSuccess: () => {
             form.reset({
               targetId,
               targetType,
               reason: '',
             });
             onOpenChange(false);
-            toast.success('Gửi báo cáo thành công!');
-      });
+          },
+        }
+      );
       toast.promise(p, { loading: 'Đang gửi báo cáo...' });
-      try {
-        await p;
-      } catch (error) {
-        // Error handled by toast/mutation
-      }
+      await p;
     },
   });
 
@@ -133,8 +133,9 @@ export function CreateReportModal({
             >
               <FieldGroup>
                 {/* Reason */}
-                <form.Field name="reason">
-                  {(field) => {
+                <form.Field
+                  name="reason"
+                  children={(field) => {
                     // giống mẫu: touched + invalid mới show error
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
@@ -178,7 +179,7 @@ export function CreateReportModal({
                       </Field>
                     );
                   }}
-                </form.Field>
+                />
               </FieldGroup>
             </form>
           </div>
@@ -205,4 +206,3 @@ export function CreateReportModal({
     </Dialog>
   );
 }
-

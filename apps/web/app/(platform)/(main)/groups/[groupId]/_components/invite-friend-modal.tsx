@@ -16,7 +16,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
-import { useFriends, useUser, useInviteUserToGroup, GroupPermission } from '@repo/shared';
+import { GroupPermission } from '@repo/shared/types/enums';
+import { useFriends } from '@repo/shared';
+import { useUser as useGetUser } from '@repo/shared/hooks';
+import { useInviteUserToGroup } from '@repo/shared';
 import { DirectAvatar } from '@/app/(platform)/(main)/conversations/_components/direct-avatar';
 import { toast } from 'sonner';
 
@@ -33,7 +36,7 @@ const FriendRow = ({
   disabledAll: boolean;
   onToggle: (id: string) => void;
 }) => {
-  const { data: user, isPending } = useUser(userId);
+  const { data: user, isPending } = useGetUser(userId);
 
   if (isPending) {
     return (

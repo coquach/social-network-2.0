@@ -10,14 +10,10 @@ import { useScrollListener } from '@/hooks/use-scroll-listener';
 
 import { ErrorFallback } from '@/components/error-fallback';
 import { useSocket } from '@/components/providers/socket-provider';
-import { useConversationNav } from '@/hooks/use-conversation-nav';
-import {
-  MessageDTO,
-  ConversationDTO,
-  useMessages,
-  useDeleteMessage,
-  queryKeys,
-} from '@repo/shared';
+import { useConversationId } from '@/hooks/use-conversation-id';
+import { useDeleteMessage, useMessages, queryKeys } from '@repo/shared';
+import { MessageDTO } from '@repo/shared';
+import { ConversationDTO } from '@repo/shared';
 import { MessageBox } from './message-box';
 import { useMarkReadBuffer } from '@/contexts/mark-read-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,7 +24,7 @@ type BodyProps = {
 
 export const Body = ({ lastSeenMap }: BodyProps) => {
   const { userId: currentUserId } = useAuth();
-  const { conversationId } = useConversationNav();
+  const { conversationId } = useConversationId();
   const { chatSocket } = useSocket();
   const queryClient = useQueryClient();
 

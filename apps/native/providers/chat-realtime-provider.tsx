@@ -198,6 +198,26 @@ const mergeFetchedAndRealtimeMessages = (
   );
 };
 
+const isMatchingOptimisticMessage = (
+  candidate: MessageDTO,
+  incoming: MessageDTO,
+) => {
+  if (!candidate._id.startsWith("temp:") || candidate.clientStatus !== "sending") {
+    return false;
+  }
+  if (candidate.senderId !== incoming.senderId) {
+    return false;
+  }
+  const candidateContent = candidate.content?.trim() ?? "";
+  const incomingContent = incoming.content?.trim() ?? "";
+  if (candidateContent !== incomingContent) {
+    return false;
+  }
+  const candidateAttachments = candidate.attachments?.length ?? 0;
+  const incomingAttachments = incoming.attachments?.length ?? 0;
+  return candidateAttachments === incomingAttachments;
+};
+
 const upsertMessageInPages = (
   oldData: MessagePages | undefined,
   message: MessageDTO,
@@ -209,18 +229,47 @@ const upsertMessageInPages = (
   const firstPage = oldData.pages[0];
   const existingIndex = firstPage.data.findIndex((item) => item._id === message._id);
 
-  const nextFirstPage =
-    existingIndex >= 0
-      ? {
+  if (existingIndex >= 0) {
+    return {
+      ...oldData,
+      pages: [
+        {
           ...firstPage,
           data: firstPage.data
-            .map((item) => (item._id === message._id ? message : item))
+            .map((item) =>
+              item._id === message._id
+                ? { ...message, clientTempId: item.clientTempId ?? message.clientTempId }
+                : item,
+            )
             .sort((a, b) => compareMessagesAscending(b, a)),
-        }
-      : {
-          ...firstPage,
-          data: [...firstPage.data, message].sort((a, b) => compareMessagesAscending(b, a)),
-        };
+        },
+        ...oldData.pages.slice(1),
+      ],
+    };
+  }
+
+  // Reconcile oldest pending optimistic message (FIFO) when socket arrives before HTTP onSuccess
+  let optimisticIndex = -1;
+  for (let i = firstPage.data.length - 1; i >= 0; i -= 1) {
+    if (isMatchingOptimisticMessage(firstPage.data[i], message)) {
+      optimisticIndex = i;
+      break;
+    }
+  }
+
+  const nextData =
+    optimisticIndex >= 0
+      ? firstPage.data.map((item, idx) =>
+          idx === optimisticIndex
+            ? { ...message, clientTempId: item.clientTempId ?? item._id }
+            : item,
+        )
+      : [...firstPage.data, message];
+
+  const nextFirstPage = {
+    ...firstPage,
+    data: nextData.sort((a, b) => compareMessagesAscending(b, a)),
+  };
 
   return {
     ...oldData,
@@ -339,9 +388,17 @@ export function useNativeConversationRealtime({
       );
     });
 
-    chatSocket.emit("conversation.join", { conversationId });
+    const joinRoom = () => {
+      chatSocket.emit("conversation.join", { conversationId });
+    };
+
+    if (chatSocket.connected) {
+      joinRoom();
+    }
+    chatSocket.on("connect", joinRoom);
 
     return () => {
+      chatSocket.off("connect", joinRoom);
       chatSocket.emit("conversation.leave", { conversationId });
     };
   }, [chatSocket, conversationId, isHiddenForMe]);

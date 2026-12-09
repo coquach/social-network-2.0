@@ -1,0 +1,56 @@
+# dependencies
+node_modules
+.pnp
+.pnp.js
+
+# testing
+coverage
+
+# next.js
+.next/
+.swc/
+out/
+build
+
+# expo
+.expo
+web-build/
+expo-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+dist
+*.tsbuildinfo
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files (không upload .env local lên EAS)
+.env
+.env.*
+!.env.example
+
+# native credentials & generated folders
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+apps/native/ios
+apps/native/android
+
+# turbo
+.turbo
+
+# skills agents
+.agents
+
+# Cho phép upload google-services.json, GoogleService-Info.plist và package-lock.json lên EAS
+!apps/native/google-services.json
+!apps/native/GoogleService-Info.plist
+!package-lock.json

@@ -1,16 +1,7 @@
 import { cache } from 'react';
-import { getConversationById } from './actions/chat/chat-actions';
-import {
-  getGroupMembers,
-  getRecommendedGroups,
-  type GroupMemberFilter,
-} from './actions/group/group-action';
-import {
-  getPost,
-  getPostsByGroup,
-} from './actions/social/post/post-action';
-import { getShareById } from './actions/social/share/share-action';
-import type { PostGroupStatus } from '@/models/social/enums/social.enum';
+import { conversationService, groupService, postService, shareService, type GroupMemberFilter } from '@repo/shared';
+import { initServerApi } from './server-api-init';
+import type { PostGroupStatus } from '@repo/shared';
 
 /**
  * Cached server-side data fetchers using React.cache() for automatic
@@ -23,25 +14,25 @@ import type { PostGroupStatus } from '@/models/social/enums/social.enum';
  * @see https://react.dev/reference/react/cache
  */
 
-// ==================== Share Fetchers ====================
-
-/**
- * Fetch a single share by ID with automatic deduplication
- */
-export const getCachedShare = cache(
-  async (token: string, shareId: string) => {
-    return getShareById(token, shareId);
-  }
-);
-
 // ==================== Post Fetchers ====================
 
 /**
  * Fetch a single post by ID with automatic deduplication
  */
 export const getCachedPost = cache(
-  async (token: string, postId: string) => {
-    return getPost(token, postId);
+  async (postId: string) => {
+    await initServerApi();
+    return postService.getPost(postId);
+  }
+);
+
+/**
+ * Fetch a single share by ID with automatic deduplication
+ */
+export const getCachedShare = cache(
+  async (token: string, shareId: string) => {
+    await initServerApi();
+    return shareService.getShareById(shareId);
   }
 );
 
@@ -50,7 +41,6 @@ export const getCachedPost = cache(
  */
 export const getCachedPostsByGroup = cache(
   async (
-    token: string,
     groupId: string,
     query: {
       limit?: number;
@@ -58,7 +48,8 @@ export const getCachedPostsByGroup = cache(
       status?: PostGroupStatus;
     }
   ) => {
-    return getPostsByGroup(token, groupId, query);
+    await initServerApi();
+    return postService.getGroupPosts(groupId, query as any);
   }
 );
 
@@ -68,8 +59,9 @@ export const getCachedPostsByGroup = cache(
  * Fetch group members with automatic deduplication
  */
 export const getCachedGroupMembers = cache(
-  async (token: string, groupId: string, filter: GroupMemberFilter) => {
-    return getGroupMembers(token, groupId, filter);
+  async (groupId: string, filter: GroupMemberFilter) => {
+    await initServerApi();
+    return groupService.getGroupMembers(groupId, filter);
   }
 );
 
@@ -77,8 +69,9 @@ export const getCachedGroupMembers = cache(
  * Fetch recommended groups with automatic deduplication
  */
 export const getCachedRecommendedGroups = cache(
-  async (token: string, query: { limit?: number; cursor?: string }) => {
-    return getRecommendedGroups(token, query);
+  async (query: { limit?: number; cursor?: string }) => {
+    await initServerApi();
+    return groupService.getRecommendedGroups(query);
   }
 );
 
@@ -88,7 +81,8 @@ export const getCachedRecommendedGroups = cache(
  * Fetch a conversation by ID with automatic deduplication
  */
 export const getCachedConversationById = cache(
-  async (token: string, conversationId: string) => {
-    return getConversationById(token, conversationId);
+  async (conversationId: string) => {
+    await initServerApi();
+    return conversationService.getConversation(conversationId);
   }
 );

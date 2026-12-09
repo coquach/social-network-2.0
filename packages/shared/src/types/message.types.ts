@@ -14,6 +14,7 @@ export interface AttachmentDTO {
   mimeType?: string;
   fileName?: string;
   size?: number;
+  duration?: number;
   thumbnailUrl?: string;
 }
 
@@ -42,6 +43,8 @@ export interface MessageDTO {
   createdAt: Date;
   updatedAt: Date;
   clientStatus?: 'sending' | 'failed';
+  /** Stable client key preserved across optimistic -> confirmed transition */
+  clientTempId?: string;
 }
 
 /**

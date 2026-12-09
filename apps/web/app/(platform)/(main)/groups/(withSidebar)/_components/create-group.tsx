@@ -37,10 +37,19 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 
-import { useCreateGroup, GroupPrivacy, MediaType, type CreateGroupInput as CreateGroupForm, CreateGroupInputSchema as GroupSchema } from '@repo/shared';
+import { useCreateGroup } from '@repo/shared';
 import { MediaItem } from '@/lib/types/media';
 import { cn } from '@/lib/utils';
 import { countChars } from '@/utils/count-chars';
+import { GroupPrivacy } from '@repo/shared/types/enums';
+import { GroupTagsInput } from '@/components/group-tags-input';
+import {
+  CreateGroupInput,
+  CreateGroupInputSchema,
+  GROUP_CATEGORY_OPTIONS,
+  GroupCategory,
+  MediaType,
+} from '@repo/shared';
 
 type CreateGroupDialogProps = {
   open: boolean;
@@ -69,17 +78,21 @@ export const CreateGroupDialog = ({
       name: '',
       description: '',
       privacy: GroupPrivacy.PUBLIC as GroupPrivacy,
+      category: GroupCategory.OTHER as GroupCategory,
+      tags: [] as string[],
       rules: '',
       groupCategoryId: undefined,
       avatar: undefined,
-    } satisfies CreateGroupForm,
+    } satisfies CreateGroupInput,
 
     validators: {
       onSubmit: ({ value }) => {
-        const result = GroupSchema.safeParse({
+        const result = CreateGroupInputSchema.safeParse({
           ...value,
           name: value.name?.trim() ?? '',
           description: value.description?.trim() || undefined,
+          category: value.category || GroupCategory.OTHER,
+          tags: value.tags && value.tags.length > 0 ? value.tags : undefined,
           rules: value.rules?.trim() || undefined,
           groupCategoryId: value.groupCategoryId || undefined,
         });
@@ -97,10 +110,12 @@ export const CreateGroupDialog = ({
 
       setAvatarError(null);
 
-      const payload: CreateGroupForm = {
+      const payload: CreateGroupInput = {
         ...value,
         name: value.name.trim(),
         description: value.description?.trim() || undefined,
+        category: value.category || GroupCategory.OTHER,
+        tags: value.tags && value.tags.length > 0 ? value.tags : undefined,
         rules: value.rules?.trim() || undefined,
         groupCategoryId: value.groupCategoryId || undefined,
       };
@@ -452,6 +467,47 @@ export const CreateGroupDialog = ({
                         Công khai: mọi người có thể tìm và xem nội dung nhóm.
                         Riêng tư: chỉ thành viên mới xem được.
                       </p>
+                    </div>
+                  )}
+                </form.Field>
+
+                <form.Field name="category">
+                  {(field) => (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">
+                        Danh mục nhóm
+                      </label>
+                      <Select
+                        value={(field.state.value as GroupCategory) || GroupCategory.OTHER}
+                        onValueChange={(v) =>
+                          field.handleChange(v as GroupCategory)
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn danh mục nhóm" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GROUP_CATEGORY_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </form.Field>
+
+                <form.Field name="tags">
+                  {(field) => (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">
+                        Thẻ chủ đề (Tùy chọn)
+                      </label>
+                      <GroupTagsInput
+                        value={(field.state.value as string[]) ?? []}
+                        onChange={(tags) => field.handleChange(tags)}
+                      />
                     </div>
                   )}
                 </form.Field>

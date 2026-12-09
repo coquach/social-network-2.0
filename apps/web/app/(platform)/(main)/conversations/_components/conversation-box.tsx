@@ -1,7 +1,8 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { useUser, ConversationDTO } from "@repo/shared";
+import { useUser as useGetUser } from '@repo/shared/hooks';
+import { ConversationDTO } from "@repo/shared";
 import { ensureLastSeenMap } from "@/utils/ensure-last-seen-map";
 import { useAuth } from "@clerk/nextjs";
 import clsx from "clsx";
@@ -36,10 +37,10 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
     return other || undefined;
   }, [isGroup, data.participants, currentUserId]);
 
-  const { data: otherUser } = useUser(otherUserId ?? "");
+  const { data: otherUser } = useGetUser(otherUserId ?? "");
 
   /** ----------- SENDER INFO ----------- */
-  const { data: senderUser } = useUser(lastMessage?.senderId ?? "");
+  const { data: senderUser } = useGetUser(lastMessage?.senderId ?? "");
 
   /** ----------- CLICK ----------- */
   const handleClick = useCallback(() => {

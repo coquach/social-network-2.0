@@ -1,9 +1,16 @@
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
-import { CallType, MediaType, type AttachmentDTO, type MessageDTO } from "@repo/shared";
+import {
+  CallType,
+  MediaType,
+  isSafeExternalUrl,
+  useMediaDownloadUrl,
+  type AttachmentDTO,
+  type MessageDTO,
+} from "@repo/shared";
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React from "react";
-import { Image, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Image, Linking, Pressable, Text, View } from "react-native";
 
 import {
   buildAttachmentMeta,
@@ -28,7 +35,6 @@ type ChatMessageBubbleProps = {
   seenUsers?: SeenUserVisual[];
   seenOverflow?: number;
   isLastMessage?: boolean;
-  animateEntry?: boolean;
   highlighted?: boolean;
   onLongPress?: (message: MessageDTO) => void;
   onPressReplyTo?: (messageId: string) => void;
@@ -44,66 +50,91 @@ function AudioAttachmentCard({
   attachment: AttachmentDTO;
   isOwn: boolean;
 }) {
-  const player = useAudioPlayer(attachment.url);
+  const [hasActivated, setHasActivated] = React.useState(false);
+  const autoPlayPendingRef = React.useRef(false);
+  const player = useAudioPlayer(hasActivated ? attachment.url : null);
   const status = useAudioPlayerStatus(player);
-  
+
   const isPlaying = status.playing;
-  // duration and currentTime are in milliseconds? The documentation usually indicates seconds or milliseconds, let's assume milliseconds as that's what we found in SDK 55
-  // Actually Expo Audio in SDK 55: currentTime and duration are in milliseconds.
-  const progressMs = status.currentTime || 0;
-  const durationMs = status.duration || 1; 
-  const progress = Math.min(1, Math.max(0, progressMs / durationMs));
-  
-  const togglePlay = () => {
+  const currentSec = status.currentTime || 0;
+  const durationSec = status.duration || attachment.duration || 0;
+  const progress =
+    durationSec > 0 ? Math.min(1, Math.max(0, currentSec / durationSec)) : 0;
+
+  React.useEffect(() => {
+    if (autoPlayPendingRef.current && hasActivated && player) {
+      autoPlayPendingRef.current = false;
+      try {
+        player.play();
+      } catch (e) {
+        console.warn('Failed to play audio:', e);
+      }
+    }
+  }, [hasActivated, player]);
+
+  const togglePlay = async () => {
+    if (!hasActivated) {
+      autoPlayPendingRef.current = true;
+      setHasActivated(true);
+      return;
+    }
     if (isPlaying) {
       player.pause();
     } else {
+      if (durationSec > 0 && currentSec >= durationSec - 0.1) {
+        await player.seekTo(0);
+      }
       player.play();
     }
   };
-  
-  const formatTime = (ms: number) => {
-    const totalSeconds = Math.floor(ms / 1000);
+
+  const formatSeconds = (seconds: number) => {
+    const totalSeconds = Math.max(0, Math.floor(seconds));
     const m = Math.floor(totalSeconds / 60);
     const s = Math.floor(totalSeconds % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  const metaText = isPlaying || progressMs > 0 ? formatTime(progressMs) : buildAttachmentMeta(attachment.size) || "0:00";
+  const metaText =
+    isPlaying || currentSec > 0
+      ? formatSeconds(currentSec)
+      : durationSec > 0
+        ? formatSeconds(durationSec)
+        : buildAttachmentMeta(attachment.size) || "0:00";
 
   return (
     <Pressable
       onPress={togglePlay}
       className={cn(
-        "rounded-[20px] border pl-2 pr-4 py-2 min-w-[150px] max-w-[240px]",
+        "rounded-[22px] border pl-2.5 pr-4 py-2.5 min-w-[180px] max-w-[260px]",
         isOwn
-          ? "border-white/25 bg-white/15"
-          : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800",
+          ? "border-sky-500 bg-sky-500 dark:border-sky-500 dark:bg-sky-500"
+          : "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800",
       )}
     >
       <View className="flex-row items-center gap-3">
         <View
           className={cn(
             "h-10 w-10 items-center justify-center rounded-full pl-0.5",
-            isOwn ? "bg-white/20" : "bg-sky-500/10 dark:bg-sky-400/10"
+            isOwn ? "bg-white/25" : "bg-sky-500/15 dark:bg-sky-400/20"
           )}
         >
           <Ionicons
             name={isPlaying ? "pause" : "play"}
             size={18}
-            color={isOwn ? "#ffffff" : "#0ea5e9"}
+            color={isOwn ? "#ffffff" : "#0284c7"}
           />
         </View>
         
         <View className="flex-1 flex-row items-center gap-3">
-          <View className={cn("flex-1 h-1 rounded-full relative", isOwn ? "bg-white/30" : "bg-slate-200 dark:bg-slate-700")}>
+          <View className={cn("flex-1 h-1.5 rounded-full relative", isOwn ? "bg-white/35" : "bg-slate-300 dark:bg-slate-600")}>
             <View 
-              className={cn("absolute -top-1 h-3 w-3 rounded-full", isOwn ? "bg-white" : "bg-sky-500")}
+              className={cn("absolute -top-[3px] h-3 w-3 rounded-full", isOwn ? "bg-white" : "bg-sky-500")}
               style={{ left: `${progress * 100}%`, transform: [{ translateX: -6 }] }} 
             />
           </View>
           
-          <Text className={cn("text-[11px] font-medium min-w-[28px] text-right", isOwn ? "text-white" : "text-app-fg dark:text-app-fg-dark")}>
+          <Text className={cn("text-[11px] font-semibold min-w-[30px] text-right", isOwn ? "text-white" : "text-slate-700 dark:text-slate-200")}>
             {metaText}
           </Text>
         </View>
@@ -146,7 +177,7 @@ function AttachmentCard({
       className={cn(
         "flex-row items-center gap-3 rounded-[22px] p-3 min-w-[200px] border",
         isOwn
-          ? "border-white/20 bg-sky-500/80 active:bg-sky-600"
+          ? "border-sky-500 bg-sky-500 active:bg-sky-600"
           : "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700",
       )}
     >
@@ -195,7 +226,7 @@ function AttachmentCard({
             className={cn(
               "mt-0.5 text-[10px]",
               isOwn
-                ? "text-white/70"
+                ? "text-sky-100"
                 : "text-app-muted-fg dark:text-app-muted-fg-dark",
             )}
           >
@@ -331,13 +362,54 @@ export function ChatMessageBubble({
     isLastMessage &&
     (message.clientStatus === "sending" || seenUsers.length === 0);
 
-  const openAttachment = React.useCallback(async (url: string) => {
-    try {
-      await Linking.openURL(url);
-    } catch (error) {
-      console.warn("Failed to open attachment:", error);
-    }
-  }, []);
+  const { mutateAsync: requestDownloadUrl, isPending: isDownloading } =
+    useMediaDownloadUrl();
+
+  const openAttachment = React.useCallback(
+    async (attachment: AttachmentDTO) => {
+      if (isDownloading) return;
+
+      try {
+        const type = getAttachmentTypeFromMessage(attachment);
+        let targetUrl = attachment.url;
+
+        if (
+          type === MediaType.FILE &&
+          attachment.publicId &&
+          !attachment.publicId.startsWith("temp-attach-")
+        ) {
+          const { downloadUrl } = await requestDownloadUrl({
+            publicId: attachment.publicId,
+            conversationId: message.conversationId,
+          });
+          targetUrl = downloadUrl;
+        }
+
+        if (!isSafeExternalUrl(targetUrl)) {
+          Alert.alert("Không thể mở tệp", "Đường dẫn tệp không hợp lệ.");
+          return;
+        }
+
+        const supported = await Linking.canOpenURL(targetUrl);
+        if (!supported) {
+          Alert.alert(
+            "Không thể mở tệp",
+            "Thiết bị không hỗ trợ mở đường dẫn này.",
+          );
+          return;
+        }
+
+        await Linking.openURL(targetUrl);
+      } catch (error) {
+        console.warn("Failed to open attachment:", error);
+        Alert.alert(
+          "Không thể mở tệp",
+          "Tải liên kết tệp thất bại. Vui lòng thử lại.",
+        );
+      }
+    },
+    [isDownloading, message.conversationId, requestDownloadUrl],
+  );
 
   return (
     <View>
@@ -371,8 +443,15 @@ export function ChatMessageBubble({
             onLongPress={() => onLongPress?.(message)}
           >
             <View className="flex-col gap-1.5">
-              {message.replyTo ? (
-                <View className="mb-0.5 max-w-full">
+              {message.replyTo && (!content || (message as any).messageType === "system_call") ? (
+                <View
+                  className={cn(
+                    "mb-0.5 max-w-full rounded-[18px] p-1.5",
+                    isOwn
+                      ? "bg-sky-500 dark:bg-sky-500"
+                      : "border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800",
+                  )}
+                >
                   <MessageReplyPreview
                     replyTo={message.replyTo}
                     tone={isOwn ? "own" : "other"}
@@ -393,14 +472,15 @@ export function ChatMessageBubble({
                 )}>
                   {attachments.map((attachment, index) => {
                     const type = getAttachmentTypeFromMessage(attachment);
-                    const key = `${attachment.url}-${index}`;
+                    const stableMessageKey = message.clientTempId ?? message._id;
+                    const key = `${stableMessageKey}-attachment-${index}`;
 
                     if (type === MediaType.IMAGE) {
                       return (
                         <Pressable
                           key={key}
                           onPress={() => {
-                            void openAttachment(attachment.url);
+                            void openAttachment(attachment);
                           }}
                           className="overflow-hidden rounded-[22px] border border-white/10 bg-black/5"
                         >
@@ -422,7 +502,7 @@ export function ChatMessageBubble({
                         attachment={attachment}
                         isOwn={isOwn}
                         onPress={() => {
-                          void openAttachment(attachment.url);
+                          void openAttachment(attachment);
                         }}
                       />
                     );
@@ -452,7 +532,8 @@ export function ChatMessageBubble({
               {content && (message as any).messageType !== "system_call" ? (
                 <View
                   className={cn(
-                    "rounded-[22px] border px-4 py-3 shadow-none max-w-full",
+                    "rounded-[22px] border shadow-none max-w-full",
+                    message.replyTo ? "min-w-[160px] px-3 pt-2.5 pb-3 gap-2" : "px-4 py-3",
                     isOwn
                       ? "border-sky-500 bg-sky-500 dark:border-sky-500 dark:bg-sky-500"
                       : "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800",
@@ -463,9 +544,22 @@ export function ChatMessageBubble({
                       : "",
                   )}
                 >
+                  {message.replyTo ? (
+                    <MessageReplyPreview
+                      replyTo={message.replyTo}
+                      tone={isOwn ? "own" : "other"}
+                      variant="bubble"
+                      onPress={() => {
+                        if (message.replyTo?._id) {
+                          onPressReplyTo?.(message.replyTo._id);
+                        }
+                      }}
+                    />
+                  ) : null}
                   <Text
                     className={cn(
                       "text-[15px] leading-5",
+                      message.replyTo ? "px-1" : "",
                       isOwn ? "text-white" : "text-app-fg dark:text-app-fg-dark",
                       message.isDeleted ? "italic opacity-70" : "",
                     )}

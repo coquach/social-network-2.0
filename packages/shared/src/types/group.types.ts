@@ -5,6 +5,7 @@
 
 import type {
   GroupPrivacy,
+  GroupCategory,
   GroupStatus,
   GroupRole,
   GroupMemberStatus,
@@ -39,6 +40,8 @@ export interface GroupDTO {
   avatarUrl: string;
   coverImageUrl?: string;
   privacy: GroupPrivacy;
+  category?: GroupCategory;
+  tags?: string[];
   rules?: string;
   members: number;
   status: GroupStatus;
@@ -46,6 +49,8 @@ export interface GroupDTO {
   userRole?: GroupRole;
   membershipStatus?: MembershipStatus;
   groupSetting?: GroupSettingEmbeddedDTO;
+  recommendationReasons?: string[];
+  friendMemberCount?: number;
 }
 
 /**
@@ -92,6 +97,11 @@ export interface GroupMemberDTO {
 export interface GroupSettingDTO {
   id: string;
   groupId: string;
+  isPrivate: boolean;
+  requireAdminApprovalToJoin: boolean;
+  allowMemberToInvite: boolean;
+  allowMemberToPost: boolean;
+  requireAdminApprovalForPost: boolean;
   requiredPostApproval: boolean;
   allowMemberInvite: boolean;
   maxMembers: number;
@@ -181,6 +191,8 @@ export interface CreateGroupInput {
   avatar?: MediaInput;
   coverImage?: MediaInput;
   privacy: GroupPrivacy;
+  category?: GroupCategory;
+  tags?: string[];
   rules?: string;
   groupCategoryId?: string;
 }
@@ -194,6 +206,8 @@ export interface UpdateGroupInput {
   avatar?: MediaInput;
   coverImage?: MediaInput;
   privacy?: GroupPrivacy;
+  category?: GroupCategory;
+  tags?: string[];
   rules?: string;
   groupCategoryId?: string;
 }
@@ -229,4 +243,24 @@ export interface JoinRequestFilter {
   limit?: number;
   sortBy?: JoinRequestSortBy;
   status?: JoinRequestStatus;
+}
+
+// ==================== Admin Group ====================
+
+export interface GroupOwnerSnapshot {
+  id: string;
+  fullName: string;
+  avatarUrl?: string;
+}
+
+export interface AdminGroupDTO {
+  id: string;
+  name: string;
+  owner: GroupOwnerSnapshot;
+  avatarUrl?: string;
+  privacy: GroupPrivacy;
+  members: number;
+  reports: number;
+  createdAt: Date;
+  status?: GroupStatus;
 }

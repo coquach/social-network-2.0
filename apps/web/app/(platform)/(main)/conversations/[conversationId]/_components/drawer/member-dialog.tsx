@@ -10,10 +10,12 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   ConversationDTO,
-  useUpdateConversation,
+  UpdateConversationInput,
 } from '@repo/shared';
 import { useState } from 'react';
 
+
+import { useUpdateConversation } from '@repo/shared';
 import { MemberRow } from './member-row';
 import { AddMembersDialog } from './add-members-dialog';
 
@@ -35,15 +37,14 @@ export const MembersDialog = ({
 
   const onKick = (userId: string) => {
     if (!isAdmin) return;
-    updateConversation({ participantsToRemove: [userId] });
+    const dto: UpdateConversationInput = { participantsToRemove: [userId] };
+    updateConversation(dto);
   };
 
   const onAdd = (userIds: string[]) => {
     if (!isAdmin) return;
-    updateConversation(
-      { participantsToAdd: userIds }, 
-      { onSuccess: () => setOpenAdd(false) }
-    );
+    const dto: UpdateConversationInput = { participantsToAdd: userIds };
+    updateConversation(dto, { onSuccess: () => setOpenAdd(false) });
   };
 
   return (

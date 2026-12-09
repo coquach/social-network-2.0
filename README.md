@@ -1,52 +1,21 @@
-# 🌟 Sentimeta - Mạng xã hội đa nền tảng tích hợp phân tích cảm xúc (Monorepo)
+# Sentimeta — Cross-Platform Social Network (`social-network-2.0`)
 
-👉 **Backend Repository:** [SE121-microservices](https://github.com/LeVanHuy84/SE121-microservices)
+> **Backend Repository:** `SE121-microservices` (NestJS microservices, sibling repository)
 
-Sentimeta là một hệ sinh thái mạng xã hội đa nền tảng hiện đại, tích hợp sâu các công nghệ Trí tuệ nhân tạo (AI) như phân tích cảm xúc (Emotion Intelligence), Chatbot, và hệ thống gợi ý (Recommendation). Dự án được thiết kế theo kiến trúc Microservices ở Backend và Monorepo ở Frontend, đảm bảo khả năng mở rộng, hiệu năng cao và chia sẻ logic mượt mà.
-
----
-
-## 📸 Màn hình / UI Showcase
-
-Dưới đây là một số giao diện nổi bật của ứng dụng trên cả nền tảng Web và Mobile.
-
-| Newsfeed (Web & App) | Realtime Chat & AI Chatbot | Profile & Phân tích cảm xúc |
-| :---: | :---: | :---: |
-| `![Newsfeed Placeholder]()` | `![Chat Placeholder]()` | `![Profile Placeholder]()` |
-| Bảng tin cá nhân hóa với thuật toán gợi ý (Recommendation AI). | Chat thời gian thực với bạn bè và tương tác với Trợ lý ảo AI. | Trang cá nhân tích hợp báo cáo phân tích cảm xúc (Emotion AI). |
-
----
-
-## ✨ Tính năng Nổi bật (Key Features)
-
-- **🤖 AI-Powered Features:**
-  - **Emotion Intelligence:** Tự động phân tích cảm xúc người dùng qua nội dung đăng tải và lịch sử hoạt động.
-  - **Smart Chatbot:** Trợ lý ảo thông minh tích hợp ngay trong hệ thống chat.
-  - **Recommendation Engine:** Gợi ý nội dung, bạn bè và nhóm dựa trên sở thích và hành vi.
-- **📱 Đa Nền Tảng (Cross-platform):** 
-  - **Web App:** Xây dựng với Next.js 15 (App Router), React 19, Tailwind CSS v4.
-  - **Native App:** Ứng dụng di động mượt mà với Expo SDK 55, React Native, Uniwind (Tailwind cho RN) và HeroUI Native.
-- **⚡ Realtime & Social:**
-  - Nhắn tin theo thời gian thực (Realtime Chat).
-  - Quản lý Cộng đồng (Groups), Bạn bè, Notifications.
-- **🏗 Kiến trúc Monorepo:** Tái sử dụng tối đa logic (API Clients, Zod schemas, Zustand stores, React Query hooks) thông qua package `@repo/shared`.
-
----
-
-## 🏗 Kiến trúc Hệ thống (Architecture)
-
-### 1. High-level System
+## System Overview
+Sentimeta is a modern cross-platform social networking ecosystem deeply integrated with Artificial Intelligence (AI) technologies including Emotion Intelligence, Mental Health RAG Chatbots, and Personalized Recommendation Engines. The frontend architecture is organized as a Turborepo monorepo delivering parity across Web (Next.js 15 App Router) and Mobile (Expo SDK 55 React Native) through a shared business and data layer (`@repo/shared`).
 
 ```mermaid
 flowchart LR
   subgraph Clients
-    W["Web App - Next.js"]
-    N["Native App - Expo"]
+    W["Web App - Next.js\napps/web"]
+    N["Native App - Expo\napps/native"]
   end
 
   subgraph SharedMonorepo
     S["@repo/shared\nAPI, Hooks, Schemas, Store, Types"]
     U["@repo/ui\nShared UI Primitives"]
+    T["@repo/typescript-config\nCompiler Options"]
   end
 
   B[("Backend APIs\nSE121-microservices")]
@@ -57,136 +26,151 @@ flowchart LR
 
   W --> S
   W --> U
+  W --> T
   N --> S
   N --> U
+  N --> T
 
   S --> B
-  W --> WS
-  N --> WS
+  S --> WS
   W --> Auth
   N --> Auth
   W --> CDN
   N --> CDN
   W --> Push
-  N --> Push
 ```
 
-### 2. Monorepo Dependency Graph
+## Local Interface & Invariants
+- `vitest.workspace.ts`: Root test workspace configuring Vitest test runners across packages and apps.
 
-Dự án Frontend được quản lý bởi Turborepo, cho phép cache build và tối ưu hóa workflow.
+## Subdirectories & System Boundaries
+- [apps](./apps/README.md) - Client applications delivering web and native user experiences.
+  - [web](./apps/web/README.md): Next.js 15 App Router web client with Clerk auth, TanStack Query, and Tailwind CSS v4.
+  - [native](./apps/native/README.md): Expo SDK 55 cross-platform mobile client with Uniwind and HeroUI Native.
+- [packages](./packages/README.md) - Reusable monorepo libraries and toolchains.
+  - [shared](./packages/shared/README.md): Domain types, Zod schemas, API services, Zustand stores, and React Query hooks.
+  - [ui](./packages/ui/README.md): Cross-platform UI primitives and style bindings.
+  - [typescript-config](./packages/typescript-config/README.md): Shared TypeScript compiler options (`base.json`, `nextjs.json`, `react-native-library.json`).
 
-```mermaid
-flowchart TD
-  Root["Root package.json + Turbo"]
-  Web["apps/web"]
-  Native["apps/native"]
-  Shared["packages/shared"]
-  UI["packages/ui"]
-  TS["packages/typescript-config"]
+## Global Invariants
+- All client interactions with backend microservices must import DTO schemas and API clients from [shared](./packages/shared/README.md).
+- Cross-platform UI components must use React Native primitives to preserve web and mobile layout parity.
+- Authentication tokens must be managed through Clerk session interceptors before forwarding requests to the Backend API Gateway.
+- Monorepo compilation and caching are governed by Turborepo (`turbo.json`).
 
-  Root --> Web
-  Root --> Native
-  Root --> Shared
-  Root --> UI
+## Global Side Effects
+- Communicates over HTTP and WebSocket protocols with the `SE121-microservices` backend API Gateway (`:4000`).
+- Direct media asset uploads to Cloudinary storage buckets.
+- Browser and native push notification token registration with Firebase Cloud Messaging (FCM).
 
-  Web --> Shared
-  Web --> UI
-  Native --> Shared
-  Native --> UI
-
-  Web --> TS
-  Native --> TS
-  Shared --> TS
-  UI --> TS
-```
-
-### 3. Shared Domain Layer (`@repo/shared`)
-
-Nguyên tắc phát triển:
-1. DTO/schema được định nghĩa trong `shared` trước.
-2. Web và Native import cùng contract (hooks, API clients) để đảm bảo đồng nhất (tránh drift).
-
-```mermaid
-flowchart LR
-  API["api/\nRequest Clients"] --> Hooks["hooks/\nReact Query Hooks"]
-  Schemas["schemas/\nZod Validation"] --> Types["types/\nDTO Contracts"]
-  Types --> Hooks
-  Hooks --> Store["store/\nZustand"]
-  Constants["constants/"] --> Hooks
-  Utils["utils/ + lib/"] --> API
-  Contexts["contexts/"] --> Hooks
-```
+## System Verification
+- Run: `npm run typecheck`
+- Run: `npm run lint`
+- Run: `npm test`
 
 ---
 
-## 🛠 Tech Stack
+## ✨ Key Features
 
-| Layer | Công nghệ (Tech Stack) |
-|---|---|
-| **Monorepo** | npm workspaces, Turborepo |
-| **Web** | Next.js 15, React 19, Tailwind CSS v4, Clerk, React Query |
-| **Native** | Expo SDK 55, React Native 0.83, Expo Router, Uniwind, HeroUI Native, Clerk |
-| **Shared** | TypeScript, Axios, Zod, Zustand |
-| **Tooling** | ESLint, Prettier, GitHub Actions |
+- **🤖 AI-Powered Features:**
+  - **Emotion Intelligence:** Automated emotion sentiment analysis from user content and interaction history.
+  - **Smart Chatbot:** Context-aware RAG virtual assistant directly integrated into real-time chat.
+  - **Recommendation Engine:** Personalized content, friend, and community group suggestions based on user affinity.
+- **📱 Cross-Platform Support:** 
+  - **Web App:** Built with Next.js 15 (App Router), React 19, and Tailwind CSS v4.
+  - **Native App:** Smooth mobile experience powered by Expo SDK 55, React Native, Uniwind, and HeroUI Native.
+- **⚡ Realtime & Social:**
+  - Realtime WebSocket messaging (1-on-1 and group chats).
+  - Community groups management, friendships, and notification feeds.
+- **🏗 Monorepo Architecture:** Maximum business logic reuse (API clients, Zod schemas, Zustand stores, React Query hooks) through `@repo/shared`.
 
 ---
 
-## 🚀 Hướng dẫn Cài đặt & Khởi chạy (Quick Start)
+## 📱 Hướng dẫn Cài đặt & Sử dụng (End-User & Demo Guide)
 
-### Yêu cầu môi trường (Prerequisites)
-- Node.js >= 18 (khuyến nghị Node 20)
-- npm >= 10
-- Git
-- Docker & Docker Compose (cho Backend)
-- **Native development:** Expo Go / Expo Dev Client, Android Studio (cho Android) hoặc Xcode (cho iOS trên macOS).
+> **Lưu ý dành cho Ban Giám Khảo / Người dùng cuối:** Hệ thống đã được triển khai trực tuyến (Web trên Vercel, Backend trên Azure) và đóng gói sẵn file cài đặt Android (`.apk`). Bạn có thể trải nghiệm trực tiếp mà không cần cài đặt môi trường lập trình.
 
-### Bước 1: Khởi chạy Backend (Microservices)
+### 1. Truy cập & Tải ứng dụng
 
-Sentimeta Frontend giao tiếp trực tiếp với hệ thống Backend Microservices (`SE121-microservices`). Bạn cần chạy Backend trước:
+| Nền tảng | Liên kết | Ghi chú |
+|---|---|---|
+| 🌐 **Web App (Vercel)** | [Sentimeta-web](https://sentimeta.vercel.app) | Khuyến nghị dùng trình duyệt Chrome / Edge / Safari |
+| 📱 **Android App (APK)** | [Sentimeta-v1.0.0](https://github.com/coquach/social-network-2.0/releases/tag/v1.0.0) | Yêu cầu Android 7.0+ |
+
+### 2. Tài khoản dùng thử (Demo Accounts)
+
+Bạn có thể đăng ký tài khoản mới trực tiếp bằng Email/Google qua Clerk, hoặc sử dụng tài khoản mẫu dưới đây để trải nghiệm nhanh (nhắn tin, kết bạn, tương tác nhóm):
+
+* **Tài khoản 1:**
+  * Email: `demo.user001@example.com`
+  * Mật khẩu: `DemoUser!2026001`
+* **Tài khoản 2 (dùng để test chat / kết bạn):**
+  * Email: `demo.user002@example.com`
+  * Mật khẩu: `DemoUser!2026002`
+
+### 3. Hướng dẫn cài đặt Mobile App (Android APK)
+
+1. Truy cập trang **Releases** của repository tại: [Sentimeta-v1.0.0](https://github.com/coquach/social-network-2.0/releases/tag/v1.0.0).
+2. Tải về tệp `.apk` trong mục **Assets** của bản phát hành.
+3. Mở tệp `.apk` vừa tải trên thiết bị Android (hoặc trình giả lập Android).
+4. Nếu hệ thống yêu cầu cấp quyền, chọn **Cài đặt (Settings)** → bật **Cho phép từ nguồn này (Allow from this source / Install unknown apps)**.
+5. Nhấn **Cài đặt (Install)** và mở ứng dụng **Sentimeta** sau khi hoàn tất.
+
+### 4. Hướng dẫn sử dụng các tính năng chính
+
+1. **Đăng nhập, Đăng ký & Onboarding:**
+   * Mở Web App hoặc Mobile App, chọn **Đăng nhập / Đăng ký** để đăng nhập qua Clerk (hỗ trợ Email/Mật khẩu hoặc Google, có luồng **Quên mật khẩu**).
+   * Với tài khoản mới, hoàn tất bước xác nhận chính sách (**Policy Onboarding**) và màn hình chào mừng (**Welcome**) để vào giao diện chính.
+2. **Bảng tin & Tương tác bài viết (News Feed):**
+   * Tại tab **Newfeeds**, lướt xem các bài viết được gợi ý theo mức độ quan tâm (Recommendation Engine).
+   * Nhấn nút tạo bài viết để đăng nội dung văn bản hoặc hình ảnh; nhấn vào từng bài viết để xem chi tiết, bình luận và tương tác (Khi đăng bài/bình luận ở chế độ công khai hệ thống AI sẽ thực hiện kiểm duyệt và phân tích cảm xúc bất đồng bộ).
+3. **Phân tích cảm xúc AI (Emotion Intelligence & Sentiment):**
+   * Truy cập mục **Sentiment** để theo dõi kết quả phân tích sắc thái cảm xúc tự động dựa trên nội dung bài viết và lịch sử tương tác.
+   * Xem lại lịch sử phân tích (**Sentiment History**) và chi tiết phân tích cho từng mục tiêu (**Sentiment Analysis**).
+4. **Nhắn tin Realtime, Gọi Video & AI Chatbot (Chat & Call):**
+   * Mở mục **Chat** để nhắn tin thời gian thực (WebSocket) 1-1 hoặc theo nhóm với người dùng khác.
+   * Trò chuyện trực tiếp với **AI Chatbot (RAG)** tích hợp sẵn trong giao diện chat để được tư vấn và giải đáp theo ngữ cảnh.
+   * Nhấn biểu tượng gọi trong cuộc trò chuyện để thực hiện **gọi video trực tuyến** (Stream Video).
+5. **Nhóm cộng đồng & Quản trị nhóm (Groups):**
+   * Tại mục **Groups**, tìm kiếm và gửi yêu cầu tham gia nhóm hoặc tạo nhóm mới (**Create Group**).
+   * Nếu là quản trị viên nhóm (**Admin**), có thể duyệt yêu cầu tham gia (**Join Requests**), kiểm duyệt bài viết (**Post Moderation**), phân quyền thành viên (**Members & Roles**) và theo dõi nhật ký hoạt động (**Logs**).
+6. **Tìm kiếm, Kết bạn, Thông báo & Cài đặt:**
+   * Dùng **Search** để tìm người dùng, bài viết hoặc nhóm; quản lý danh sách và lời mời kết bạn tại **Friends**.
+   * Theo dõi cập nhật mới tại **Notifications**; tuỳ chỉnh quyền riêng tư, thông báo và xem lịch sử hoạt động/kiểm duyệt tại **Profile → Settings**.
+
+---
+
+## 🚀 Quick Start (For Developers)
+
+### 1. Start the Backend
+Ensure the `SE121-microservices` backend services and API Gateway (`:4000`) are running before starting the frontend clients.
+
+### 2. Start the Frontend
 
 ```bash
-# Clone repo backend (đặt ngang hàng với thư mục frontend)
-git clone https://github.com/LeVanHuy84/SE121-microservices SE121-microservices
-cd SE121-microservices
+git clone https://github.com/coquach/social-network-2.0.git
+cd social-network-2.0
 
-# Cài đặt dependencies
-npm install
-
-# Khởi chạy hạ tầng local (Kafka, Redis, Postgres, MongoDB...)
-docker-compose up -d
-
-# Khởi chạy tất cả các microservices
-npm run start:dev
-```
-
-*Lưu ý: Để xem chi tiết các port và biến môi trường của Backend, vui lòng tham khảo file `README.md` bên trong repo `SE121-microservices`.*
-
-### Bước 2: Khởi chạy Frontend (Monorepo)
-
-```bash
-# Quay lại thư mục dự án frontend
-cd ../social-network-2.0
-
-# Cài đặt dependencies
+# Install dependencies
 npm ci
 
-# Setup biến môi trường
+# Set up environment files
 cp apps/web/.env.example apps/web/.env
 cp apps/native/.env.example apps/native/.env
 ```
 
-*Tiến hành điền các key của Clerk, Firebase, Cloudinary... vào các file `.env` vừa tạo.*
+*Populate Clerk, Stream, Firebase, Cloudinary, and API credentials in the generated `.env` files.*
 
 ```bash
-# Khởi chạy toàn bộ (cả Web & Native)
+# Start all workspaces (Web & Native) in parallel
 npm run dev
 
-# Hoặc khởi chạy từng workspace độc lập:
+# Or start individual workspaces independently:
 npm run dev --workspace web
 npm run dev --workspace sentimeta-native
 ```
 
-**Lệnh riêng cho Native Platform:**
+**Commands for Native Platform:**
 ```bash
 npm run android --workspace sentimeta-native
 npm run ios --workspace sentimeta-native
@@ -198,43 +182,48 @@ npm run ios --workspace sentimeta-native
 
 ### 1. Web (`apps/web/.env`)
 
-| Nhóm | Biến môi trường |
+| Category | Environment Variables |
 |---|---|
-| **Clerk Auth** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| **Clerk Auth** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
 | **Clerk Routes** | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL`, `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` |
 | **Backend & WS** | `NEXT_PUBLIC_BACKEND_API_URL`, `NEXT_PUBLIC_WS_URL` |
-| **Cloudinary** | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` |
+| **Cloudinary** | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` |
+| **Stream Video** | `NEXT_PUBLIC_STREAM_API_KEY` |
 | **Firebase Push** | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_VAPID_KEY` |
 
 ### 2. Native (`apps/native/.env`)
 
-| Nhóm | Biến môi trường |
+| Category | Environment Variables |
 |---|---|
 | **Clerk Auth** | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` |
 | **Backend & WS** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WS_URL` |
-| **Cloudinary** | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME`, `EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET` |
+| **Stream Video** | `EXPO_PUBLIC_STREAM_API_KEY` |
 
 ---
 
-## 📜 Các Scripts Hữu Ích
+## 📜 Workspace Scripts
 
-Thực thi tại root directory (`social-network-2.0/`):
+Run from the repository root (`social-network-2.0/`):
 
-| Lệnh | Chức năng |
+| Command | Description |
 |---|---|
-| `npm run dev` | Chạy dev mode bằng Turbo |
-| `npm run lint` | Lint code cho tất cả workspace |
-| `npm run typecheck` | Kiểm tra TypeScript toàn dự án |
-| `npm run build` | Build dự án theo dependency graph của Turbo |
-| `npm run ci` | Chạy lint + typecheck + build |
-| `npm run format` | Chạy Prettier format code |
-
-*(Lưu ý: Các lệnh `se121:*` dùng để call script sang thư mục Backend `../SE121-microservices`)*
+| `npm run dev` | Launch all monorepo apps in development mode with Turborepo |
+| `npm run lint` | Run ESLint across all workspaces |
+| `npm run typecheck` | Run TypeScript type checks across all workspaces |
+| `npm run test` | Run Vitest unit and integration tests |
+| `npm run build` | Execute production builds across Turborepo dependency graph |
+| `npm run ci` | Run lint, typecheck, and build sequence |
+| `npm run format` | Run Prettier code formatting |
 
 ---
 
+## 📄 License
 
-## 📄 Tài liệu Công nghệ (Official Documentation)
+This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
+
+---
+
+## 📄 Official Documentation References
 
 - **Next.js (Web Framework):** [https://nextjs.org/docs](https://nextjs.org/docs)
 - **Expo (Mobile Framework):** [https://docs.expo.dev](https://docs.expo.dev)

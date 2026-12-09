@@ -1,3 +1,4 @@
+/* eslint-disable react/no-children-prop */
 'use client';
 
 import { useAuth } from '@clerk/nextjs';
@@ -28,20 +29,23 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 
-import {
-  useCreatePost,
-  useCreatePostInGroup,
-  Audience,
-  Emotion,
-  MediaType,
-  PostGroupStatus,
-  CreatePostInput,
-  CreatePostInputSchema,
-} from '@repo/shared';
+import { useCreatePost, useCreatePostInGroup } from '@repo/shared/hooks';
+import { PostGroupStatus } from '@repo/shared';
 import { feelingMap } from '@/lib/types/feeling';
 import { MediaItem } from '@/lib/types/media';
 import { cn } from '@/lib/utils';
 import { countChars } from '@/utils/count-chars';
+
+import {
+  Audience,
+  type CreatePostInGroupResponse,
+  Emotion,
+  MEDIA_PURPOSE_LIMITS,
+  MediaPurpose,
+  MediaType,
+  type PostDTO,
+} from '@repo/shared';
+import { CreatePostInput, CreatePostInputSchema } from '@repo/shared';
 
 import { EmojiButton } from './emoji-button';
 import { FeelingPopover } from './feeling-hover-popup';
@@ -52,7 +56,7 @@ interface CreatePostProps {
   isPrivacyChangeable?: boolean;
 }
 
-const MAX_MEDIA = 5;
+const MAX_MEDIA = MEDIA_PURPOSE_LIMITS[MediaPurpose.POST_MEDIA].maxFilesPerBatch ?? 6;
 const MAX_WORDS = 2000;
 
 // Hoisted constants to prevent re-renders
@@ -82,10 +86,10 @@ export const CreatePost = ({
   const feelingWrapRef = useRef<HTMLDivElement>(null!);
   const feelingButtonRef = useRef<HTMLButtonElement>(null!);
 
-  const createPostMutation = useCreatePost();
-  const createGroupPostMutation = useCreatePostInGroup();
-
-  const isPending = createPostMutation.isPending || createGroupPostMutation.isPending;
+  const { mutateAsync: createPost, isPending: isCreatingPost } = useCreatePost();
+  const { mutateAsync: createPostInGroup, isPending: isCreatingGroupPost } =
+    useCreatePostInGroup();
+  const isPending = groupId ? isCreatingGroupPost : isCreatingPost;
 
   const defaultFormValues = useMemo(
     () => getDefaultFormValues(groupId),
@@ -104,37 +108,53 @@ export const CreatePost = ({
     },
 
     onSubmit: async ({ value }) => {
-      const input = {
-        content: value.content.trim(),
-        audience: value.audience,
-        feeling: value.feeling,
-        groupId: value.groupId,
-        uploadFiles: media,
-      };
-
-      const promise = value.groupId
-        ? createGroupPostMutation.mutateAsync(input).then((res) => {
-            if (res.status === PostGroupStatus.PUBLISHED) {
-              toast.success('Đăng bài trong nhóm thành công!');
-            } else {
-              toast.success('Bài đăng đã được gửi và chờ duyệt bởi quản trị viên nhóm.');
-            }
-            return res.post;
-          })
-        : createPostMutation.mutateAsync(input).then((res) => {
-            toast.success('Đăng bài thành công!');
-            return res;
-          });
-
-      toast.promise(promise, { loading: 'Đang đăng bài...' });
-      
-      try {
-        await promise;
+      const targetGroupId = value.groupId ?? groupId;
+      const uploadFiles = media.length > 0 ? media : undefined;
+      const resetForm = () => {
         form.reset(getDefaultFormValues(groupId));
         setMedia(EMPTY_MEDIA);
-      } catch (error) {
-        // Error handled by toast/mutation
-      }
+      };
+
+      const promise: Promise<PostDTO | CreatePostInGroupResponse> = targetGroupId
+        ? createPostInGroup(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              groupId: targetGroupId,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          )
+        : createPost(
+            {
+              content: value.content.trim(),
+              audience: value.audience,
+              feeling: value.feeling,
+              uploadFiles,
+            },
+            { onSuccess: resetForm },
+          );
+
+      toast.promise(promise, {
+        loading: 'Đang đăng bài...',
+        success: (res) => {
+          if (
+            res &&
+            typeof res === 'object' &&
+            'status' in res &&
+            res.status === PostGroupStatus.PENDING
+          ) {
+            return 'Bài viết đã được gửi và đang chờ duyệt!';
+          }
+          return 'Đăng bài thành công!';
+        },
+        error: (err) =>
+          err instanceof Error && err.message
+            ? err.message
+            : 'Đăng bài thất bại. Vui lòng thử lại.',
+      });
+      await promise;
     },
   });
 
@@ -204,20 +224,21 @@ export const CreatePost = ({
         form.handleSubmit();
       }}
     >
-      <Card className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-4">
+      <Card className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-">
         {/* Header */}
         <div className="flex items-center gap-3 flex-wrap">
           <CreatePostAvatar userId={userId as string} showName={!!groupId} />
 
           {isPrivacyChangeable && (
-            <form.Field name="audience">
-              {(field) => (
+            <form.Field
+              name="audience"
+              children={(field) => (
                 <AudienceSelect
                   value={field.state.value as Audience}
                   onChange={(value) => field.handleChange(value as Audience)}
                 />
               )}
-            </form.Field>
+            />
           )}
 
           {selectedFeeling && (
@@ -244,8 +265,7 @@ export const CreatePost = ({
                 return undefined;
               },
             }}
-          >
-            {(field) => {
+            children={(field) => {
               const value = (field.state.value ?? '') as string;
               const wordCount = countChars(value);
 
@@ -287,7 +307,7 @@ export const CreatePost = ({
                 </Field>
               );
             }}
-          </form.Field>
+          />
         </FieldGroup>
 
         {/* Media preview */}

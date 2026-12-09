@@ -1,12 +1,9 @@
-import { UserProfileInfo } from "./_components/user-profile-info";
-import { ProfileTabs } from "./_components/profile-tabs";
-import { ProfileContentGuard } from "./_components/profile-content-guard";
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
-import { getQueryClient } from "@/lib/query-client";
-import { getUser } from "@/lib/actions/user/user-actions";
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { queryKeys } from "@repo/shared";
+import { auth } from '@clerk/nextjs/server';
+import { redirect } from 'next/navigation';
+import { UserProfileInfo } from './_components/user-profile-info';
+import { ProfileTabs } from './_components/profile-tabs';
+import { ProfileContentGuard } from './_components/profile-content-guard';
+import { ProfileSidebar } from './_components/profile-sidebar';
 
 const ProfileLayout = async ({
   children,
@@ -19,30 +16,27 @@ const ProfileLayout = async ({
   const { getToken } = await auth();
   const token = await getToken();
   if (!token) {
-    redirect("/sign-in");
+    redirect('/sign-in');
   }
 
-  const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: queryKeys.user.detail(userId),
-    queryFn: async () => getUser(token, userId),
-  });
-
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="min-h-screen bg-slate-50/70">
-        <div className="container mx-auto max-w-6xl space-y-6 px-4 pb-10  lg:px-8">
-          <div className="overflow-hidden rounded-b-2xl border border-slate-200 bg-white shadow-sm">
-            <UserProfileInfo />
-            <ProfileTabs />
-          </div>
-
-          <section className="px-4 py-4 max-w-4xl mx-auto">
-            <ProfileContentGuard>{children}</ProfileContentGuard>
-          </section>
+    <div className="min-h-full bg-[#F8FAFC]">
+      <header className="w-full border-b border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+          <UserProfileInfo />
+          <ProfileTabs userId={userId} />
         </div>
+      </header>
+
+      <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8">
+        <ProfileContentGuard>
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <ProfileSidebar userId={userId} />
+            <div className="min-w-0 lg:col-start-2">{children}</div>
+          </div>
+        </ProfileContentGuard>
       </div>
-    </HydrationBoundary>
+    </div>
   );
 };
 

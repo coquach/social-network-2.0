@@ -1,5 +1,6 @@
 'use client';
-import { GroupMemberDTO, GroupPermission } from '@repo/shared';
+import { GroupMemberDTO } from '@repo/shared';
+import { GroupPermission } from '@repo/shared/types/enums';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';

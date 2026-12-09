@@ -14,7 +14,7 @@ import { EmotionHeroCard } from '../_components/emotion-hero';
 
 type EmotionDetailClientProps = {
   targetId: string;
-  targetType: keyof typeof TargetType;
+  targetType: TargetType | string;
 };
 
 export const EmotionDetailClient = ({

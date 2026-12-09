@@ -2,21 +2,21 @@
 
 import { useState } from 'react';
 
+import { GroupMemberStatus } from "@repo/shared";
+import { GroupPermission } from '@repo/shared/types/enums';
+import { GroupRole } from '@repo/shared/types/enums';
+import { GroupMemberDTO } from '@repo/shared';
+
+import { useGroupPermissionContext } from '@/contexts/group-permission-context';
 import {
-  GroupMemberStatus,
-  GroupPermission,
-  GroupRole,
-  GroupMemberDTO,
   useBanMember,
   useChangeMemberPermission,
   useChangeMemberRole,
   useRemoveMember,
   useUnbanMember,
-  useUser,
-  UserDTO,
 } from '@repo/shared';
-
-import { useGroupPermissionContext } from '@/contexts/group-permission-context';
+import { useUser as useGetUser } from '@repo/shared/hooks';
+import { UserDTO } from '@repo/shared';
 
 import {
   AlertDialog,
@@ -58,7 +58,7 @@ export const GroupAdminMemberRow = ({
 }: AdminMemberRowProps) => {
   const { role: currentRole, can } = useGroupPermissionContext();
 
-  const { data: user, isLoading: userLoading } = useUser(member.userId);
+  const { data: user, isLoading: userLoading } = useGetUser(member.userId);
 
   const [removeOpen, setRemoveOpen] = useState(false);
   const [banOpen, setBanOpen] = useState(false);
@@ -306,7 +306,7 @@ export const GroupAdminMemberRow = ({
   );
 };
 
-const getDisplayName = (user?: Partial<UserDTO> | null): string => {
+const getDisplayName = (user?: UserDTO): string => {
   if (!user) return '';
   if (user.firstName || user.lastName) {
     return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();

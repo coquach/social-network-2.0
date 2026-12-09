@@ -2,15 +2,21 @@
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUser, UserDTO } from '@repo/shared';
+import { useUser as useGetUser } from '@repo/shared/hooks';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
-type FriendCardUser = Partial<UserDTO> & {
+type FriendCardUser = {
   id: string;
   firstName: string;
   lastName: string;
+  avatarUrl?: string;
+  coverImageUrl?: string;
+  coverImage?: {
+    url?: string;
+    publicId?: string;
+  };
 };
 
 interface FriendCardProps {
@@ -26,7 +32,7 @@ export const FriendCard = ({ userId, user, action }: FriendCardProps) => {
     isError,
     error,
     refetch,
-  } = useUser(userId, {
+  } = useGetUser(userId, {
     enabled: !user,
   });
   const router = useRouter();

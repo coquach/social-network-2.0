@@ -4,6 +4,7 @@
  */
 
 import { getApiClient } from '../client';
+import { TargetType } from '../../types/enums';
 import type {
   CommentDTO,
   CreateCommentInput,
@@ -60,7 +61,7 @@ export const commentService = {
     commentId: string,
     data: UpdateCommentInput,
   ): Promise<CommentDTO> {
-    return getApiClient().patch(`/comments/${commentId}`, data);
+    return getApiClient().put(`/comments/${commentId}`, data);
   },
 
   /**
@@ -74,8 +75,9 @@ export const commentService = {
    * React to comment
    */
   async reactToComment(data: CreateReactionInput): Promise<void> {
-    return getApiClient().post(`/comments/${data.targetId}/reactions`, {
-      reactionType: data.reactionType,
+    return getApiClient().post('/reactions', {
+      ...data,
+      targetType: data.targetType ?? TargetType.COMMENT,
     });
   },
 
@@ -83,7 +85,12 @@ export const commentService = {
    * Remove reaction from comment
    */
   async removeReaction(data: RemoveReactionInput): Promise<void> {
-    return getApiClient().delete(`/comments/${data.targetId}/reactions`);
+    return getApiClient().delete('/reactions', {
+      data: {
+        ...data,
+        targetType: data.targetType ?? TargetType.COMMENT,
+      },
+    });
   },
 
   /**
@@ -93,8 +100,12 @@ export const commentService = {
     commentId: string,
     params?: { reactionType?: string; cursor?: string; limit?: number },
   ): Promise<CursorPageResponse<any>> {
-    return getApiClient().getCursorPage(`/comments/${commentId}/reactions`, {
-      params,
+    return getApiClient().getCursorPage('/reactions', {
+      params: {
+        targetId: commentId,
+        targetType: TargetType.COMMENT,
+        ...params,
+      },
     });
   },
 };

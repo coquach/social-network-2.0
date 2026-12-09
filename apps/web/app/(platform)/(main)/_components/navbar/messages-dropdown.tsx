@@ -1,13 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import {
-  useConversations,
-  queryKeys,
-  ConversationDTO,
-  MessageDTO,
-} from '@repo/shared';
+import { useConversations, queryKeys } from '@repo/shared';
 import { useSocket } from '@/components/providers/socket-provider';
+import { ConversationDTO } from '@repo/shared';
 import { ensureLastSeenMap } from '@/utils/ensure-last-seen-map';
 import {
   DropdownMenu,
@@ -18,20 +14,22 @@ import {
 import { MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
+import { MessageDTO } from '@repo/shared';
 import { ConversationBox } from '../../conversations/_components/conversation-box';
 import { useAuth } from '@clerk/nextjs';
 
-const getUpdatedAt = (conv: ConversationDTO) => {
-  const msgTime = conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).getTime() : 0;
-  const updTime = conv.updatedAt ? new Date(conv.updatedAt).getTime() : 0;
-  return Math.max(msgTime, updTime);
-};
+const getUpdatedAt = (value?: Date | string) =>
+  value ? new Date(value).getTime() : 0;
 
 export const MessageDropdown = () => {
   const { userId } = useAuth();
   const { chatSocket } = useSocket();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useConversations({ limit: 10 });
+  const [open, setOpen] = useState(false);
+  const { data, isLoading } = useConversations(
+    { limit: 10 },
+    { staleTime: 5 * 60_000 }
+  );
   const [liveConversations, setLiveConversations] = useState<
     Record<string, ConversationDTO>
   >({});
@@ -132,7 +130,7 @@ export const MessageDropdown = () => {
 
     const merged = Array.from(map.values());
     merged.sort(
-      (a, b) => getUpdatedAt(b) - getUpdatedAt(a)
+      (a, b) => getUpdatedAt(b.updatedAt) - getUpdatedAt(a.updatedAt)
     );
 
     return merged;
@@ -162,7 +160,7 @@ export const MessageDropdown = () => {
   }, [conversations, userId]);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <div className="relative flex items-center justify-center rounded-md p-2 hover:bg-sky-500/10 cursor-pointer">
           <MessageCircle size={22} className="text-sky-400" />

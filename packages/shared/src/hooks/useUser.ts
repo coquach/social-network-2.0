@@ -19,9 +19,15 @@ import type {
   UserDTO,
   UserProfile,
 } from '../types/user.types';
+import type { UserSnapshotDTO } from '../types';
 import { useAuth } from '../contexts/auth-context';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import {
   cancelQueries,
   invalidateQueries,
@@ -37,7 +43,7 @@ import { applyPrivacyPolicy } from '../utils/privacy';
 /**
  * Get current authenticated user
  */
-export const useCurrentUser = () => {
+export const useCurrentUser = (options?: { enabled?: boolean }) => {
   const { userId } = useAuth();
 
   return useQuery<UserProfile>({
@@ -49,8 +55,32 @@ export const useCurrentUser = () => {
 
       return userService.getUser(userId);
     },
-    enabled: !!userId,
+    enabled: !!userId && (options?.enabled ?? true),
     ...queryConfigs.semiStatic, // User profile changes infrequently
+  });
+};
+
+/**
+ * Lightweight user summary hook (name, avatar) without fetching relationship status.
+ * Uses a separate query key so it does not overwrite full profile data in cache.
+ */
+export const useUserSummary = (
+  userId: string,
+  options?: { enabled?: boolean },
+) => {
+  return useQuery<UserSnapshotDTO>({
+    queryKey: queryKeys.user.summary(userId),
+    queryFn: async () => {
+      const profile = await userService.getUser(userId);
+      return {
+        id: profile.id,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        avatarUrl: profile.avatarUrl,
+      };
+    },
+    enabled: options?.enabled !== false && !!userId,
+    ...queryConfigs.semiStatic,
   });
 };
 
@@ -163,35 +193,92 @@ export const useUpdateProfile = () => {
     }
   >({
     mutationFn: async ({ uploadAvatar, uploadCover, ...input }) => {
-      // Upload avatar if provided
-      if (uploadAvatar && uploadService) {
-        try {
-          const avatarResult = await uploadService.uploadFile(uploadAvatar, {
-            folder: 'users/avatars',
-          });
+      let coverPublicId: string | undefined;
+      const payload: UpdateUserInput = { ...input };
 
-          input.avatarUrl = avatarResult.url;
-        } catch (uploadError) {
-          console.error('Avatar upload failed:', uploadError);
-          throw new Error('Failed to upload avatar. Please try again.');
+      // Upload cover image via unified signed media architecture (USER_COVER)
+      if (uploadCover) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
         }
-      }
 
-      // Upload cover image if provided
-      if (uploadCover && uploadService) {
         try {
           const coverResult = await uploadService.uploadFile(uploadCover, {
+            purpose: MediaPurpose.USER_COVER,
             folder: 'users/covers',
           });
-
-          input.coverImageUrl = coverResult.url;
+          coverPublicId = coverResult.publicId;
+          payload.coverImage = {
+            url: coverResult.url,
+            publicId: coverResult.publicId,
+          };
+          delete payload.coverImageUrl;
         } catch (uploadError) {
           console.error('Cover image upload failed:', uploadError);
-          throw new Error('Failed to upload cover image. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
         }
       }
 
-      return userService.updateProfile(input);
+      try {
+        // User avatar continues to sync through Clerk via PATCH /users multipart `avatarUrl`
+        if (uploadAvatar) {
+          const formData = new FormData();
+          formData.append('avatarUrl', uploadAvatar.file as any);
+
+          const stringFields = [
+            'firstName',
+            'lastName',
+            'bio',
+            'location',
+            'jobTitle',
+            'company',
+            'school',
+          ] as const;
+
+          for (const key of stringFields) {
+            const value = payload[key];
+            if (value !== undefined) {
+              formData.append(key, value);
+            }
+          }
+
+          if (payload.isActive !== undefined) {
+            formData.append('isActive', String(payload.isActive));
+          }
+
+          if (payload.interests !== undefined) {
+            if (payload.interests.length === 0) {
+              formData.append('interests', '[]');
+            } else {
+              payload.interests.forEach((interest, idx) => {
+                formData.append(`interests[${idx}]`, interest);
+              });
+            }
+          }
+
+          if (payload.privacySettings) {
+            for (const [key, val] of Object.entries(payload.privacySettings)) {
+              if (val !== undefined) {
+                formData.append(`privacySettings[${key}]`, String(val));
+              }
+            }
+          }
+
+          if (payload.coverImage?.url) {
+            formData.append('coverImage[url]', payload.coverImage.url);
+          }
+          if (payload.coverImage?.publicId) {
+            formData.append('coverImage[publicId]', payload.coverImage.publicId);
+          }
+
+          return await userService.updateProfile(formData);
+        }
+
+        return await userService.updateProfile(payload);
+      } catch (submitError) {
+        await abandonUploadedMediaBestEffort([coverPublicId], uploadService);
+        throw submitError;
+      }
     },
     onMutate: async (updatedProfile) => {
       // Cancel outgoing queries
@@ -204,9 +291,16 @@ export const useUpdateProfile = () => {
         ...queryKeys.user.current(),
       ] as unknown[]);
 
+      // Strip upload descriptors so raw File objects never pollute UserDTO cache
+      const {
+        uploadAvatar: _uploadAvatar,
+        uploadCover: _uploadCover,
+        ...optimisticFields
+      } = updatedProfile;
+
       // Optimistically update current user
       queryClient.setQueryData<UserDTO>(queryKeys.user.current(), (old) =>
-        old ? { ...old, ...updatedProfile } : old,
+        old ? { ...old, ...optimisticFields } : old,
       );
 
       return context;

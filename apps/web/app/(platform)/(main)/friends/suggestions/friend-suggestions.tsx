@@ -3,13 +3,14 @@
 import { Loader } from '@/components/loader-componnet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { useUser as useGetUser } from '@repo/shared/hooks';
 import {
+  getFriendEmotionBadge,
   useDismissFriendRecommendation,
   useFriendSuggestions,
   useSendFriendRequest,
-  useUser,
 } from '@repo/shared';
-import { UserPlus, X } from 'lucide-react';
+import { HeartHandshake, Sparkles, UserPlus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { toast } from 'sonner';
@@ -29,7 +30,7 @@ const MutualFriendAvatar = ({
   userId: string;
   user?: MutualFriendSnapshot;
 }) => {
-  const { data: fetchedUser } = useUser(userId, {
+  const { data: fetchedUser } = useGetUser(userId, {
     enabled: !user,
   });
   const resolvedUser = user ?? fetchedUser;
@@ -46,16 +47,6 @@ const MutualFriendAvatar = ({
       </AvatarFallback>
     </Avatar>
   );
-};
-
-const reasonTranslations: Record<string, string> = {
-  'Semantic retrieval match': 'Điểm chung sở thích',
-  'AI rerank boosted': 'Đề xuất từ AI',
-  'Mutual friends': 'Nhiều bạn chung',
-  'Social graph boosted': 'Cùng mạng lưới bạn bè',
-  'Recent graph update': 'Tương tác gần đây',
-  'Global fallback recommendation': 'Gợi ý cho bạn',
-  'Suggested for you': 'Gợi ý cho bạn',
 };
 
 export const FriendSuggestions = () => {
@@ -170,7 +161,10 @@ export const FriendSuggestions = () => {
             const mutualCount = item.mutualFriends ?? mutualFriendIds.length;
             const mutualPreview = item.mutualFriendPreview ?? [];
             const commonGroups = item.commonGroups ?? 0;
-            const reasons = item.reasons?.filter(Boolean).map(r => reasonTranslations[r] || r) ?? [];
+            const emotionBadge = getFriendEmotionBadge(item);
+            const reasons = (item.reasons?.filter(Boolean) ?? []).filter(
+              (reason) => reason !== emotionBadge?.label,
+            );
 
             return (
               <FriendCard
@@ -179,25 +173,39 @@ export const FriendSuggestions = () => {
                 user={item.user ?? undefined}
                 action={
                   <div className="flex flex-col gap-3">
-                    {mutualCount > 0 && (
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        {mutualPreview.length > 0 && (
-                          <div className="flex -space-x-2">
-                            {mutualPreview.map((friend, index) => (
-                              <MutualFriendAvatar
-                                key={`${friend.id}-${index}`}
-                                userId={friend.id}
-                                user={friend}
-                              />
-                            ))}
-                          </div>
+                    {emotionBadge && (
+                      <div
+                        className={
+                          emotionBadge.tone === 'supportive'
+                            ? 'inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700'
+                            : 'inline-flex w-fit items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-700'
+                        }
+                      >
+                        {emotionBadge.tone === 'supportive' ? (
+                          <HeartHandshake className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
                         )}
-                        <span>Bạn chung: {mutualCount}</span>
+                        <span className="truncate">{emotionBadge.label}</span>
                       </div>
                     )}
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                      {mutualPreview.length > 0 && (
+                        <div className="flex -space-x-2">
+                          {mutualPreview.map((friend, index) => (
+                            <MutualFriendAvatar
+                              key={`${friend.id}-${index}`}
+                              userId={friend.id}
+                              user={friend}
+                            />
+                          ))}
+                        </div>
+                      )}
+                      <span>Bạn chung: {mutualCount}</span>
+                    </div>
                     {(commonGroups > 0 || reasons.length > 0) && (
                       <div className="space-y-1 text-xs text-slate-500">
-                        {commonGroups > 0 && <p>Nhóm chung: {commonGroups}</p>}
+                        {commonGroups > 0 && <p>{commonGroups} nhóm chung</p>}
                         {reasons.length > 0 && (
                           <p className="line-clamp-2">{reasons.join(' | ')}</p>
                         )}

@@ -7,13 +7,12 @@ import {
   useApproveJoinRequest,
   useGroupJoinRequests,
   useRejectJoinRequest,
-  GroupPermission,
-  JoinRequestSortBy,
-  JoinRequestStatus,
-  JoinRequestResponseDTO,
 } from '@repo/shared';
 
+
+
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
+import { GroupPermission } from '@repo/shared/types/enums';
 
 import {
   Select,
@@ -24,6 +23,8 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 
+import { JoinRequestSortBy, JoinRequestStatus } from "@repo/shared";
+import { JoinRequestResponseDTO } from '@repo/shared';
 import { JoinRequestRow } from './join-request-row';
 
 type Props = {

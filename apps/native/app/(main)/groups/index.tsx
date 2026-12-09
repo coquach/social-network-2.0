@@ -4,6 +4,7 @@ import { InvitedGroupDTO } from '@repo/shared/types';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Modal, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateGroupForm } from '~/components/groups/create-group-form';
 import { GroupCard } from '~/components/groups/group-card';
@@ -17,6 +18,7 @@ enum GroupTab {
 }
 
 export default function GroupsScreen() {
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<GroupTab>(GroupTab.MY_GROUPS);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -114,7 +116,9 @@ export default function GroupsScreen() {
           </View>
         )}
         ListHeaderComponent={renderHeader}
-        ListFooterComponent={<View className="h-28" />}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 110, 130),
+        }}
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.6}
         refreshControl={

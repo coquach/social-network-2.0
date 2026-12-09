@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import { RootType, TargetType } from '@repo/shared';
 import { AppCard } from '~/components/ui/app-card';
@@ -18,19 +18,22 @@ export interface SharePostProps {
 
 function SharePostComponent({
   data,
-  author: _author,
+  author,
   originalAuthor,
   compact = false,
 }: SharePostProps) {
   return (
     <AppCard
       className={
-        compact ? 'gap-2 rounded-2xl p-3' : 'gap-2.5 rounded-3xl p-3.5'
+        compact
+          ? 'gap-2 rounded-2xl p-3 shadow-none'
+          : 'gap-2.5 rounded-3xl p-3.5 shadow-none'
       }
     >
       <PostHeader
         data={data}
-        postId={data.post.postId}
+        author={author}
+        postId={data.post?.postId ?? ''}
         shareId={data.shareId}
         createdAt={data.createdAt}
         audience={data.audience}

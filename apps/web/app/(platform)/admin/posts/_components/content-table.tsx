@@ -38,11 +38,12 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 
-import { ContentEntryDTO, ContentStatus } from '@/models/social/post/contentEntryDTO';
-import { TargetType } from '@/models/social/enums/social.enum';
+import { ContentEntryDTO, ContentStatus } from '@/models/admin/contentEntryDTO';
+import { TargetType } from '@repo/shared';
 import { formatDateVN } from '@/utils/user.utils';
 import { AdminPagination } from '../../_components/pagination';
-import { ContentDetailDialog } from './content-detail-dialog';
+import { ContentDetailDrawer } from './content-detail-dialog';
+import { useDetailSelection } from '../../_components/use-detail-selection';
 import { ContentReportsDialog } from './content-reports-dialog';
 import { Loader } from '@/components/loader-componnet';
 import { DataTableToolbar } from '../../_components/data-table-toolbar';
@@ -93,7 +94,7 @@ export function ContentTable({
   onPageChange,
 }: ContentTableProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const [selected, setSelected] = React.useState<ContentEntryDTO | null>(null);
+  const { detail, showDetail, setDetailOpen } = useDetailSelection<ContentEntryDTO>();
   const [reportEntry, setReportEntry] = React.useState<ContentEntryDTO | null>(
     null
   );
@@ -192,7 +193,7 @@ export function ContentTable({
                       variant="secondary"
                       size="icon"
                       className="h-9 w-9 bg-sky-50 text-sky-700 shadow-sm ring-1 ring-sky-100 hover:bg-sky-100"
-                      onClick={() => setSelected(row.original)}
+                      onClick={() => showDetail(row.original)}
                       aria-label="Xem chi ti §¨t"
                     >
                       <Eye className="h-4 w-4" />
@@ -225,7 +226,7 @@ export function ContentTable({
         ),
       },
     ],
-    []
+    [showDetail]
   );
 
   const table = useReactTable({
@@ -351,11 +352,14 @@ export function ContentTable({
         onPageChange={onPageChange}
       />
 
-      <ContentDetailDialog
-        entry={selected}
-        open={!!selected}
-        onOpenChange={(v) => !v && setSelected(null)}
-      />
+      {detail ? (
+        <ContentDetailDrawer
+          key={detail.key}
+          entry={detail.record}
+          open={detail.open}
+          onOpenChange={setDetailOpen}
+        />
+      ) : null}
       <ContentReportsDialog
         entryId={reportEntry?.id}
         targetType={reportEntry?.type}

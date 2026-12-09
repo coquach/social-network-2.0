@@ -14,10 +14,17 @@ export enum MessagePrivacy {
   FRIENDS = 'FRIENDS',
 }
 
+export enum AiAssistantPolicy {
+  FULL = 'FULL',
+  RESTRICTED = 'RESTRICTED',
+}
+
 export interface UserPrivacySettings {
-  profileVisibility: PrivacyLevel;
-  messagePrivacy: MessagePrivacy;
-  friendListVisibility: PrivacyLevel;
+  profileVisibility?: PrivacyLevel;
+  messagePrivacy?: MessagePrivacy;
+  friendListVisibility?: PrivacyLevel;
+  allowProactiveIntervention?: boolean;
+  aiPolicy?: AiAssistantPolicy;
 }
 
 /**
@@ -108,6 +115,11 @@ export interface CreateUserInput {
   isActive?: boolean;
 }
 
+export interface CoverImageInput {
+  url?: string;
+  publicId?: string;
+}
+
 export interface UpdateUserInput {
   firstName?: string;
   lastName?: string;
@@ -118,6 +130,7 @@ export interface UpdateUserInput {
   school?: string;
   interests?: string[];
   avatarUrl?: string;
+  coverImage?: CoverImageInput;
   coverImageUrl?: string;
   isActive?: boolean;
   privacySettings?: UserPrivacySettings;
@@ -125,4 +138,28 @@ export interface UpdateUserInput {
 
 export interface UpdateProfileInput extends UpdateUserInput {
   phoneNumber?: string;
+}
+
+// ==================== System User (Admin) ====================
+
+export enum SystemRole {
+  ADMIN = 'admin',
+  MODERATOR = 'moderator',
+  USER = 'user',
+}
+
+export enum UserStatus {
+  ACTIVE = 'ACTIVE',
+  BANNED = 'BANNED',
+  DELETED = 'DELETED',
+}
+
+export interface SystemUserDTO {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: SystemRole;
+  status: UserStatus;
+  createdAt: Date;
 }

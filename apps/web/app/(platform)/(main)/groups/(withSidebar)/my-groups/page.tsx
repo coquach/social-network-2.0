@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { getMyGroups } from '@/lib/actions/group/group-action';
+import { groupService } from '@repo/shared';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
+import { initServerApi } from '@/lib/server-api-init';
 import { auth } from '@clerk/nextjs/server';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
 import { MyGroupsList } from './my-groups-list';
-import { queryKeys } from '@repo/shared';
 
 export const metadata: Metadata = {
   title: 'Nhóm của tôi',
@@ -20,12 +20,11 @@ export default async function MyGroupsPage() {
   if (!token) {
     redirect('/sign-in');
   }
+  initServerApi();
   const queryClient = getQueryClient();
-  await queryClient.prefetchInfiniteQuery({
-    queryKey: queryKeys.groups.myGroups(),
-    queryFn: ({ pageParam }) =>
-      getMyGroups(token, { limit: 10, cursor: pageParam as string | undefined }),
-    initialPageParam: undefined as string | undefined,
+  await queryClient.prefetchQuery({
+    queryKey: ['my-groups'],
+    queryFn: () => groupService.getMyGroups({ limit: 10 }),
   });
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

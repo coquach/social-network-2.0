@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { FriendEmotionBadge } from '@repo/shared';
 import { router } from 'expo-router';
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
@@ -45,6 +46,7 @@ type FriendCardProps = {
   primaryAction: FriendCardAction;
   secondaryAction?: FriendCardAction;
   meta?: string;
+  badge?: FriendEmotionBadge | null;
 };
 
 const getFullName = (user: FriendCardUser) => {
@@ -109,6 +111,7 @@ export function FriendCard({
   primaryAction,
   secondaryAction,
   meta,
+  badge,
 }: FriendCardProps) {
   return (
     <Pressable
@@ -145,6 +148,34 @@ export function FriendCard({
           >
             {meta}
           </Text>
+        ) : null}
+
+        {badge ? (
+          <View
+            className={cn(
+              'mt-2 flex-row items-center self-start rounded-full border px-2.5 py-1',
+              badge.tone === 'supportive'
+                ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800/60 dark:bg-emerald-950/40'
+                : 'border-violet-200 bg-violet-50 dark:border-violet-800/60 dark:bg-violet-950/40',
+            )}
+          >
+            <Ionicons
+              name={badge.tone === 'supportive' ? 'heart-outline' : 'sparkles-outline'}
+              size={13}
+              color={badge.tone === 'supportive' ? '#047857' : '#6d28d9'}
+            />
+            <Text
+              numberOfLines={1}
+              className={cn(
+                'ml-1.5 text-[12px] font-semibold',
+                badge.tone === 'supportive'
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : 'text-violet-700 dark:text-violet-300',
+              )}
+            >
+              {badge.label}
+            </Text>
+          </View>
         ) : null}
 
         <View className="mt-6 flex-row justify-between">

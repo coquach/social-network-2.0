@@ -3,37 +3,30 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import clsx from 'clsx';
-import { MessageCirclePlus, Settings } from 'lucide-react';
+import { MessageCirclePlus } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 
 import { ErrorFallback } from '@/components/error-fallback';
 import { useSocket } from '@/components/providers/socket-provider';
 import { SearchInputBasic } from '@/components/search/search-input-basic';
 import { SearchInputWithBack } from '@/components/search/search-input-with-back';
-import {
-  useConversationNav,
-} from '@/hooks/use-conversation-nav';
-import { useStartConversation } from '@/hooks/use-start-conversation';
-import { UserDTO } from '@/models/user/userDTO';
-import {
-  ConversationDTO,
-  MessageDTO,
-  useConversations,
-  queryKeys,
-} from '@repo/shared';
+import { useConversationId } from '@/hooks/use-conversation-id';
+import { useConversations, queryKeys, useCreateConversation } from '@repo/shared';
+import { useRouter } from 'next/navigation';
+import { UserDTO } from '@repo/shared';
+import { ConversationDTO } from '@repo/shared';
+import { MessageDTO } from '@repo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ConversationBox } from './conversation-box';
 import { ConversationSearchOverlay } from './conversation-search-overlay';
 import { CreateGroupConversationDialog } from './create-group-chat';
-import { ChatSettingsDialog } from './chat-settings-dialog';
 
 export const ConversationList = () => {
   const { chatSocket } = useSocket();
-  const { conversationId, isOpen } = useConversationNav();
+  const { conversationId, isOpen } = useConversationId();
   const queryClient = useQueryClient();
   const [createGroupChatOpen, setCreateGroupChatOpen] = useState(false);
-  const [chatSettingsOpen, setChatSettingsOpen] = useState(false);
 
   const {
     data,
@@ -169,24 +162,19 @@ export const ConversationList = () => {
 
     const merged = Array.from(map.values());
     merged.sort((a, b) => {
-      const taMsg = a.lastMessage?.createdAt ? new Date(a.lastMessage.createdAt).getTime() : 0;
-      const taUpd = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-      const ta = Math.max(taMsg, taUpd);
-
-      const tbMsg = b.lastMessage?.createdAt ? new Date(b.lastMessage.createdAt).getTime() : 0;
-      const tbUpd = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-      const tb = Math.max(tbMsg, tbUpd);
-
+      const ta = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+      const tb = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
       return tb - ta;
     });
 
     return merged;
   }, [data, liveConversations]);
 
+  const router = useRouter();
   const {
-    startConversation,
+    mutate: createConversation,
     isPending: startConversationPending,
-  } = useStartConversation();
+  } = useCreateConversation();
   const [searchText, setSearchText] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
@@ -208,13 +196,17 @@ export const ConversationList = () => {
 
   const onPickUser = useCallback(
     (user: UserDTO) => {
-      startConversation(user.id, {
-        onSuccess: () => {
-          clearSearch();
-        },
-      });
+      createConversation(
+        { isGroup: false, participants: [user.id] },
+        {
+          onSuccess: (conv) => {
+            if (conv?._id) router.push(`/conversations/${conv._id}`);
+            clearSearch();
+          },
+        }
+      );
     },
-    [startConversation, clearSearch]
+    [createConversation, clearSearch, router]
   );
 
   return (
@@ -222,10 +214,6 @@ export const ConversationList = () => {
       <CreateGroupConversationDialog
         open={createGroupChatOpen}
         onOpenChange={setCreateGroupChatOpen}
-      />
-      <ChatSettingsDialog
-        open={chatSettingsOpen}
-        onOpenChange={setChatSettingsOpen}
       />
 
       <aside
@@ -238,24 +226,14 @@ export const ConversationList = () => {
           <div className="flex items-center justify-between mb-4 pt-4">
             <p className="text-2xl font-bold text-sky-500">Trò chuyện</p>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setChatSettingsOpen(true)}
-                className="rounded-full p-2 bg-gray-100 text-gray-600 hover:bg-gray-200 transition dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                aria-label="Cài đặt thông báo"
-              >
-                <Settings size={20} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCreateGroupChatOpen(true)}
-                className="rounded-full p-2 bg-gray-100 text-gray-600 hover:bg-gray-200 transition dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                aria-label="Tạo trò chuyện nhóm"
-              >
-                <MessageCirclePlus size={20} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCreateGroupChatOpen(true)}
+              className="rounded-full p-2 bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
+              aria-label="Tạo trò chuyện nhóm"
+            >
+              <MessageCirclePlus size={20} />
+            </button>
           </div>
 
           {showOverlay ? (

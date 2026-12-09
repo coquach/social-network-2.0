@@ -1,5 +1,6 @@
 'use client';
-import { JoinRequestResponseDTO, InviteStatus } from "@repo/shared";
+import { JoinRequestResponseDTO } from '@repo/shared';
+import { InviteStatus } from "@repo/shared";
 import { useState } from "react";
 import {
   AlertDialog,

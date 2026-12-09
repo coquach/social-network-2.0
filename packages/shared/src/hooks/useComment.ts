@@ -15,7 +15,12 @@ import {
 import { commentService } from '../api/services/comment.service';
 import { queryKeys } from './query-keys';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import {
   addItemToInfiniteCache,
   updateItemInInfiniteCache,
@@ -57,7 +62,10 @@ export const useComment = (
 /**
  * Get comments for a post or share (infinite scroll - page based)
  */
-export const useComments = (query: GetCommentsQuery) => {
+export const useComments = (
+  query: GetCommentsQuery,
+  options?: { enabled?: boolean }
+) => {
   return useInfiniteQuery<
     PageResponse<CommentDTO>,
     Error,
@@ -79,7 +87,7 @@ export const useComments = (query: GetCommentsQuery) => {
 
     initialPageParam: 1,
 
-    enabled: !!query.rootId,
+    enabled: (options?.enabled !== false) && !!query.rootId,
 
     staleTime: 60_000,
     gcTime: 120_000,
@@ -134,22 +142,34 @@ export const useCreateComment = () => {
     CreateCommentInput & { uploadFile?: UploadableFile }
   >({
     mutationFn: async ({ uploadFile, ...input }) => {
-      // Upload file if provided and upload service available
-      if (uploadFile && uploadService) {
+      if (uploadFile) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
+        let uploadedPublicId: string | undefined;
+        let media: MediaDTO;
+
         try {
           const uploadResult = await uploadService.uploadFile(uploadFile, {
+            purpose: MediaPurpose.COMMENT_MEDIA,
             folder: `${input.rootType.toLowerCase()}/${input.rootId}/comments`,
           });
-
-          const media: MediaDTO = {
+          uploadedPublicId = uploadResult.publicId;
+          media = {
             type: uploadResult.type,
             url: uploadResult.url,
             publicId: uploadResult.publicId,
           };
-
-          return commentService.createComment({ ...input, media });
         } catch (uploadError) {
-          throw new Error('Failed to upload file. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
+        }
+
+        try {
+          return await commentService.createComment({ ...input, media });
+        } catch (submitError) {
+          await abandonUploadedMediaBestEffort([uploadedPublicId], uploadService);
+          throw submitError;
         }
       }
 

@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 import { useGroupPermissionContext } from '@/contexts/group-permission-context';
-import { GroupPermission, useGroupPosts, PostGroupStatus } from '@repo/shared';
-import { mapPostToSnapshot } from '@/utils/map-post-to-snapshot';
+import { useGroupPosts as useGetPostByGroup } from '@repo/shared/hooks';
+
+import { GroupPermission } from '@repo/shared/types/enums';
+import { PostGroupStatus } from '@repo/shared';
+import { PostSnapshotDTO } from '@repo/shared';
 
 import { PostCardFull } from '@/components/post/post-card-full';
 import { Badge } from '@/components/ui/badge';
@@ -36,11 +39,24 @@ export const GroupAdminPostsSection = ({ groupId }: Props) => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useGroupPosts(groupId, { status: PostGroupStatus.PENDING, limit: 10 });
+  } = useGetPostByGroup(groupId, {
+    limit: 10,
+    status: PostGroupStatus.PENDING,
+  });
 
-  const allPosts = (data?.pages ?? [])
-    .flatMap((p) => p.data ?? [])
-    .map((post) => mapPostToSnapshot(post));
+  const allPosts: PostSnapshotDTO[] = useMemo(() => {
+    if (!data?.pages) return [];
+    return data.pages.flatMap((p) =>
+      (p.data ?? []).map((post) => {
+        const raw = post as typeof post & { postId?: string; _id?: string };
+        const resolvedId = raw.postId ?? raw.id ?? raw._id;
+        return {
+          ...post,
+          postId: resolvedId,
+        } as unknown as PostSnapshotDTO;
+      }),
+    );
+  }, [data]);
 
   // Sentinel cho infinite scroll ngang (ở cuối carousel)
   const { ref, inView } = useInView({ threshold: 0 });
@@ -169,8 +185,15 @@ export const GroupAdminPostsSection = ({ groupId }: Props) => {
             </div>
 
             <CarouselContent >
-              {allPosts.map((post) => (
-                <CarouselItem key={post.postId} className="md:basis-full">
+              {allPosts.map((post, idx) => (
+                <CarouselItem
+                  key={
+                    post.postId ??
+                    (post as typeof post & { id?: string }).id ??
+                    idx
+                  }
+                  className="md:basis-full"
+                >
                   <ModerationPostSlide groupId={groupId} post={post} />
                 </CarouselItem>
               ))}

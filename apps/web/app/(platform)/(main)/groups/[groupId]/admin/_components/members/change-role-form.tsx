@@ -1,5 +1,6 @@
 'use client';
-import { GroupMemberDTO, GroupRole } from '@repo/shared';
+import { GroupMemberDTO } from '@repo/shared';
+import { GroupRole } from '@repo/shared/types/enums';
 import { useMemo, useState } from 'react';
 import {
   Select,

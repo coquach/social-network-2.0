@@ -120,7 +120,7 @@ const buildRows = (
     );
 
     rows.push({
-      id: message._id,
+      id: message.clientTempId ?? message._id,
       type: 'message',
       message,
       senderName: sender?.name ?? 'Người dùng',
@@ -166,11 +166,9 @@ export function ConversationMessageList({
   const [showScrollToBottom, setShowScrollToBottom] = React.useState(false);
   const isAtBottomRef = React.useRef(true);
   const prevAtBottomRef = React.useRef(true);
+  const scrollOffsetRef = React.useRef(0);
   const hasInitialScrollRef = React.useRef(false);
-  const previousLastMessageIdRef = React.useRef<string | null>(null);
-  const [animatedMessageId, setAnimatedMessageId] = React.useState<
-    string | null
-  >(null);
+  const previousLastMessageKeyRef = React.useRef<string | null>(null);
   const [highlightedMessageId, setHighlightedMessageId] = React.useState<
     string | null
   >(null);
@@ -179,6 +177,9 @@ export function ConversationMessageList({
     return buildRows(messages, participantMap, lastSeenMap);
   }, [lastSeenMap, messages, participantMap]);
   const lastMessage = messages.at(-1) ?? null;
+  const lastMessageStableKey = lastMessage
+    ? (lastMessage.clientTempId ?? lastMessage._id)
+    : null;
   const rowIndexByMessageId = React.useMemo(() => {
     const map = new Map<string, number>();
 
@@ -192,15 +193,15 @@ export function ConversationMessageList({
   }, [rows]);
 
   const scrollToBottom = React.useCallback((animated = true) => {
-    if (rows.length === 0) return;
-    listRef.current?.scrollToIndex({ index: 0, animated });
-  }, [rows.length]);
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToOffset({ offset: 0, animated });
+    });
+  }, []);
 
   React.useEffect(() => {
     if (messages.length === 0) {
       hasInitialScrollRef.current = false;
-      previousLastMessageIdRef.current = null;
-      setAnimatedMessageId(null);
+      previousLastMessageKeyRef.current = null;
       setShowScrollToBottom(false);
       prevAtBottomRef.current = true;
       isAtBottomRef.current = true;
@@ -209,33 +210,34 @@ export function ConversationMessageList({
 
     if (!hasInitialScrollRef.current) {
       hasInitialScrollRef.current = true;
-      previousLastMessageIdRef.current = lastMessage?._id ?? null;
+      previousLastMessageKeyRef.current = lastMessageStableKey;
       onReachedBottom?.();
     }
-  }, [lastMessage?._id, messages.length, onReachedBottom]);
+  }, [lastMessageStableKey, messages.length, onReachedBottom]);
 
   React.useEffect(() => {
-    if (!lastMessage?._id) {
+    if (!lastMessage || !lastMessageStableKey) {
       return;
     }
 
-    const previousLastMessageId = previousLastMessageIdRef.current;
+    const previousKey = previousLastMessageKeyRef.current;
 
-    if (!previousLastMessageId) {
-      previousLastMessageIdRef.current = lastMessage._id;
+    if (!previousKey) {
+      previousLastMessageKeyRef.current = lastMessageStableKey;
       return;
     }
 
-    if (previousLastMessageId === lastMessage._id) {
+    if (previousKey === lastMessageStableKey) {
       return;
     }
 
-    previousLastMessageIdRef.current = lastMessage._id;
-    setAnimatedMessageId(lastMessage._id);
+    previousLastMessageKeyRef.current = lastMessageStableKey;
 
     if (lastMessage.senderId === currentUserId || isAtBottomRef.current) {
       setShowScrollToBottom(false);
-      scrollToBottom(true);
+      // Avoid bounce when already glued to bottom (offset <= 12) on an inverted list
+      const shouldAnimate = scrollOffsetRef.current > 12;
+      scrollToBottom(shouldAnimate);
       if (lastMessage.senderId !== currentUserId && isAtBottomRef.current) {
         onReachedBottom?.();
       }
@@ -243,23 +245,7 @@ export function ConversationMessageList({
     }
 
     setShowScrollToBottom(true);
-  }, [currentUserId, lastMessage, scrollToBottom]);
-
-  React.useEffect(() => {
-    if (!animatedMessageId) {
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      setAnimatedMessageId((current) =>
-        current === animatedMessageId ? null : current,
-      );
-    }, 260);
-
-    return () => {
-      clearTimeout(timeout);
-    };
-  }, [animatedMessageId]);
+  }, [currentUserId, lastMessage, lastMessageStableKey, onReachedBottom, scrollToBottom]);
 
   React.useEffect(() => {
     if (!highlightedMessageId) {
@@ -297,6 +283,7 @@ export function ConversationMessageList({
   const handleScroll = React.useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset } = event.nativeEvent;
+      scrollOffsetRef.current = contentOffset.y;
       // In inverted list, y offset near 0 is bottom
       const isAtBottom = contentOffset.y < 72;
 
@@ -330,7 +317,6 @@ export function ConversationMessageList({
           seenUsers={item.seenUsers}
           seenOverflow={item.seenOverflow}
           isLastMessage={item.isLastMessage}
-          animateEntry={item.message._id === animatedMessageId}
           highlighted={item.message._id === highlightedMessageId}
           onLongPress={onLongPressMessage}
           onPressReplyTo={handlePressReplyTo}
@@ -338,7 +324,6 @@ export function ConversationMessageList({
       );
     },
     [
-      animatedMessageId,
       handlePressReplyTo,
       highlightedMessageId,
       onLongPressMessage,
@@ -349,6 +334,14 @@ export function ConversationMessageList({
     return (
       <View className="flex-1 items-center justify-center">
         <Spinner size="sm" color="default" />
+      </View>
+    );
+  }
+
+  if (rows.length === 0) {
+    return (
+      <View className="flex-1 items-center justify-center px-4">
+        <EmptyState />
       </View>
     );
   }
@@ -376,11 +369,6 @@ export function ConversationMessageList({
           }
         }}
         onEndReachedThreshold={0.2}
-        ListEmptyComponent={
-          <View className="px-4" style={{ transform: [{ scaleY: -1 }] }}>
-            <EmptyState />
-          </View>
-        }
         ListFooterComponent={
           isFetchingNextPage ? (
             <View className="pb-4 pt-2">

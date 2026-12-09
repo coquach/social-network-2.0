@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { KeyboardAvoidingView, type KeyboardAvoidingViewProps } from 'react-native-keyboard-controller';
 
 export interface AppKeyboardAvoidingViewProps extends KeyboardAvoidingViewProps {

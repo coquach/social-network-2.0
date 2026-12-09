@@ -30,7 +30,13 @@ import type {
   UpdatePostInput,
 } from '../types/post.types';
 import { useUploadOptional } from '../contexts/upload-context';
+import { MediaPurpose } from '../types/media.types';
 import type { UploadableFile } from '../types/upload.types';
+import {
+  abandonUploadedMediaBestEffort,
+  extractPublicIdsFromUploadResults,
+  getMediaUploadErrorMessage,
+} from '../utils/media-validation';
 import {
   addItemToInfiniteCache,
   cancelQueries,
@@ -63,10 +69,7 @@ export const usePost = (postId: string, options?: { enabled?: boolean }) => {
 /**
  * Get current user's posts with infinite scroll
  */
-export const useMyPosts = (
-  params?: { feeling?: Emotion },
-  options?: { enabled?: boolean },
-) => {
+export const useMyPosts = (params?: { feeling?: Emotion }) => {
   return useInfiniteQuery<CursorPageResponse<PostSnapshotDTO>>({
     queryKey: queryKeys.posts.myPosts(),
     queryFn: async ({ pageParam }) => {
@@ -78,7 +81,6 @@ export const useMyPosts = (
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
     initialPageParam: undefined,
-    enabled: options?.enabled !== false,
     ...queryConfigs.standard,
   });
 };
@@ -89,9 +91,8 @@ export const useMyPosts = (
 export const useUserPosts = (
   userId: string,
   params?: { feeling?: Emotion },
-  options?: { enabled?: boolean },
 ) => {
-  return useInfiniteQuery<CursorPageResponse<PostDTO>>({
+  return useInfiniteQuery<CursorPageResponse<PostSnapshotDTO>>({
     queryKey: queryKeys.posts.list(userId),
     queryFn: async ({ pageParam }) => {
       return postService.getUserPosts(userId, {
@@ -102,7 +103,7 @@ export const useUserPosts = (
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
     initialPageParam: undefined,
-    enabled: !!userId && options?.enabled !== false,
+    enabled: !!userId,
     ...queryConfigs.standard,
   });
 };
@@ -113,6 +114,7 @@ export const useUserPosts = (
 export const useGroupPosts = (
   groupId: string,
   params?: { mainEmotion?: Emotion; status?: PostGroupStatus; limit?: number },
+  options?: { enabled?: boolean },
 ) => {
   return useInfiniteQuery<CursorPageResponse<PostDTO>>({
     queryKey: params?.status
@@ -127,7 +129,7 @@ export const useGroupPosts = (
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
     initialPageParam: undefined,
-    enabled: !!groupId,
+    enabled: options?.enabled !== false && !!groupId,
     ...queryConfigs.standard,
   });
 };
@@ -173,26 +175,37 @@ export const useCreatePost = () => {
     CreatePostInput & { uploadFiles?: UploadableFile[] }
   >({
     mutationFn: async ({ uploadFiles, ...input }) => {
-      // Upload files if provided and upload service available
-      if (uploadFiles && uploadFiles.length > 0 && uploadService) {
+      if (uploadFiles && uploadFiles.length > 0) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
+        let uploadedPublicIds: string[] = [];
+        let media: MediaDTO[];
+
         try {
           const uploadResults = await uploadService.uploadMultiple(
             uploadFiles,
             getRecommendedUploadBatchOptions(uploadFiles, {
+              purpose: MediaPurpose.POST_MEDIA,
               folder: 'posts',
             }),
           );
-
-          const media: MediaDTO[] = uploadResults.map((result) => ({
+          uploadedPublicIds = extractPublicIdsFromUploadResults(uploadResults);
+          media = uploadResults.map((result) => ({
             type: result.type,
             url: result.url,
             publicId: result.publicId,
           }));
-
-          return postService.createPost({ ...input, media });
         } catch (uploadError) {
-          // console.error('File upload failed:', uploadError);
-          throw new Error('Failed to upload files. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
+        }
+
+        try {
+          return await postService.createPost({ ...input, media });
+        } catch (submitError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw submitError;
         }
       }
 
@@ -243,36 +256,48 @@ export const useCreatePostInGroup = () => {
     CreatePostInput & { uploadFiles?: UploadableFile[] }
   >({
     mutationFn: async ({ uploadFiles, ...input }) => {
-      // Upload files if provided and upload service available
-      if (uploadFiles && uploadFiles.length > 0 && uploadService) {
+      if (uploadFiles && uploadFiles.length > 0) {
+        if (!uploadService) {
+          throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.');
+        }
+
+        let uploadedPublicIds: string[] = [];
+        let media: MediaDTO[];
+
         try {
           const uploadResults = await uploadService.uploadMultiple(
             uploadFiles,
             getRecommendedUploadBatchOptions(uploadFiles, {
+              purpose: MediaPurpose.POST_MEDIA,
               folder: input.groupId ? `groups/${input.groupId}/posts` : 'posts',
             }),
           );
-
-          const media: MediaDTO[] = uploadResults.map((result) => ({
+          uploadedPublicIds = extractPublicIdsFromUploadResults(uploadResults);
+          media = uploadResults.map((result) => ({
             type: result.type,
             url: result.url,
             publicId: result.publicId,
           }));
-
-          return postService.createPostInGroup({ ...input, media });
         } catch (uploadError) {
-          // console.error('File upload failed:', uploadError);
-          throw new Error('Failed to upload files. Please try again.');
+          throw new Error(getMediaUploadErrorMessage(uploadError));
+        }
+
+        try {
+          return await postService.createPostInGroup({ ...input, media });
+        } catch (submitError) {
+          await abandonUploadedMediaBestEffort(uploadedPublicIds, uploadService);
+          throw submitError;
         }
       }
 
       return postService.createPostInGroup(input);
     },
-    onSuccess: (response) => {
+    onSuccess: (response, variables) => {
       const { post, status } = response;
+      const targetGroupId = post.group?.id ?? variables.groupId;
 
       // If published immediately, add to caches
-      if (status === PostGroupStatus.PUBLISHED && post.group?.id) {
+      if (status === PostGroupStatus.PUBLISHED && targetGroupId) {
         // Add to detail cache
         queryClient.setQueryData<PostDTO>(
           queryKeys.posts.detail(post.id),
@@ -282,7 +307,7 @@ export const useCreatePostInGroup = () => {
         // Add to group posts list
         addItemToInfiniteCache(
           queryClient,
-          [...queryKeys.posts.byGroup(post.group.id)] as unknown[],
+          [...queryKeys.posts.byGroup(targetGroupId)] as unknown[],
           post,
         );
 
@@ -291,9 +316,9 @@ export const useCreatePostInGroup = () => {
       }
 
       // Always invalidate group posts to refresh pending status
-      if (post.group?.id) {
+      if (targetGroupId) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.posts.byGroup(post.group.id),
+          queryKey: queryKeys.posts.byGroup(targetGroupId),
         });
       }
     },
@@ -441,7 +466,8 @@ export const useApproveGroupPost = () => {
       removeItemFromInfiniteCache(
         queryClient,
         [...queryKeys.posts.byGroup(groupId), PostGroupStatus.PENDING],
-        (item: PostDTO) => item.id === postId,
+        (item: PostDTO & { postId?: string }) =>
+          (item.id ?? item.postId) === postId,
       );
 
       // Invalidate to refresh
@@ -469,7 +495,8 @@ export const useRejectGroupPost = () => {
       removeItemFromInfiniteCache(
         queryClient,
         [...queryKeys.posts.byGroup(groupId), PostGroupStatus.PENDING],
-        (item: PostDTO) => item.id === postId,
+        (item: PostDTO & { postId?: string }) =>
+          (item.id ?? item.postId) === postId,
       );
 
       // Invalidate post details

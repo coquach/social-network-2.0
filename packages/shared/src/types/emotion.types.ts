@@ -117,7 +117,7 @@ export interface AnalysisSummaryDto {
   confidence: number;
   riskLevel: EmotionRiskLevel;
   createdAt: Date;
-  content: PostDTO | CommentDTO;
+  content?: PostDTO | CommentDTO | null;
 }
 
 /**

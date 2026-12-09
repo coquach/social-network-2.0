@@ -19,17 +19,22 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sentimeta.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "aps-environment": "development"
+      },
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Sentimeta needs microphone access so you can record and send voice messages, and make calls.",
-        "NSCameraUsageDescription": "Sentimeta needs camera access so you can take photos and make video calls."
+        "NSCameraUsageDescription": "Sentimeta needs camera access so you can take photos and make video calls.",
+        "UIBackgroundModes": ["fetch", "audio", "remote-notification"]
       },
       "config": {
         "usesNonExemptEncryption": false
       },
       "icon": {
-        "dark": "./assests/icons/ios-dark.png",
-        "light": "./assests/icons/ios-light.png",
-        "tinted": "./assests/icons/ios-tinted.png"
+        "dark": "./assets/icons/ios-dark.png",
+        "light": "./assets/icons/ios-light.png",
+        "tinted": "./assets/icons/ios-tinted.png"
       }
     },
     "android": {
@@ -118,7 +123,7 @@
             "targetSdkVersion": 34
           },
           "ios": {
-            "deploymentTarget": "15.1"
+            "deploymentTarget": "17.0"
           }
         }
       ],

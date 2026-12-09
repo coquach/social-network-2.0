@@ -1,6 +1,7 @@
 'use client';
 
-import { useComments, RootType } from '@repo/shared';
+import { useComments } from '@repo/shared/hooks';
+import { RootType } from '@repo/shared';
 import { useMemo } from 'react';
 import { ErrorFallback } from '../error-fallback';
 import { CommentItem } from './comment-item';
@@ -24,7 +25,7 @@ export const CommentList = ({ postId, ownerPostId ,rootType }: CommentListProps)
     isFetchingNextPage,
   } = useComments({
     rootId: postId,
-    rootType: rootType as any,
+    rootType,
   });
 
   const { rootComments } = useMemo(() => {
