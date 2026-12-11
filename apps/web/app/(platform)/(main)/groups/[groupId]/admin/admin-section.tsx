@@ -52,12 +52,12 @@ export const GroupAdminPanel = ({ groupId }: GroupAdminPanelProps) => {
         {/* Sidebar tabs */}
         <Sidebar
           collapsible={isMobile ? 'offcanvas' : 'none'}
-          className="border rounded-xl bg-white shadow-md h-fit"
+          className="border rounded-xl not-dark:bg-white shadow-md h-fit dark:bg-card"
         >
           <SidebarHeader className="p-2">
-            <div className="rounded-lg border border-sky-100 bg-sky-50 px-2 py-3">
-              <h2 className="text-sm font-semibold text-sky-600">Quản lý nhóm</h2>
-              <p className="text-[11px] text-sky-500/80">
+            <div className="rounded-lg border not-dark:border-sky-100 not-dark:bg-sky-50 px-2 py-3 dark:bg-sky-500/10 dark:border-border">
+              <h2 className="text-sm font-semibold text-sky-600 dark:text-sky-400">Quản lý nhóm</h2>
+              <p className="text-[11px] text-sky-500/80 dark:text-slate-400">
                 Chỉ hiển thị với quản trị viên / mod.
               </p>
             </div>
@@ -73,9 +73,9 @@ export const GroupAdminPanel = ({ groupId }: GroupAdminPanelProps) => {
                       isActive={activeTab === tab.key}
                       onClick={() => setActiveTab(tab.key)}
                       className={cn(
-                        'h-auto  items-start gap-1.5 px-3 py-2 text-left border border-transparent',
-                        'data-[active=true]:bg-sky-500 data-[active=true]:text-white data-[active=true]:shadow-md data-[active=true]:border-sky-500',
-                        'text-slate-600 hover:bg-sky-50 hover:text-sky-600'
+                        'group/tab h-auto items-start gap-1.5 px-3 py-2 text-left border border-transparent',
+                        'data-[active=true]:bg-sky-500 data-[active=true]:text-white data-[active=true]:shadow-md data-[active=true]:border-sky-500 dark:data-[active=true]:bg-sky-500/15 dark:data-[active=true]:text-sky-300 dark:data-[active=true]:border-sky-400/30',
+                        'not-dark:text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
                       )}
                     >
                       <div className="flex flex-col">
@@ -85,8 +85,8 @@ export const GroupAdminPanel = ({ groupId }: GroupAdminPanelProps) => {
                             className={cn(
                               'text-[11px]',
                               activeTab === tab.key
-                                ? 'text-sky-50/90'
-                                : 'text-slate-400'
+                                ? 'text-sky-50/90 dark:text-sky-200'
+                                : 'not-dark:text-slate-500 group-hover/tab:text-slate-700 dark:text-slate-400 dark:group-hover/tab:text-slate-200'
                             )}
                           >
                             {tab.desc}
@@ -105,7 +105,7 @@ export const GroupAdminPanel = ({ groupId }: GroupAdminPanelProps) => {
         <main className="flex-1 min-w-0">
           <div className="mb-3 flex items-center gap-2 md:hidden">
             <SidebarTrigger />
-            <div className="text-sm font-semibold text-slate-700">
+            <div className="text-sm font-semibold not-dark:text-slate-700 dark:text-muted-foreground">
               {TABS.find((tab) => tab.key === activeTab)?.label}
             </div>
           </div>

@@ -17,7 +17,7 @@ export const Navbar = () => {
 
   const showMessageDropdown = !pathname?.startsWith('/conversations');
   return (
-    <nav className="fixed z-50 top-0 left-0 w-screen  h-16 border-b shadow-sm bg-white flex items-center px-4">
+    <nav className="fixed z-50 top-0 left-0 w-screen h-16 border-b border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-950 flex items-center px-4">
       <div className="grid grid-cols-4 w-full">
         <div className="col-span-1 h-full  p-2 md:pr-2 flex items-center gap-2">
           <Logo />

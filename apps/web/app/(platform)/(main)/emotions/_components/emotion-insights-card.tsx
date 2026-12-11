@@ -66,12 +66,12 @@ export const EmotionInsightsCard = () => {
 
   if (insights.length === 0) {
     return (
-      <Card className="rounded-3xl border-slate-200/90 bg-slate-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+      <Card className="rounded-3xl border-slate-200/90 bg-slate-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-slate-800 dark:bg-slate-900">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-slate-900">
+          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
             Gợi ý hành động
           </CardTitle>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Hiện chưa có insight nổi bật. Tín hiệu cảm xúc đang tương đối ổn
             định.
           </p>
@@ -81,12 +81,12 @@ export const EmotionInsightsCard = () => {
   }
 
   return (
-    <Card className="rounded-3xl border-slate-200/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+    <Card className="rounded-3xl border-slate-200/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-slate-800 dark:bg-slate-900">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-lg font-semibold text-slate-900">
+        <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           Gợi ý hành động
         </CardTitle>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           Tóm tắt dễ hiểu kèm khuyến nghị bước tiếp theo.
         </p>
       </CardHeader>
@@ -115,7 +115,7 @@ export const EmotionInsightsCard = () => {
                   {toneLabel[item.tone] ?? item.tone}
                 </Badge>
               </div>
-              <p className="rounded-xl border border-white/80 bg-white/70 px-3 py-2 text-sm leading-6 text-slate-700">
+              <p className="rounded-xl border border-white/80 bg-white/70 px-3 py-2 text-sm leading-6 text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-200">
                 {getInsightRecommendation(item.type)}
               </p>
             </div>

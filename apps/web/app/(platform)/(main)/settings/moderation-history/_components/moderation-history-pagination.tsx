@@ -59,7 +59,7 @@ export function ModerationHistoryPagination({
   const inactiveButtonClassName =
     'bg-white/90 text-slate-700 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-900';
   const activeButtonClassName =
-    'border-sky-500 bg-sky-500 text-white shadow-sm hover:bg-sky-500 dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950';
+    'border-sky-500 bg-sky-500 text-white shadow-sm hover:bg-sky-500 dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-400';
   const navButtonClassName =
     'gap-1 px-2.5 border border-sky-200 bg-white/90 text-slate-700 hover:bg-sky-50 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-900';
 

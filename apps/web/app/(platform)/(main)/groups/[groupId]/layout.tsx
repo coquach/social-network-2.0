@@ -35,9 +35,9 @@ const GroupDetailsLayout = async ({ children, params }: Props) => {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <GroupPermissionProvider groupId={groupId}>
-        <div className="bg-slate-50/70">
+        <div className="not-dark:bg-slate-50/70 dark:bg-background">
           <div className="container mx-auto max-w-6xl space-y-6 px-4 pb-10 lg:px-8">
-            <div className="overflow-hidden rounded-b-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-b-2xl border not-dark:border-slate-200 not-dark:bg-white shadow-sm dark:bg-card dark:border-border">
               <GroupHeader />
               <GroupTabs />
             </div>

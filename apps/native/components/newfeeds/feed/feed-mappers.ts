@@ -20,6 +20,7 @@ export const toPostSnapshot = (
   return {
     postId: post.id,
     userId: post.userId,
+    user: post.user,
     group: post.group,
     content: post.content,
     audience: post.audience,

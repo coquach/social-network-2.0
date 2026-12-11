@@ -32,11 +32,11 @@ export const CreatePostMediaUpload = () => {
       <button
         type="button"
         onClick={() => imageInputRef.current?.click()}
-        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/80 flex items-center justify-center cursor-pointer transition"
         title="Ảnh"
         aria-label="Tải lên ảnh"
       >
-        <ImageIcon className="size-5 text-gray-600" />
+        <ImageIcon className="size-5 text-gray-600 dark:text-slate-300" />
       </button>
       <input
         ref={imageInputRef}
@@ -55,11 +55,11 @@ export const CreatePostMediaUpload = () => {
       <button
         type="button"
         onClick={() => videoInputRef.current?.click()}
-        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/80 flex items-center justify-center cursor-pointer transition"
         title="Video"
         aria-label="Tải lên video"
       >
-        <VideoIcon className="size-5 text-gray-600" />
+        <VideoIcon className="size-5 text-gray-600 dark:text-slate-300" />
       </button>
       <input
         ref={videoInputRef}

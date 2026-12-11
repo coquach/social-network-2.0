@@ -66,7 +66,7 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
           <Button
             size="sm"
             variant="outline"
-            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-400/40 dark:text-rose-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
             disabled={isProcessing}
             onClick={() => setConfirmType('reject')}
           >

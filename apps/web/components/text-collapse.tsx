@@ -70,7 +70,7 @@ export function TextCollapse({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className={cn(
-            'mt-1 text-xs font-medium text-sky-600 hover:underline underline-offset-2',
+            'mt-1 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline underline-offset-2',
             buttonClassName
           )}
         >

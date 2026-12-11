@@ -41,16 +41,16 @@ export default function GrroupsLayout({
         <Sidebar className="sm:block pt-16">
           <SidebarHeader className="px-3 py-3">
             <div className="flex items-center justify-between">
-              <div className="text-2xl font-bold text-sky-500">Nhóm</div>
+              <div className="text-2xl font-bold text-sky-500 dark:text-sky-400">Nhóm</div>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-sky-600"
+                className="text-sky-600 dark:text-sky-400"
                 onClick={() => setCreateGroupModalOpen(true)}
                 asChild
               >
-                <PlusCircle className="h-6 w-6 text-sky-500" />
+                <PlusCircle className="h-6 w-6 text-sky-500 dark:text-sky-400" />
               </Button>
             </div>
           </SidebarHeader>
@@ -78,10 +78,10 @@ export default function GrroupsLayout({
         </Sidebar>
 
         <SidebarInset>
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/70 px-4 py-3 backdrop-blur">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b not-dark:border-slate-200 bg-white/70 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2">
-              <SidebarTrigger className="md:hidden text-sky-500" />
-              <h1 className="text-xl font-bold text-sky-500">{title}</h1>
+              <SidebarTrigger className="md:hidden text-sky-500 dark:text-sky-400" />
+              <h1 className="text-xl font-bold text-sky-500 dark:text-sky-400">{title}</h1>
             </div>
           </div>
           <div className="p-4">{children}</div>

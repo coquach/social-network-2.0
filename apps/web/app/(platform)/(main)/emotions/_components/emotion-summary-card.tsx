@@ -52,28 +52,28 @@ export const EmotionSummaryCard = ({
   progressLabel,
 }: EmotionSummaryCardProps) => {
   return (
-    <Card className="flex h-full flex-col rounded-[24px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_38px_-34px_rgba(15,23,42,0.6)] backdrop-blur-sm">
+    <Card className="flex h-full flex-col rounded-[24px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_38px_-34px_rgba(15,23,42,0.6)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           {title}
         </p>
-        <div className="flex items-center gap-2 text-slate-500">
+        <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
           {icon}
           {badge}
         </div>
       </div>
 
-      <div className="mt-3 text-[1.65rem] font-semibold tracking-tight text-slate-900">
+      <div className="mt-3 text-[1.65rem] font-semibold tracking-tight text-slate-900 dark:text-slate-100">
         {value}
       </div>
 
-      <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+      <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">{description}</p>
 
       {typeof progressValue === 'number' && (
         <div className="mt-4 space-y-1.5">
-          <Progress value={progressValue} className="h-2 bg-slate-100" />
+          <Progress value={progressValue} className="h-2 bg-slate-100 dark:bg-slate-800" />
           {progressLabel && (
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {progressLabel}
             </p>
           )}
@@ -81,7 +81,7 @@ export const EmotionSummaryCard = ({
       )}
 
       {footer && (
-        <p className="mt-3 text-xs font-medium uppercase tracking-wide text-slate-500">
+        <p className="mt-3 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
           {footer}
         </p>
       )}
@@ -94,7 +94,7 @@ const SummarySkeleton = () => (
     {Array.from({ length: 4 }).map((_, index) => (
       <div
         key={index}
-        className="rounded-[24px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_38px_-34px_rgba(15,23,42,0.6)] backdrop-blur-sm"
+        className="rounded-[24px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_18px_38px_-34px_rgba(15,23,42,0.6)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90"
       >
         <Skeleton className="h-4 w-24" />
         <Skeleton className="mt-4 h-8 w-36" />

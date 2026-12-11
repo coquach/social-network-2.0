@@ -122,9 +122,9 @@ export const SettingForm = ({ open }: SettingFormProps) => {
             form.handleSubmit();
           }}
         >
-          <div className=" bg-white p-4 shadow-sm">
+          <div className=" not-dark:bg-white p-4 shadow-sm dark:bg-card">
             <div>
-              <h3 className="text-lg font-semibold text-sky-500">
+              <h3 className="text-lg font-semibold text-sky-500 dark:text-sky-400">
                 Cài đặt nhóm
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -256,7 +256,7 @@ export const SettingForm = ({ open }: SettingFormProps) => {
                             />
                             <InputGroupAddon align="inline-end">
                               <InputGroupText
-                                className={cn(isInvalid && 'text-red-600')}
+                                className={cn(isInvalid && 'text-red-600 dark:text-red-400')}
                               >
                                 thành viên
                               </InputGroupText>

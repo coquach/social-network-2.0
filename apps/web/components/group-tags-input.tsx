@@ -73,14 +73,14 @@ export const GroupTagsInput = ({
           {value.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+              className="inline-flex items-center gap-1 rounded-full border not-dark:border-slate-200 not-dark:bg-slate-100 px-2.5 py-0.5 text-xs font-medium not-dark:text-slate-700 dark:border-border dark:bg-muted dark:text-foreground"
             >
               #{tag}
               {!disabled && (
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                  className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-foreground"
                   aria-label={`Xóa tag ${tag}`}
                 >
                   <X className="h-3 w-3" />

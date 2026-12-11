@@ -7,7 +7,7 @@ type Props = {
 export function ModerationDecisionBadge({ decision }: Props) {
   if (!decision) {
     return (
-      <Badge className="border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-100">
+      <Badge className="border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700">
         Tự động (AI)
       </Badge>
     );
@@ -30,7 +30,7 @@ export function ModerationDecisionBadge({ decision }: Props) {
   }
 
   return (
-    <Badge className="border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-100">
+    <Badge className="border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700">
       {decision}
     </Badge>
   );

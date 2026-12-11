@@ -173,7 +173,7 @@ export const MessageDropdown = () => {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
-        className="w-96  rounded-xl border border-gray-200 bg-white shadow-xl"
+        className="w-96 rounded-xl border border-gray-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950"
         align="end"
         sideOffset={8}
       >
@@ -183,7 +183,7 @@ export const MessageDropdown = () => {
               <ConversationBox.Skeleton key={i} />
             ))
           ) : conversations.length === 0 ? (
-            <div className="p-3 text-center text-sm text-gray-500">
+            <div className="p-3 text-center text-sm text-gray-500 dark:text-slate-400">
               Không có cuộc trò chuyện nào
             </div>
           ) : (
@@ -204,7 +204,7 @@ export const MessageDropdown = () => {
         <DropdownMenuItem asChild>
           <Link
             href="/conversations"
-            className="flex w-full items-center justify-center py-2 text-sm text-sky-500 hover:bg-sky-500/10 hover:text-white cursor-pointer"
+            className="flex w-full items-center justify-center py-2 text-sm text-sky-500 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:bg-white/[0.08] dark:hover:text-sky-400 cursor-pointer"
           >
             {conversations.length > 0
               ? 'Xem tất cả tin nhắn'

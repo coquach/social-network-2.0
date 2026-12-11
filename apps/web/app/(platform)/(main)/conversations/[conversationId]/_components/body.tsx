@@ -390,7 +390,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
   if (!groupedMessages.length) {
     return (
       <div className="flex-1 h-full flex items-center justify-center">
-        <p className="text-gray-500">
+        <p className="text-gray-500 dark:text-slate-400">
           Chưa có tin nhắn nào trong cuộc trò chuyện này.
         </p>
       </div>
@@ -415,7 +415,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
       {groupedMessages.map((group) => (
         <div key={group.dateKey}>
           <div className="my-4 flex items-center justify-center">
-            <div className="px-3 py-1 rounded-full bg-gray-200 text-[11px] font-medium text-gray-700">
+            <div className="px-3 py-1 rounded-full bg-gray-200 text-[11px] font-medium text-gray-700 dark:bg-slate-800 dark:text-slate-300">
               {group.dateLabel}
             </div>
           </div>

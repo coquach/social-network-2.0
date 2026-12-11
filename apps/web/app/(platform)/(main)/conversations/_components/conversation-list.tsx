@@ -218,7 +218,7 @@ export const ConversationList = () => {
 
       <aside
         className={clsx(
-          'fixed top-16 bottom-0 lg:w-100 lg:block overflow-y-auto border-r border-gray-200 bg-white',
+          'fixed top-16 bottom-0 lg:w-100 lg:block overflow-y-auto border-r border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-950',
           isOpen ? 'hidden' : 'block w-full left-0'
         )}
       >
@@ -229,7 +229,7 @@ export const ConversationList = () => {
             <button
               type="button"
               onClick={() => setCreateGroupChatOpen(true)}
-              className="rounded-full p-2 bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
+              className="rounded-full p-2 bg-gray-100 text-gray-600 hover:bg-gray-200 transition dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               aria-label="Tạo trò chuyện nhóm"
             >
               <MessageCirclePlus size={20} />

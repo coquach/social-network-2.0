@@ -34,19 +34,19 @@ export const GroupCardSummary = ({
     <Link
       href={`/groups/${group.id}`}
       className={clsx(
-        'flex flex-col w-full h-full rounded-2xl overflow-hidden border bg-white hover:shadow-md transition-all duration-200',
+        'flex flex-col w-full h-full rounded-2xl overflow-hidden border not-dark:bg-white hover:shadow-md transition-all duration-200 dark:bg-card',
         className
       )}
     >
       {/* COVER + AVATAR */}
-      <div className="relative w-full h-36 bg-slate-100">
+      <div className="relative w-full h-36 not-dark:bg-slate-100 dark:bg-muted">
         <GroupCoverImage
           uri={group.coverImageUrl}
           groupId={group.id}
           groupName={group.name}
           iconSize={48}
         />
-        <div className="absolute -bottom-5 left-4 h-16 w-16 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
+        <div className="absolute -bottom-5 left-4 h-16 w-16 overflow-hidden rounded-full border-2 border-white not-dark:bg-white shadow-sm dark:bg-card dark:border-card">
           <GroupAvatarImage
             uri={group.avatarUrl}
             groupId={group.id}
@@ -70,8 +70,8 @@ export const GroupCardSummary = ({
                   className={clsx(
                     'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
                     isSupportive
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-violet-200 bg-violet-50 text-violet-700'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-400/30 dark:text-emerald-300'
+                      : 'border-violet-200 bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:border-violet-400/30 dark:text-violet-300'
                   )}
                 >
                   {isSupportive ? (
@@ -87,20 +87,20 @@ export const GroupCardSummary = ({
         )}
 
         <div className="flex items-center gap-2 mb-1">
-          <h3 className="font-semibold text-gray-900 text-sm line-clamp-1">
+          <h3 className="font-semibold not-dark:text-gray-900 text-sm line-clamp-1 dark:text-foreground">
             {group.name}
           </h3>
-          <PrivacyIcon size={15} className="text-gray-500 shrink-0" />
+          <PrivacyIcon size={15} className="not-dark:text-gray-500 shrink-0 dark:text-muted-foreground" />
         </div>
 
         {categoryLabel && (
-          <div className="mb-2 flex items-center gap-1 text-[11px] font-medium text-sky-700">
+          <div className="mb-2 flex items-center gap-1 text-[11px] font-medium text-sky-700 dark:text-sky-400">
             <Tag size={11} className="shrink-0" />
             <span className="truncate">{categoryLabel}</span>
           </div>
         )}
 
-        <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-3">
+        <p className="text-xs not-dark:text-gray-600 line-clamp-2 leading-relaxed mb-3 dark:text-muted-foreground">
           {group.description && group.description.trim().length > 0
             ? group.description
             : 'Chưa có mô tả nào.'}
@@ -111,7 +111,7 @@ export const GroupCardSummary = ({
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                className="rounded-md not-dark:bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium not-dark:text-slate-600 dark:bg-muted dark:text-muted-foreground"
               >
                 #{tag}
               </span>
@@ -120,20 +120,20 @@ export const GroupCardSummary = ({
         )}
 
         {friendMemberCount > 0 && (
-          <p className="mb-2 text-[11px] font-medium text-slate-600">
+          <p className="mb-2 text-[11px] font-medium not-dark:text-slate-600 dark:text-muted-foreground">
             {friendMemberCount} bạn bè đang tham gia
           </p>
         )}
 
         {/* FOOTER INFO */}
-        <div className="mt-auto flex items-center justify-between gap-4 text-xs text-gray-500">
+        <div className="mt-auto flex items-center justify-between gap-4 text-xs not-dark:text-gray-500 dark:text-muted-foreground">
           <span className="flex items-center gap-1">
-            <Users size={13} className="text-gray-400" />
+            <Users size={13} className="not-dark:text-gray-400 dark:text-muted-foreground" />
             {group.members}
           </span>
 
           <span className="flex items-center gap-1">
-            <Calendar size={13} className="text-gray-400" />
+            <Calendar size={13} className="not-dark:text-gray-400 dark:text-muted-foreground" />
             {new Date(group.createdAt).toLocaleDateString('vi-VN', {
               day: '2-digit',
               month: '2-digit',
@@ -148,7 +148,7 @@ export const GroupCardSummary = ({
 
 GroupCardSummary.Skeleton = function GroupCardSummarySkeleton() {
   return (
-    <div className="w-full rounded-xl overflow-hidden bg-white border">
+    <div className="w-full rounded-xl overflow-hidden not-dark:bg-white border dark:bg-card">
       {/* IMAGE SKELETON */}
       <div className="relative">
         <Skeleton className="w-full h-36" />

@@ -90,7 +90,7 @@ export function EmotionToolbar({ value, onChange, onRefresh, loading }: Props) {
       <div className="flex items-end">
         <Button
           variant="outline"
-          className="h-10 rounded-lg border-slate-200 px-4 shadow-sm hover:bg-slate-50"
+          className="h-10 rounded-lg border-slate-200 px-4 shadow-sm hover:bg-slate-50 dark:border-border dark:hover:bg-sky-500/10"
           onClick={onRefresh}
           disabled={loading}
         >

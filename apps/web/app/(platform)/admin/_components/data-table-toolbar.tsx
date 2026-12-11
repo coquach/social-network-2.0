@@ -44,7 +44,7 @@ export function DataTableToolbar<TData>({
           <Button
             variant="outline"
             size="sm"
-            className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50"
+            className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
           >
             Cột
             <ChevronDown className="ml-1.5 h-3.5 w-3.5 text-slate-400" />

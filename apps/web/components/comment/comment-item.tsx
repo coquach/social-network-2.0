@@ -249,11 +249,11 @@ export const CommentItem = ({
   return (
     <div className="flex flex-col gap-2">
       <>
-        <div className="bg-gray-100 px-3 py-2 rounded-2xl space-y-2 relative w-full min-w-0 overflow-hidden">
+        <div className="bg-gray-100 dark:bg-slate-800/80 px-3 py-2 rounded-2xl space-y-2 relative w-full min-w-0 overflow-hidden">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 transition z-10 cursor-pointer">
-                <MoreHorizontal size={18} className="text-gray-600" />
+              <button className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 dark:hover:bg-white/[0.08] transition z-10 cursor-pointer">
+                <MoreHorizontal size={18} className="text-gray-600 dark:text-slate-400" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

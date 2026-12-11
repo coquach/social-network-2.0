@@ -15,7 +15,7 @@ const riskMeta: Record<
   normal: {
     label: 'Bình thường',
     className:
-      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100',
+      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700',
   },
 
   warning: {
@@ -40,7 +40,7 @@ const riskMeta: Record<
 export function EmotionRiskLevelBadge({ level }: Props) {
   if (!level) {
     return (
-      <Badge className="border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-100">
+      <Badge className="border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700">
         Bình thường
       </Badge>
     );
@@ -51,7 +51,7 @@ export function EmotionRiskLevelBadge({ level }: Props) {
   const meta = riskMeta[normalizedLevel] ?? {
     label: level,
     className:
-      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100',
+      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700',
   };
 
   return <Badge className={meta.className}>{meta.label}</Badge>;

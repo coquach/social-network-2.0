@@ -54,24 +54,24 @@ export const NotificationCardCompact = ({
       href={href}
       onClick={handleClick}
       className={cn(
-        'flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50/80 w-full min-w-0 overflow-hidden',
-        display.isUnread ? 'bg-sky-50/40' : 'bg-white',
+        'flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.08] w-full min-w-0 overflow-hidden',
+        display.isUnread ? 'bg-sky-50/40 dark:bg-sky-500/10' : 'bg-white dark:bg-slate-950',
       )}
     >
       <NotificationAvatar display={display} alt={display.displayTitle} />
 
       <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-semibold text-slate-800 leading-snug truncate">
+        <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 leading-snug truncate">
           {display.displayTitle}
         </p>
         {display.displayMessage && (
           <NotificationMessage
             message={display.displayMessage}
             metadata={display.metadata}
-            className="line-clamp-2 text-xs text-slate-600 leading-relaxed mt-0.5 break-words"
+            className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5 break-words"
           />
         )}
-        <p className="text-[11px] text-slate-400 mt-1">
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
           {display.relativeTime}
         </p>
       </div>

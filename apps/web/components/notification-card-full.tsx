@@ -58,8 +58,8 @@ export const NotificationCardFull = ({
   return (
     <div
       className={cn(
-        'group relative transition-colors hover:bg-slate-50/80',
-        display.isUnread ? 'bg-sky-50/40' : 'bg-white',
+        'group relative transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.08]',
+        display.isUnread ? 'bg-sky-50/40 dark:bg-sky-500/10' : 'bg-white dark:bg-card',
       )}
     >
       <Link
@@ -72,7 +72,7 @@ export const NotificationCardFull = ({
         <div className="flex-1 min-w-0">
           {/* Title + Timestamp row */}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900 truncate">
+            <p className="text-sm font-semibold text-slate-900 truncate dark:text-foreground">
               {display.displayTitle}
             </p>
 
@@ -94,7 +94,7 @@ export const NotificationCardFull = ({
             <NotificationMessage
               message={display.displayMessage}
               metadata={display.metadata}
-              className="text-sm text-slate-600 leading-relaxed mt-1 whitespace-normal break-words"
+              className="text-sm text-slate-600 leading-relaxed mt-1 whitespace-normal break-words dark:text-muted-foreground"
             />
           )}
         </div>
@@ -118,7 +118,7 @@ export const NotificationCardFull = ({
                   e.stopPropagation();
                   onMarkRead(notif._id);
                 }}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-500/15 transition-colors cursor-pointer"
               >
                 <Check size={15} />
               </button>
@@ -133,7 +133,7 @@ export const NotificationCardFull = ({
                   e.stopPropagation();
                   onDelete(notif._id);
                 }}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
               >
                 <Trash2 size={15} />
               </button>
@@ -147,15 +147,15 @@ export const NotificationCardFull = ({
 
 NotificationCardFull.Skeleton = function NotificationCardFullSkeleton() {
   return (
-    <div className="flex items-start gap-3.5 p-4 sm:px-5 animate-pulse bg-white">
-      <div className="w-10 h-10 rounded-xl bg-slate-200/80 shrink-0" />
+    <div className="flex items-start gap-3.5 p-4 sm:px-5 animate-pulse bg-white dark:bg-card">
+      <div className="w-10 h-10 rounded-xl bg-slate-200/80 shrink-0 dark:bg-slate-700" />
       <div className="flex flex-col flex-1 gap-2">
         <div className="flex items-center justify-between gap-4">
-          <div className="h-4 w-44 bg-slate-200/80 rounded" />
-          <div className="h-3 w-20 bg-slate-100 rounded" />
+          <div className="h-4 w-44 bg-slate-200/80 rounded dark:bg-slate-700" />
+          <div className="h-3 w-20 bg-slate-100 rounded dark:bg-muted" />
         </div>
-        <div className="h-3.5 w-full bg-slate-100 rounded" />
-        <div className="h-3.5 w-3/4 bg-slate-100 rounded" />
+        <div className="h-3.5 w-full bg-slate-100 rounded dark:bg-muted" />
+        <div className="h-3.5 w-3/4 bg-slate-100 rounded dark:bg-muted" />
       </div>
     </div>
   );

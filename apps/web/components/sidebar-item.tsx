@@ -49,8 +49,8 @@ export const SidebarItem = ({
       onClick={handleClick}
       className={cn(
         'group w-full flex items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-200 cursor-pointer',
-        'hover:bg-sky-50/80 active:scale-[0.98]',
-        isActive ? 'bg-sky-50 shadow-sm' : 'bg-transparent',
+        'hover:bg-slate-100 dark:hover:bg-white/[0.08] active:scale-[0.98]',
+        isActive ? 'bg-sky-50 shadow-sm dark:bg-sky-500/15' : 'bg-transparent',
         className
       )}
     >
@@ -64,7 +64,9 @@ export const SidebarItem = ({
         <p
           className={cn(
             'truncate text-[15px] transition-colors duration-200',
-            isActive ? 'font-bold text-sky-700' : 'font-medium text-slate-600 group-hover:text-sky-600'
+            isActive
+              ? 'font-bold text-sky-700 dark:text-sky-400'
+              : 'font-medium text-slate-600 group-hover:text-sky-600 dark:text-slate-300 dark:group-hover:text-white'
           )}
         >
           {label}

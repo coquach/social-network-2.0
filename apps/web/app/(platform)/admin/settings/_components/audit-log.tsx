@@ -31,7 +31,7 @@ export function AuditLogCard() {
           <p className="text-sm font-semibold text-slate-800">Nhật ký thay đổi gần đây</p>
           <p className="text-xs text-slate-500">Theo dõi thay đổi cấu hình quan trọng</p>
         </div>
-        <Badge className="bg-slate-900 text-white hover:bg-slate-900">
+        <Badge className="bg-slate-900 text-white hover:bg-slate-900 dark:hover:bg-slate-700">
           <Shield className="mr-1 h-4 w-4" />
           Audit trail
         </Badge>

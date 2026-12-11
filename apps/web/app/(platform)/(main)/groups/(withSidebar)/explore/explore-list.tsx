@@ -38,9 +38,9 @@ export const ExploreList = () => {
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center p-4 border rounded-xl h-full bg-red-50 text-red-600 text-center space-y-2">
+      <div className="flex flex-col items-center justify-center p-4 border rounded-xl h-full bg-red-50 text-red-600 text-center space-y-2 dark:bg-red-500/10 dark:text-red-300">
         <span>Không thể tải nhóm khám phá 😢</span>
-        <p className="text-sm text-red-600">{error.message}</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{error.message}</p>
       </div>
     );
   }
@@ -48,7 +48,7 @@ export const ExploreList = () => {
     <div className="space-y-4 ">
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
         {allGroups.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center text-slate-500">
+          <div className="col-span-full rounded-2xl border border-dashed not-dark:border-slate-200 not-dark:bg-slate-50 p-10 text-center not-dark:text-slate-500 dark:bg-muted dark:border-border dark:text-muted-foreground">
             Hiện không có nhóm nào.
           </div>
         ) : (

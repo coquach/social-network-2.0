@@ -54,14 +54,14 @@ export const JoinRequestRow = ({
 
   return (
     <>
-      <div className="flex items-center justify-between rounded-lg border bg-white px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+      <div className="flex items-center justify-between rounded-lg border not-dark:bg-white px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow dark:bg-card">
         {/* Người xin vào nhóm = invitee */}
         <div className="flex items-center gap-3 min-w-0">
           <AvatarWithStatus userId={request.inviteeId} />
         </div>
 
         <div className="flex flex-col gap-1 ml-4 items-end">
-          <div className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-center">
+          <div className="text-[11px] px-2 py-0.5 rounded-full not-dark:bg-slate-100 not-dark:text-slate-600 text-center dark:bg-muted dark:text-muted-foreground">
             {statusLabel}
           </div>
 
@@ -78,7 +78,7 @@ export const JoinRequestRow = ({
               <Button
                 size="sm"
                 variant="outline"
-                className="text-xs border-red-400 text-red-600 hover:bg-red-50"
+                className="text-xs border-red-400 text-red-600 hover:bg-red-50 dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-500/15"
                 disabled={disableActions}
                 onClick={() => setRejectOpen(true)}
               >
@@ -93,7 +93,7 @@ export const JoinRequestRow = ({
       <AlertDialog open={approveOpen} onOpenChange={setApproveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-rose-600">
+            <AlertDialogTitle>
               Chấp nhận yêu cầu tham gia?
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -120,7 +120,7 @@ export const JoinRequestRow = ({
       <AlertDialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-rose-600">
+            <AlertDialogTitle>
               Từ chối yêu cầu tham gia?
             </AlertDialogTitle>
             <AlertDialogDescription>

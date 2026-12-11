@@ -101,7 +101,7 @@ function PrivacyBadge({ privacy }: { privacy: GroupPrivacy }) {
   return (
     <Badge
       variant="secondary"
-      className="border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50"
+      className="border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700"
     >
       {label}
     </Badge>
@@ -303,7 +303,7 @@ export function GroupsTable({
                   <Button
                     variant="secondary"
                     size="icon"
-                    className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200"
+                    className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200 dark:bg-muted dark:ring-border dark:text-muted-foreground dark:hover:bg-slate-700"
                     aria-label={`Xóa nhóm ${row.original.name}`}
                     onClick={() =>
                       openAction({
