@@ -4,8 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FileText, Users, UserRound } from 'lucide-react';
 
 import { GroupPrivacy } from '@repo/shared/types/enums';
-import { ReactionType } from '@repo/shared';
-import { SearchGroupSortBy } from '@repo/shared';
+import { Emotion, SearchGroupSortBy } from '@repo/shared';
 import { SearchSidebarNavItem } from './sidebar-item';
 import { SearchSidebarFilters } from './sidebar-filter';
 
@@ -21,7 +20,7 @@ export function SearchSidebar() {
     ? (paramType as SearchType)
     : 'posts';
 
-  const emotion = (params?.get('emotion') ?? '') as ReactionType | '';
+  const emotion = (params?.get('emotion') ?? '') as Emotion | '';
   const privacy = (params?.get('privacy') as GroupPrivacy) ?? '';
   const sortBy = (params?.get('sortBy') as SearchGroupSortBy) ?? '';
   const isActive = params?.get('isActive') ?? '';

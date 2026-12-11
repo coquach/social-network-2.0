@@ -53,25 +53,25 @@ const StatBlock = ({
     className={[
       'rounded-3xl border px-4 py-3 transition-all',
       emphasized
-        ? 'border-sky-200 bg-sky-50/70'
-        : 'border-slate-200/80 bg-slate-50/70',
+        ? 'border-sky-200 bg-sky-50/70 dark:border-sky-800/70 dark:bg-sky-950/40'
+        : 'border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60',
     ].join(' ')}
   >
-    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
       {label}
     </p>
 
     <p
       className={[
         'mt-1 font-semibold tracking-tight',
-        emphasized ? 'text-3xl text-slate-950' : 'text-xl text-slate-900',
+        emphasized ? 'text-3xl text-slate-950 dark:text-slate-50' : 'text-xl text-slate-900 dark:text-slate-100',
       ].join(' ')}
     >
       {value}
     </p>
 
     {helper ? (
-      <p className="mt-1 text-xs leading-5 text-slate-500">{helper}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{helper}</p>
     ) : null}
   </div>
 );
@@ -212,12 +212,12 @@ export const EmotionTrendCard = () => {
         </CardHeader>
 
         <CardContent className="flex min-h-[320px] items-center justify-center">
-          <div className="max-w-md rounded-3xl border border-dashed border-slate-200 bg-slate-50/80 px-6 py-8 text-center">
-            <p className="text-base font-semibold text-slate-900">
+          <div className="max-w-md rounded-3xl border border-dashed border-slate-200 bg-slate-50/80 px-6 py-8 text-center dark:border-slate-700 dark:bg-slate-950/60">
+            <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Biểu đồ sẽ rõ hơn khi có thêm dữ liệu.
             </p>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
               Hệ thống cần thêm các lần ghi nhận cảm xúc để tạo xu hướng đáng
               tin cậy.
             </p>
@@ -262,15 +262,15 @@ export const EmotionTrendCard = () => {
           ).toFixed(1)} điểm.`;
 
   return (
-    <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+    <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
       <CardHeader className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle className="text-lg font-semibold text-slate-900">
+            <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Xu hướng cảm xúc
             </CardTitle>
 
-            <p className="text-sm leading-6 text-slate-600">
+            <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">
               Theo dõi biến động cảm xúc tiêu cực trong{' '}
               {formatWindowLabel(window)}.
             </p>
@@ -280,7 +280,7 @@ export const EmotionTrendCard = () => {
             value={window}
             onValueChange={(value) => setWindow(value as EmotionTrendWindow)}
           >
-            <SelectTrigger className="w-32 bg-white">
+            <SelectTrigger className="w-32 bg-white dark:border-slate-700 dark:bg-slate-950">
               <SelectValue placeholder="Mốc thời gian" />
             </SelectTrigger>
 
@@ -321,9 +321,9 @@ export const EmotionTrendCard = () => {
       </CardHeader>
 
       <CardContent className="space-y-5">
-        <div className="rounded-3xl border border-slate-200 bg-slate-50/80 p-4">
+        <div className="rounded-3xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100">
               <TrendIcon className="h-4 w-4" />
               {trendSignal.label}
             </span>

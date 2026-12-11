@@ -52,8 +52,8 @@ export const AvatarStatus = ({ className = '' }: AvatarStatusProps) => {
     <span
       className={`text-xs ${
         isOnline || presence?.status === 'away'
-          ? 'text-green-600'
-          : 'text-gray-400'
+          ? 'text-green-600 dark:text-green-400'
+          : 'not-dark:text-gray-400 dark:text-muted-foreground'
       } truncate ${className}`}
     >
       {statusText}

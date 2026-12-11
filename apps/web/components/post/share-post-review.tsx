@@ -22,14 +22,14 @@ const SharedPostPreview = ({ post }: SharedPostPreviewProps) => {
 
   if (!post || !post.postId) {
     return (
-      <div className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs italic text-neutral-500">
+      <div className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs italic text-neutral-500 dark:bg-muted dark:text-muted-foreground">
         Bài viết gốc này hiện không khả dụng hoặc đã bị gỡ bỏ.
       </div>
     );
   }
 
   return (
-    <div className="w-full border rounded-lg bg-neutral-50 p-4 space-y-3 hover:bg-neutral-100/50 transition">
+    <div className="w-full border rounded-lg bg-neutral-50 p-4 space-y-3 hover:bg-neutral-100/50 transition dark:bg-muted dark:hover:bg-slate-700">
       {/* Header */}
       <PostHeader
         data={post}

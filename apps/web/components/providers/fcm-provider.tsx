@@ -147,7 +147,7 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
         toast.custom(
           (t) => (
             <div
-              className="pointer-events-auto flex w-[360px] max-w-full items-start gap-3 rounded-2xl bg-white p-3.5 shadow-xl shadow-slate-200/60 border border-slate-100 transition-all hover:bg-slate-50/80 cursor-pointer"
+              className="pointer-events-auto flex w-[360px] max-w-full items-start gap-3 rounded-2xl bg-white p-3.5 shadow-xl shadow-slate-200/60 border border-slate-100 transition-all hover:bg-slate-50/80 cursor-pointer dark:bg-card dark:border-border dark:hover:bg-slate-700"
               onClick={() => {
                 toast.dismiss(t);
 
@@ -174,11 +174,11 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
               />
 
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-slate-800 leading-snug line-clamp-1">
+                <p className="text-[13px] font-semibold text-slate-800 leading-snug line-clamp-1 dark:text-foreground">
                   {display.displayTitle}
                 </p>
                 {display.displayMessage && (
-                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mt-0.5">
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mt-0.5 dark:text-muted-foreground">
                     {display.displayMessage}
                   </p>
                 )}
@@ -191,7 +191,7 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
                   e.stopPropagation();
                   toast.dismiss(t);
                 }}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer dark:hover:bg-white/[0.08] dark:hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

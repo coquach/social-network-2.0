@@ -237,7 +237,7 @@ export function ModerationToolbar(props: Props) {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50"
+              className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
               onClick={props.onReset}
               disabled={props.loading}
             >
@@ -307,7 +307,7 @@ export function ModerationToolbar(props: Props) {
         <Button
           variant="outline"
           size="sm"
-          className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50"
+          className="h-9 rounded-lg border-slate-200 px-3 text-xs text-slate-600 shadow-xs hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
           onClick={props.onReset}
           disabled={props.loading}
         >

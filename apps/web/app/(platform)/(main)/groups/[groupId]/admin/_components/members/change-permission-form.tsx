@@ -62,7 +62,7 @@ export const ChangePermissionForm = ({
         {Object.values(GroupPermission).map((perm) => (
           <label
             key={perm}
-            className="flex items-start gap-2 rounded-md border px-2 py-1.5 text-xs cursor-pointer hover:bg-sky-50/60"
+            className="flex items-start gap-2 rounded-md border px-2 py-1.5 text-xs cursor-pointer hover:bg-sky-50/60 dark:hover:bg-sky-500/15"
           >
             <Checkbox
               checked={selected.has(perm)}
@@ -70,11 +70,11 @@ export const ChangePermissionForm = ({
               className="mt-0.5"
             />
             <span className="leading-snug">
-              <span className="font-medium text-slate-800">
+              <span className="font-medium not-dark:text-slate-800 dark:text-foreground">
                 {PERMISSION_LABEL[perm]}
               </span>
               <br />
-              <span className="text-[11px] text-slate-400 wrap-break-word">
+              <span className="text-[11px] not-dark:text-slate-400 wrap-break-word dark:text-muted-foreground">
                 {perm}
               </span>
             </span>

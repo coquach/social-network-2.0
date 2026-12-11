@@ -23,7 +23,7 @@ const statusMeta: Record<string, { label: string; className: string }> = {
   },
   [ReportStatus.REJECTED]: {
     label: 'Bỏ qua',
-    className: 'bg-slate-100 text-slate-700 hover:bg-slate-100',
+    className: 'bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700',
   },
 };
 

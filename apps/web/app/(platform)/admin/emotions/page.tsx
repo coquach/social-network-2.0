@@ -105,7 +105,7 @@ export default function AdminEmotionsPage() {
 
         <Button
           variant="outline"
-          className="border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
+          className="border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 dark:bg-card dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700"
           onClick={() => void handleRefresh()}
           disabled={loadingAny}
         >
@@ -123,7 +123,7 @@ export default function AdminEmotionsPage() {
           <TabsList className="mb-5 inline-flex h-auto w-fit max-w-full items-center gap-1.5 rounded-2xl border border-slate-200/60 bg-slate-50/80 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <TabsTrigger
               value="overview"
-              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)] dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
@@ -134,7 +134,7 @@ export default function AdminEmotionsPage() {
 
             <TabsTrigger
               value="exercises"
-              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)] dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <div className="flex items-center gap-2">
                 <HeartHandshake className="h-4 w-4 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
@@ -151,7 +151,7 @@ export default function AdminEmotionsPage() {
 
             <TabsTrigger
               value="hotlines"
-              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)] dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <div className="flex items-center gap-2">
                 <PhoneCall className="h-4 w-4 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
@@ -168,7 +168,7 @@ export default function AdminEmotionsPage() {
 
             <TabsTrigger
               value="feedback"
-              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+              className="group flex h-12 items-center rounded-[14px] border border-transparent bg-transparent px-5 py-3 text-sm font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:-translate-y-px data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-[0_1px_3px_rgba(15,23,42,0.08)] dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <div className="flex items-center gap-2">
                 <MessageSquareMore className="h-4 w-4 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />

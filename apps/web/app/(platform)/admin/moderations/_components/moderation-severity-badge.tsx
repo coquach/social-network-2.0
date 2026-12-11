@@ -7,11 +7,11 @@ type Props = {
 const severityMeta: Record<string, { label: string; className: string }> = {
   NONE: {
     label: 'Không có',
-    className: 'bg-slate-100 text-slate-600 hover:bg-slate-100',
+    className: 'bg-slate-100 text-slate-600 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700',
   },
   LOW: {
     label: 'Thấp',
-    className: 'bg-slate-100 text-slate-700 hover:bg-slate-100',
+    className: 'bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700',
   },
   MEDIUM: {
     label: 'Trung bình',
@@ -26,7 +26,7 @@ const severityMeta: Record<string, { label: string; className: string }> = {
 export function ModerationSeverityBadge({ severity }: Props) {
   if (!severity) {
     return (
-      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100">
+      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700">
         Chưa có
       </Badge>
     );

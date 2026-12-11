@@ -144,7 +144,7 @@ export function GroupReportsDrawer({
                 variant="outline"
                 onClick={handleIgnore}
                 disabled={ignoreMutation.isPending}
-                className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
               >
                 {ignoreMutation.isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

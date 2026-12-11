@@ -52,7 +52,7 @@ export const ChangeRoleForm = ({
         value={selectedRole}
         onValueChange={(v) => setSelectedRole(v as GroupRole)}
       >
-        <SelectTrigger className="border-sky-200">
+        <SelectTrigger className="not-dark:border-sky-200 dark:border-sky-400/40">
           <SelectValue placeholder="Chọn vai trò" />
         </SelectTrigger>
         <SelectContent>

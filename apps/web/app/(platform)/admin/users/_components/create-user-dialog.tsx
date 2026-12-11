@@ -245,7 +245,7 @@ export function CreateUserDialog({
             <Button
               type="button"
               variant="outline"
-              className="border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >

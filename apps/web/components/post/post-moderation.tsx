@@ -72,14 +72,14 @@ export function PostSupportBanner({ postId, authorId }: PostSupportBannerProps) 
                 </button>
                 <a
                   href="tel:111"
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-white dark:border-indigo-800 dark:bg-slate-900/60 dark:text-indigo-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-white dark:border-indigo-800 dark:bg-slate-900/60 dark:text-indigo-300 dark:hover:bg-indigo-500/15"
                 >
                   <Phone className="h-3 w-3" />
                   111
                 </a>
                 <a
                   href="tel:1900599830"
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-white dark:border-indigo-800 dark:bg-slate-900/60 dark:text-indigo-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-white dark:border-indigo-800 dark:bg-slate-900/60 dark:text-indigo-300 dark:hover:bg-indigo-500/15"
                 >
                   <Phone className="h-3 w-3" />
                   1900 599 830

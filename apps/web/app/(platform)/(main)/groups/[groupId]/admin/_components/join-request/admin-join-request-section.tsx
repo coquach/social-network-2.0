@@ -90,7 +90,7 @@ export const GroupAdminJoinRequestsSection = ({ groupId }: Props) => {
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className="rounded-lg border p-3 bg-white space-y-3 shadow-sm"
+            className="rounded-lg border p-3 not-dark:bg-white space-y-3 shadow-sm dark:bg-card"
           >
             <Skeleton className="h-4 w-44" />
             <div className="flex items-center justify-between gap-3">
@@ -111,7 +111,7 @@ export const GroupAdminJoinRequestsSection = ({ groupId }: Props) => {
 
   if (isError) {
     return (
-      <div className="text-sm text-red-500">
+      <div className="text-sm text-red-500 dark:text-red-400">
         Không thể tải danh sách yêu cầu tham gia.
         {error instanceof Error && (
           <>
@@ -128,27 +128,27 @@ export const GroupAdminJoinRequestsSection = ({ groupId }: Props) => {
   return (
     <div className="space-y-4">
       {/* Header + filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-sky-50 border border-sky-100 rounded-xl px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 not-dark:bg-sky-50 border not-dark:border-sky-100 rounded-xl px-4 py-3 dark:bg-card dark:border-border">
         <div>
-          <h2 className="text-lg font-bold text-sky-700">Yêu cầu tham gia</h2>
-          <p className="text-xs text-sky-600/90">
+          <h2 className="text-lg font-bold text-sky-700 dark:text-sky-400">Yêu cầu tham gia</h2>
+          <p className="text-xs text-sky-600/90 dark:text-slate-400">
             Có <b>{total}</b> yêu cầu (
             {STATUS_FILTER_OPTIONS.find((s) => s.value === statusFilter)?.label}
             )
           </p>
           {!canManageJoinRequests && (
-            <p className="mt-1 text-[11px] text-amber-600">
+            <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
               Bạn chỉ có thể xem danh sách, không có quyền xử lý yêu cầu.
             </p>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-sky-700 font-medium">Trạng thái:</span>
+          <span className="text-xs text-sky-700 font-medium dark:text-sky-400">Trạng thái:</span>
           <Select
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as JoinRequestStatus)}
           >
-            <SelectTrigger className="h-9 w-48 border-sky-400 text-sm focus:ring-sky-500 focus:ring-1">
+            <SelectTrigger className="h-9 w-48 border-sky-400 text-sm focus:ring-sky-500 focus:ring-1 dark:border-sky-400/40">
               <SelectValue placeholder="Chọn trạng thái" />
             </SelectTrigger>
             <SelectContent>
@@ -164,7 +164,7 @@ export const GroupAdminJoinRequestsSection = ({ groupId }: Props) => {
 
       {/* Danh sách yêu cầu */}
       {allRequests.length === 0 && (
-        <div className="text-sm text-slate-500 border rounded-lg p-4 bg-slate-50 text-center">
+        <div className="text-sm not-dark:text-slate-500 border rounded-lg p-4 not-dark:bg-slate-50 text-center dark:bg-muted dark:text-muted-foreground">
           Không có yêu cầu nào ở trạng thái này.
         </div>
       )}
@@ -186,12 +186,12 @@ export const GroupAdminJoinRequestsSection = ({ groupId }: Props) => {
       {/* sentinel infinite scroll */}
       <div ref={ref} className="h-8 flex items-center justify-center">
         {isFetchingNextPage && (
-          <span className="text-xs text-sky-600/80">
+          <span className="text-xs text-sky-600/80 dark:text-sky-400">
             Đang tải thêm yêu cầu...
           </span>
         )}
         {!hasNextPage && total > 0 && (
-          <span className="text-xs text-slate-400">
+          <span className="text-xs not-dark:text-slate-400 dark:text-muted-foreground">
             Đã hiển thị tất cả yêu cầu.
           </span>
         )}

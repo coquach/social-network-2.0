@@ -99,7 +99,7 @@ export const GroupReportDialog = ({
           <div className="space-y-1.5 px-5">
             <label className="text-sm font-medium">
               Lý do báo cáo
-              <span className="text-red-500 ml-0.5">*</span>
+              <span className="text-red-500 ml-0.5 dark:text-red-400">*</span>
             </label>
             <Textarea
               rows={5}
@@ -114,7 +114,7 @@ export const GroupReportDialog = ({
               {...form.register('reason')}
             />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className={reasonError ? 'text-red-500' : ''}>
+              <span className={reasonError ? 'text-red-500 dark:text-red-400' : ''}>
                 {reasonError ||
                   'Hãy mô tả chi tiết, rõ ràng để quản trị viên dễ xử lý hơn.'}
               </span>

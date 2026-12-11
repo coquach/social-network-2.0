@@ -11,7 +11,7 @@ const NotificationsLayout = ({
   children: React.ReactNode;
 }>) => {
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-muted">
       {children}
     </div>
   );

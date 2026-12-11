@@ -36,11 +36,11 @@ export const CreatePostFeelingButton = () => {
             setOpenFeeling((prev) => !prev);
           }
         }}
-        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+        className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/80 flex items-center justify-center cursor-pointer transition"
         title="Cảm xúc"
         aria-label="Chọn cảm xúc"
       >
-        <TbMoodPlus className="h-5 w-5 text-gray-600" />
+        <TbMoodPlus className="h-5 w-5 text-gray-600 dark:text-slate-300" />
       </button>
     </FeelingPopover>
   );

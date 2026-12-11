@@ -20,7 +20,7 @@ export const AvatarName = ({ className = '' }: AvatarNameProps) => {
 
   return (
     <span
-      className={`text-sm text-slate-800 font-semibold truncate ${
+      className={`text-sm not-dark:text-slate-800 dark:text-foreground font-semibold truncate ${
         isClickable ? 'cursor-pointer' : ''
       } ${className}`}
       onClick={onImageClick}

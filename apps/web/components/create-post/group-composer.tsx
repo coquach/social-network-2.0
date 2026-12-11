@@ -28,7 +28,7 @@ export const GroupComposer = ({
         <CreatePostHeader />
         <CreatePostInput />
         <CreatePostMediaPreview />
-        <div className="flex items-center justify-between border-t border-gray-200 pt-3 gap-2">
+        <div className="flex items-center justify-between border-t not-dark:border-gray-200 pt-3 gap-2 dark:border-border">
           <div className="flex items-center gap-3">
             <CreatePostMediaUpload />
           </div>

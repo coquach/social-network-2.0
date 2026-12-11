@@ -463,7 +463,7 @@ export function EmotionResourcesManager() {
                         href={item.referenceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
                       >
                         <ExternalLink className="h-3 w-3 text-slate-400" />
                         Nguồn tham chiếu

@@ -25,11 +25,11 @@ export const EmotionDetailClient = ({
   const summary = detailQuery.data;
 
   return (
-    <div className="mx-auto max-w-280 space-y-6 bg-slate-50/50 px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-280 space-y-6 bg-slate-50/50 px-4 py-8 sm:py-10 dark:bg-transparent">
       <div className="flex flex-wrap items-center gap-3">
       <Button
           variant="outline"
-          className="border-slate-200/80 bg-white text-slate-700 hover:border-slate-300"
+          className="border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600"
           asChild
         >
           <Link href="/emotions">
@@ -39,10 +39,10 @@ export const EmotionDetailClient = ({
         </Button>
 
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
             Phân tích cảm xúc chi tiết
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Xem nội dung gốc và kết quả phân tích theo cùng một ngữ cảnh.
           </p>
         </div>
@@ -73,15 +73,15 @@ export const EmotionDetailClient = ({
 
           <EmotionContentPreview summary={summary} />
 
-          <Card className="overflow-hidden border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md">
+          <Card className="overflow-hidden border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="space-y-5 p-4 sm:p-6">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 sm:p-5">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950/60">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       Phân bố cảm xúc
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Tỷ trọng các nhãn cảm xúc trong kết quả cuối.
                     </p>
                   </div>

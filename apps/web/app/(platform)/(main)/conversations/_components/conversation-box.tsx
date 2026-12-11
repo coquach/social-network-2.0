@@ -116,8 +116,12 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
       className={clsx(
         "w-full relative flex flex-col rounded-lg transition p-2 cursor-pointer",
         isHiddenForMe
-          ? "bg-neutral-50 opacity-70"
-          : clsx(selected ? "bg-gray-100" : "bg-white hover:bg-gray-100"),
+          ? "bg-neutral-50 opacity-70 dark:bg-slate-900"
+          : clsx(
+              selected
+                ? "bg-gray-100 dark:bg-slate-800"
+                : "bg-white hover:bg-gray-100 dark:bg-slate-950 dark:hover:bg-slate-900"
+            ),
       )}
     >
       {/* Top row: avatar + title + time */}
@@ -132,7 +136,7 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
 
           {/* Title + subtitle */}
           <div className="flex flex-col min-w-0">
-            <span className="text-sm truncate font-semibold text-black">
+            <span className="text-sm truncate font-semibold text-black dark:text-slate-100">
               {title}
             </span>
 
@@ -140,10 +144,10 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
               className={clsx(
                 "text-xs truncate",
                 isHiddenForMe
-                  ? "text-gray-500"
+                  ? "text-gray-500 dark:text-slate-400"
                   : hasSeen
-                    ? "text-gray-500"
-                    : "text-black font-medium",
+                    ? "text-gray-500 dark:text-slate-400"
+                    : "text-black dark:text-slate-100 font-medium",
               )}
             >
               {subtitle}
@@ -153,7 +157,7 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
 
         {/* Time */}
         {lastMessage?.createdAt && (
-          <p className="ml-2 shrink-0 text-[11px] text-gray-500">
+          <p className="ml-2 shrink-0 text-[11px] text-gray-500 dark:text-slate-400">
             {format(new Date(lastMessage.createdAt), "HH:mm", { locale: vi })}
           </p>
         )}
@@ -176,7 +180,7 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
 
 ConversationBox.Skeleton = function ConversationBoxSkeleton() {
   return (
-    <div className="w-full relative flex flex-col rounded-lg p-2 bg-white">
+    <div className="w-full relative flex flex-col rounded-lg p-2 bg-white dark:bg-slate-950">
       <div className="flex justify-between items-center w-full">
         <div className="flex items-center gap-2">
           <Skeleton className="h-10 w-10 rounded-full" />

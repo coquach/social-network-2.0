@@ -223,7 +223,7 @@ export const CreateGroupDialog = ({
                       <label className="text-sm font-medium">
                         Ảnh đại diện
                       </label>
-                      <div className="relative w-24 h-24 rounded-full border-4 border-white bg-gray-200 shadow-md overflow-hidden flex items-center justify-center">
+                      <div className="relative w-24 h-24 rounded-full border-4 border-white not-dark:bg-gray-200 shadow-md overflow-hidden flex items-center justify-center dark:bg-muted dark:border-card">
                         {avatarPreview ? (
                           <Image
                             src={avatarPreview}
@@ -233,7 +233,7 @@ export const CreateGroupDialog = ({
                             className="object-cover"
                           />
                         ) : (
-                          <UserCircle2 className="w-16 h-16 text-gray-400" />
+                          <UserCircle2 className="w-16 h-16 not-dark:text-gray-400 dark:text-muted-foreground" />
                         )}
 
                         <button
@@ -262,7 +262,7 @@ export const CreateGroupDialog = ({
                         Nên dùng ảnh vuông, tối thiểu 200x200px.
                       </p>
                       {avatarError && (
-                        <p className="text-[11px] text-red-500 text-center max-w-40">
+                        <p className="text-[11px] text-red-500 text-center max-w-40 dark:text-red-400">
                           {avatarError}
                         </p>
                       )}
@@ -350,7 +350,7 @@ export const CreateGroupDialog = ({
                         <Field data-invalid={isInvalid}>
                           <FieldTitle>
                             Tên nhóm
-                            <span className="text-red-500 ml-0.5">*</span>
+                            <span className="text-red-500 ml-0.5 dark:text-red-400">*</span>
                           </FieldTitle>
                           <InputGroup className="rounded-xl">
                             <InputGroupInput
@@ -367,7 +367,7 @@ export const CreateGroupDialog = ({
                               <InputGroupText
                                 className={cn(
                                   'tabular-nums',
-                                  isInvalid && 'text-red-600'
+                                  isInvalid && 'text-red-600 dark:text-red-400'
                                 )}
                               >
                                 {count}/{MAX_NAME}
@@ -422,7 +422,7 @@ export const CreateGroupDialog = ({
                               <InputGroupText
                                 className={cn(
                                   'tabular-nums',
-                                  isInvalid && 'text-red-600'
+                                  isInvalid && 'text-red-600 dark:text-red-400'
                                 )}
                               >
                                 {count}/{MAX_DESCRIPTION}
@@ -443,7 +443,7 @@ export const CreateGroupDialog = ({
                     <div className="space-y-1.5">
                       <label className="text-sm font-medium">
                         Quyền riêng tư
-                        <span className="text-red-500 ml-0.5">*</span>
+                        <span className="text-red-500 ml-0.5 dark:text-red-400">*</span>
                       </label>
                       <Select
                         value={field.state.value as GroupPrivacy}
@@ -548,7 +548,7 @@ export const CreateGroupDialog = ({
                             <InputGroupText
                               className={cn(
                                 'tabular-nums',
-                                isInvalid && 'text-red-600'
+                                isInvalid && 'text-red-600 dark:text-red-400'
                               )}
                             >
                               {count}/{MAX_RULES}

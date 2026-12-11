@@ -98,7 +98,7 @@ export const MemberSection = ({ groupId }: MemberSectionProps) => {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700 text-center">
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700 text-center dark:bg-red-500/10 dark:border-red-400/30 dark:text-red-300">
         Không thể tải danh sách thành viên.
         {error instanceof Error && (
           <>
@@ -111,14 +111,14 @@ export const MemberSection = ({ groupId }: MemberSectionProps) => {
   }
 
   return (
-    <div className="space-y-5 rounded-2xl border border-sky-200 bg-sky-50/80 p-4">
+    <div className="space-y-5 rounded-2xl border not-dark:border-sky-200 not-dark:bg-white p-4 dark:border-white/10 dark:bg-card">
       {/* Header */}
       <div className="flex gap-2 items-center">
-        <div className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+        <div className="inline-flex h-8 w-8 items-center justify-center rounded-full not-dark:bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
           <UserCircle2 className="h-4 w-4" />
         </div>
        
-          <h2 className="text-sm font-semibold text-sky-900">
+          <h2 className="text-sm font-semibold text-sky-900 dark:text-sky-400">
             Thành viên nhóm
           </h2>
         
@@ -132,7 +132,7 @@ export const MemberSection = ({ groupId }: MemberSectionProps) => {
         return (
           <section key={role} className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold tracking-wide text-sky-800">
+              <h3 className="text-sm font-semibold tracking-wide text-sky-800 dark:text-sky-400">
                 {roleLabel[role]} ({members.length})
               </h3>
             </div>

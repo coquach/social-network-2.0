@@ -318,7 +318,7 @@ function CallMessageCard({
           'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors cursor-pointer',
           isOwn
             ? 'bg-white/20 text-white hover:bg-white/30'
-            : 'bg-white text-sky-500 shadow-xs hover:bg-slate-200/70'
+            : 'bg-white text-sky-500 shadow-xs hover:bg-slate-200/70 dark:bg-card dark:hover:bg-slate-700'
         )}
       >
         {isVideo ? (
@@ -510,8 +510,8 @@ export const MessageBox = memo(function MessageBox({
                   type="button"
                   onClick={(e) => e.stopPropagation()}
                   className={clsx(
-                    'h-7 w-7 flex items-center justify-center rounded-full border border-gray-200/70',
-                    'bg-white/80 backdrop-blur hover:bg-gray-50 hover:border-gray-300',
+                    'h-7 w-7 flex items-center justify-center rounded-full border border-gray-200/70 dark:border-border',
+                    'bg-white/80 backdrop-blur hover:bg-gray-50 hover:border-gray-300 dark:bg-card dark:hover:bg-slate-700 dark:hover:border-slate-600',
                     'shadow-sm transition-all'
                   )}
                 >
@@ -670,7 +670,7 @@ export const MessageBox = memo(function MessageBox({
                           'flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer min-w-[220px] max-w-[320px]',
                           isOwn
                             ? 'border-sky-500 bg-sky-500 text-white hover:bg-sky-600'
-                            : 'border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200/70'
+                            : 'border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200/70 dark:bg-muted dark:border-border dark:text-foreground dark:hover:bg-slate-700'
                         )}
                       >
                         <div

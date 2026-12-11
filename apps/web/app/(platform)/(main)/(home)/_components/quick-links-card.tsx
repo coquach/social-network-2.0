@@ -22,8 +22,8 @@ const quickLinks = [
 
 export function QuickLinksCard() {
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="bg-linear-to-r from-sky-50 via-white to-indigo-50 px-4 py-3">
+    <div className="flex flex-col shrink-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="shrink-0 bg-linear-to-r from-sky-50 via-white to-indigo-50 px-4 py-3 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
         <p className="text-lg font-bold text-sky-500">Gợi ý nhanh</p>
       </div>
       <div className="space-y-3 p-4">
@@ -32,7 +32,7 @@ export function QuickLinksCard() {
             key={item.href}
             href={item.href}
             prefetch={item.href === '/friends/suggestions' ? false : undefined}
-            className="group flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md"
+            className="group flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-800/80 dark:hover:border-white/15"
           >
             <div
               className={`flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br ${item.accent} text-white shadow-sm`}
@@ -40,10 +40,10 @@ export function QuickLinksCard() {
               <item.icon className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 {item.label}
               </p>
-              <p className="text-xs text-slate-500">{item.description}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{item.description}</p>
             </div>
             <span className="text-xs font-semibold text-sky-600 opacity-0 transition group-hover:opacity-100">
               Xem

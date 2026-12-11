@@ -82,7 +82,7 @@ export const getActionToneClassName = (action?: string) => {
     return 'border-rose-200/70 bg-rose-50/80 text-rose-700 hover:bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300';
   }
 
-  return 'border-slate-200/70 bg-slate-50/80 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300';
+  return 'border-slate-200/70 bg-slate-50/80 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-900/60';
 };
 
 export const getDecisionLabel = (decision?: string) => {
@@ -105,7 +105,7 @@ export const getSeverityToneClassName = (severity: string) => {
     return 'border-amber-200/70 bg-amber-50/80 text-amber-700 hover:bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300';
   }
 
-  return 'border-slate-200/70 bg-slate-50/80 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300';
+  return 'border-slate-200/70 bg-slate-50/80 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-900/60';
 };
 
 export const getDecisionToneClassName = (decision?: string) => {
@@ -119,7 +119,7 @@ export const getDecisionToneClassName = (decision?: string) => {
     return 'border-rose-200/70 bg-rose-50/80 text-rose-700 hover:bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300';
   }
 
-  return 'border-slate-200/70 bg-slate-100 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300';
+  return 'border-slate-200/70 bg-slate-100 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-900/60';
 };
 
 export const getViolationStatusLabel = (hasViolations: boolean) =>

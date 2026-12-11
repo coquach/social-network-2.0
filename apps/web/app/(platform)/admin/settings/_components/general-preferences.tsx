@@ -123,7 +123,7 @@ export function GeneralPreferencesCard() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className="mt-1 w-fit bg-slate-800 text-white hover:bg-slate-900">
+            <Button className="mt-1 w-fit bg-slate-800 text-white hover:bg-slate-900 dark:hover:bg-slate-700">
               Cập nhật bản địa hóa
             </Button>
           </div>

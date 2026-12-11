@@ -65,10 +65,10 @@ export default function NotificationSettingsPage() {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200 mb-8" />
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200 mb-8 dark:bg-slate-700" />
         <div className="space-y-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 w-full animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-40 w-full animate-pulse rounded-2xl bg-slate-100 dark:bg-muted" />
           ))}
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function NotificationSettingsPage() {
         >
           <ChevronLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2 dark:text-foreground">
           <Bell className="h-6 w-6 text-orange-500" />
           Cài đặt thông báo
         </h1>
@@ -106,10 +106,10 @@ export default function NotificationSettingsPage() {
       <div className="space-y-8">
         {/* Trò chuyện & Cuộc gọi */}
         <section className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1">
+          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1 dark:text-muted-foreground">
             Trò chuyện & Cuộc gọi
           </h2>
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm dark:bg-card dark:border-border">
             <SettingToggle
               icon={<MessageSquare className="h-5 w-5 text-sky-500" />}
               title="Tin nhắn cá nhân"
@@ -118,7 +118,7 @@ export default function NotificationSettingsPage() {
               onCheckedChange={(val) => handleToggle('pushMessages', val)}
               disabled={isPending}
             />
-            <div className="h-px bg-slate-100 ml-14" />
+            <div className="h-px bg-slate-100 ml-14 dark:bg-muted" />
             <SettingToggle
               icon={<Users className="h-5 w-5 text-indigo-500" />}
               title="Tin nhắn nhóm"
@@ -132,10 +132,10 @@ export default function NotificationSettingsPage() {
 
         {/* Tương tác xã hội */}
         <section className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1">
+          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1 dark:text-muted-foreground">
             Tương tác xã hội
           </h2>
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm dark:bg-card dark:border-border">
             <SettingToggle
               icon={<AtSign className="h-5 w-5 text-purple-500" />}
               title="Lượt nhắc đến"
@@ -144,7 +144,7 @@ export default function NotificationSettingsPage() {
               onCheckedChange={(val) => handleToggle('pushMentions', val)}
               disabled={isPending}
             />
-            <div className="h-px bg-slate-100 ml-14" />
+            <div className="h-px bg-slate-100 ml-14 dark:bg-muted" />
             <SettingToggle
               icon={<UserPlus className="h-5 w-5 text-emerald-500" />}
               title="Lời mời kết bạn"
@@ -158,10 +158,10 @@ export default function NotificationSettingsPage() {
 
         {/* Chế độ không làm phiền */}
         <section className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1">
+          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider px-1 dark:text-muted-foreground">
             Chế độ không làm phiền
           </h2>
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm dark:bg-card dark:border-border">
             <SettingToggle
               icon={<Moon className="h-5 w-5 text-rose-500" />}
               title="Không làm phiền"
@@ -172,10 +172,10 @@ export default function NotificationSettingsPage() {
             />
             
             {dndEnabled && (
-              <div className="p-4 bg-slate-50 border-t border-slate-100">
+              <div className="p-4 bg-slate-50 border-t border-slate-100 dark:bg-muted dark:border-border">
                 <div className="flex items-center gap-3 mb-4 px-2">
                   <Clock className="h-4 w-4 text-slate-400" />
-                  <span className="text-sm font-semibold text-slate-600">Khung giờ áp dụng</span>
+                  <span className="text-sm font-semibold text-slate-600 dark:text-muted-foreground">Khung giờ áp dụng</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {dndOptions.map((opt) => {
@@ -188,8 +188,8 @@ export default function NotificationSettingsPage() {
                         className={cn(
                           "flex items-center justify-between p-3 rounded-xl border text-sm transition-all",
                           isSelected 
-                            ? "border-sky-500 bg-white text-sky-600 shadow-sm" 
-                            : "border-slate-200 bg-white text-slate-600 hover:border-sky-200 hover:bg-white"
+                            ? "border-sky-500 bg-white text-sky-600 shadow-sm dark:bg-sky-500/15 dark:text-sky-300"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-sky-200 hover:bg-white dark:bg-card dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700 dark:hover:border-slate-600"
                         )}
                       >
                         <span className="font-medium">{opt.label}</span>
@@ -224,14 +224,14 @@ function SettingToggle({
 }) {
   return (
     <div className="flex items-center gap-4 p-4">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 dark:bg-muted">
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <Label className="text-[15px] font-semibold text-slate-800 cursor-pointer" onClick={() => !disabled && onCheckedChange(!checked)}>
+        <Label className="text-[15px] font-semibold text-slate-800 cursor-pointer dark:text-foreground" onClick={() => !disabled && onCheckedChange(!checked)}>
           {title}
         </Label>
-        <p className="text-sm text-slate-500 truncate">{description}</p>
+        <p className="text-sm text-slate-500 truncate dark:text-muted-foreground">{description}</p>
       </div>
       <Switch
         checked={checked}

@@ -20,8 +20,8 @@ const ProfileLayout = async ({
   }
 
   return (
-    <div className="min-h-full bg-[#F8FAFC]">
-      <header className="w-full border-b border-slate-200/80 bg-white">
+    <div className="min-h-full bg-[#F8FAFC] dark:bg-background">
+      <header className="w-full border-b border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <UserProfileInfo />
           <ProfileTabs userId={userId} />

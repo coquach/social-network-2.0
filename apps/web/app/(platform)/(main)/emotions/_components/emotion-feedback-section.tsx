@@ -69,7 +69,7 @@ const getFeedbackTone = (feedback: FeedbackResponseDto) =>
       };
 
 const EmotionFeedbackSkeleton = () => (
-  <div className="space-y-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+  <div className="space-y-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <Skeleton className="h-10 w-10 rounded-2xl" />
@@ -111,7 +111,7 @@ const EmotionFeedbackItem = ({
   const relativeTime = formatFeedbackTime(feedback.createdAt);
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <Card className="overflow-hidden rounded-2xl border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -161,7 +161,7 @@ const EmotionFeedbackItem = ({
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="secondary"
-            className="rounded-full bg-slate-100 text-slate-700 hover:bg-slate-100"
+            className="rounded-full bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700"
           >
             <Sparkles className="mr-1 h-3.5 w-3.5" />
             Dự đoán: {predictedEmoji} {predictedLabel}
@@ -313,32 +313,32 @@ const EmotionFeedbackForm = ({ summary }: { summary: AnalysisSummaryDto }) => {
   };
 
   return (
-    <Card className="rounded-3xl border-slate-200/70 bg-white shadow-sm">
-      <CardHeader className="space-y-1 border-b border-slate-100 bg-slate-50/40">
-        <CardTitle className="text-base font-semibold text-slate-900">
+    <Card className="rounded-3xl border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <CardHeader className="space-y-1 border-b border-slate-100 bg-slate-50/40 dark:border-slate-800 dark:bg-slate-950/50">
+        <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100">
           Gửi phản hồi nhanh
         </CardTitle>
-        <CardDescription className="text-sm text-slate-500">
+        <CardDescription className="text-sm text-slate-500 dark:text-slate-400">
           Chọn đánh giá đúng hoặc chưa đúng cho kết quả hiện tại. Không cần nhập
           thêm nội dung.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4 p-4 sm:p-5">
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
             Kết quả đang hiển thị
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge
               variant="secondary"
-              className="rounded-full bg-slate-100 text-slate-700 hover:bg-slate-100"
+              className="rounded-full bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {predictedEmoji} {predictedLabel}
             </Badge>
             <Badge
               variant="outline"
-              className="rounded-full border-slate-200 bg-white text-slate-600"
+              className="rounded-full border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               Độ tin cậy {confidence}
             </Badge>
@@ -346,7 +346,7 @@ const EmotionFeedbackForm = ({ summary }: { summary: AnalysisSummaryDto }) => {
         </div>
 
         <div className="space-y-3">
-          <p className="text-sm font-medium text-slate-900">
+          <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
             Kết quả này có đúng với trải nghiệm của bạn không?
           </p>
 
@@ -362,8 +362,8 @@ const EmotionFeedbackForm = ({ summary }: { summary: AnalysisSummaryDto }) => {
               className={cn(
                 'flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-medium transition',
                 selectedAccuracy === true
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800',
                 submitFeedbackMutation.isPending &&
                   'cursor-not-allowed opacity-70',
               )}
@@ -379,8 +379,8 @@ const EmotionFeedbackForm = ({ summary }: { summary: AnalysisSummaryDto }) => {
               className={cn(
                 'flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-medium transition',
                 selectedAccuracy === false
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800',
                 submitFeedbackMutation.isPending &&
                   'cursor-not-allowed opacity-70',
               )}
@@ -440,10 +440,10 @@ export const EmotionFeedbackSection = ({
           <p className="text-sm font-semibold uppercase tracking-wide text-sky-600">
             Feedback section
           </p>
-          <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
             Phản hồi về phân tích cảm xúc
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Gửi đánh giá ngắn gọn để cải thiện chất lượng dự đoán cho đối tượng
             này.
           </p>

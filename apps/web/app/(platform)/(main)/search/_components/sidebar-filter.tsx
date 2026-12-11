@@ -10,9 +10,8 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { GroupPrivacy } from '@repo/shared/types/enums';
-import { ReactionType } from '@repo/shared';
-import { SearchGroupSortBy } from '@repo/shared';
-import { reactionsUI } from '@/lib/types/reaction';
+import { Emotion, SearchGroupSortBy } from '@repo/shared';
+import { feelingsUI } from '@/lib/types/feeling';
 
 type SearchType = 'posts' | 'groups' | 'users';
 
@@ -25,7 +24,7 @@ export function SearchSidebarFilters({
   patch,
 }: {
   type?: SearchType;
-  emotion?: ReactionType | '';
+  emotion?: Emotion | '';
   privacy?: GroupPrivacy | '';
   sortBy?: SearchGroupSortBy | '';
   isActive?: string;
@@ -43,20 +42,20 @@ export function SearchSidebarFilters({
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-2 space-y-2 px-2">
             <div className="flex flex-wrap gap-2">
-              {reactionsUI.map((r) => {
-                const active = emotion === r.type;
+              {feelingsUI.map((f) => {
+                const active = emotion === f.type;
                 return (
                   <Button
-                    key={r.type}
+                    key={f.type}
                     size="sm"
                     variant={active ? 'default' : 'secondary'}
                     className="h-8 rounded-full"
                     onClick={() =>
-                      patch({ emotion: active ? undefined : String(r.type) })
+                      patch({ emotion: active ? undefined : String(f.type) })
                     }
                   >
-                    <span className={r.color}>{r.emoji}</span>
-                    <span className="ml-2">{r.name}</span>
+                    <span className={f.color}>{f.emoji}</span>
+                    <span className="ml-2">{f.name}</span>
                   </Button>
                 );
               })}

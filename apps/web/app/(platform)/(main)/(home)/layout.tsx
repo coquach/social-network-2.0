@@ -24,7 +24,10 @@ const NewsFeedLayout = ({
   const { userId } = useAuth();
   return (
     <div className="grid grid-cols-4 w-full">
-      <div className="w-1/4 h-full p-2 overflow-y-hidden fixed hidden sm:flex sm:flex-col justify-start ">
+      <aside
+        aria-label="Thanh bên trái"
+        className="w-1/4 top-16 h-[calc(100vh-4rem)] p-2 pb-6 overflow-y-auto overscroll-contain app-scroll fixed left-0 hidden sm:flex sm:flex-col justify-start"
+      >
         <SidebarCustom
           items={[
             {
@@ -69,17 +72,22 @@ const NewsFeedLayout = ({
             },
           ]}
         />
-      </div>
+      </aside>
 
-      <main className="col-span-4 sm:col-start-2 lg:col-start-2 sm:col-span-3 lg:col-span-2 px-8 overflow-y-auto">
+      <div className="col-span-4 sm:col-start-2 lg:col-start-2 sm:col-span-3 lg:col-span-2 px-2 sm:px-6 lg:px-8">
         {children}
-      </main>
-
-      <div className="hidden lg:flex lg:flex-col lg:fixed lg:right-0 lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-1/4 pt-4 mr-4 overflow-y-auto app-scroll space-y-4 pb-10">
-        <MusicRecommendations />
-        <ContactList />
-        <QuickLinksCard />
       </div>
+
+      <aside
+        aria-label="Thanh bên phải"
+        className="hidden lg:block lg:fixed lg:right-0 lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-1/4 overflow-y-auto overscroll-contain app-scroll"
+      >
+        <div className="flex flex-col gap-4 pt-4 pl-2 pr-4 pb-24">
+          <MusicRecommendations />
+          <ContactList />
+          <QuickLinksCard />
+        </div>
+      </aside>
     </div>
   );
 };

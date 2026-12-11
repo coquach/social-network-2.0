@@ -119,7 +119,7 @@ export function ModerationAutomationCard() {
                 <p className="text-xs text-slate-500">{item.detail}</p>
               </div>
             ))}
-            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50">
+            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700">
               Thêm playbook mới
             </Button>
           </div>

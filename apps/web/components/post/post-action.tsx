@@ -173,8 +173,8 @@ export default function PostActions({
               size="lg"
               className={cn(
                 'w-full justify-center gap-2 rounded-lg',
-                'hover:bg-gray-50 hover:text-sky-600',
-                selected && 'text-sky-700'
+                'hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-white/[0.08] dark:hover:text-sky-400',
+                selected && 'text-sky-700 dark:text-sky-400'
               )}
               onClick={handleQuickReact}
               aria-label={selected ? `Đã ${label}` : 'Bày tỏ cảm xúc'}
@@ -192,14 +192,14 @@ export default function PostActions({
         </ReactionHoverPopup>
 
         {/* divider */}
-        <div className="w-px bg-gray-100 mx-1" />
+        <div className="w-px bg-gray-100 dark:bg-slate-800 mx-1" />
 
         {/* Comment */}
         <Button
           type="button"
           variant="ghost"
           size="lg"
-          className="flex-1 justify-center gap-2 rounded-lg hover:bg-gray-50 hover:text-sky-600"
+          className="flex-1 justify-center gap-2 rounded-lg hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-white/[0.08] dark:hover:text-sky-400"
           onClick={handleOpenComment}
           aria-label="Bình luận"
         >
@@ -210,13 +210,13 @@ export default function PostActions({
         {/* divider */}
         {isShare && rootType === RootType.POST && (
           <>
-            <div className="w-px bg-gray-100 mx-1" />
+            <div className="w-px bg-gray-100 dark:bg-slate-800 mx-1" />
             {/* Share chỉ hợp lý cho Post gốc */}
             <Button
               type="button"
               variant="ghost"
               size="lg"
-              className="flex-1 justify-center gap-2 rounded-lg hover:bg-gray-50 hover:text-sky-600"
+              className="flex-1 justify-center gap-2 rounded-lg hover:bg-slate-100 hover:text-sky-600 dark:hover:bg-white/[0.08] dark:hover:text-sky-400"
               onClick={() => openCreateShareModal(data as PostSnapshotDTO)}
               aria-label="Chia sẻ"
             >

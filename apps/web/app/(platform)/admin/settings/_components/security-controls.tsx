@@ -131,7 +131,7 @@ export function SecurityControlsCard() {
               <span>Đã bật cảnh báo nâng cấp 3 bản gần nhất</span>
             </div>
 
-            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50">
+            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700">
               <ShieldAlert className="mr-2 h-4 w-4" />
               Kiểm tra cấu hình bảo mật
             </Button>

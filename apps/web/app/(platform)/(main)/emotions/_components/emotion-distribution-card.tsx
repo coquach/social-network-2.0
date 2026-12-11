@@ -63,11 +63,11 @@ const DistributionTooltip = ({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_32px_-24px_rgba(15,23,42,0.55)]">
-      <p className="text-sm font-semibold text-slate-900">
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_32px_-24px_rgba(15,23,42,0.55)] dark:border-slate-700 dark:bg-slate-900">
+      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
         {item.emoji} {item.shortLabel}
       </p>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
         {item.percent.toFixed(1)}% · {item.count.toLocaleString('vi-VN')} mục
       </p>
     </div>
@@ -113,7 +113,7 @@ export const EmotionDistributionCard = () => {
 
   if (distributionQuery.isLoading) {
     return (
-      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
         <CardHeader>
           <Skeleton className="h-5 w-40" />
           <Skeleton className="mt-2 h-4 w-56" />
@@ -159,14 +159,14 @@ export const EmotionDistributionCard = () => {
 
   if (!distributionQuery.data || visibleRows.length === 0) {
     return (
-      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
         <CardHeader className="space-y-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <CardTitle className="text-lg font-semibold text-slate-900">
+              <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 Phân bố cảm xúc
               </CardTitle>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 Chưa có đủ dữ liệu cho mốc {formatWindowLabel(window)}.
               </p>
             </div>
@@ -174,7 +174,7 @@ export const EmotionDistributionCard = () => {
               value={window}
               onValueChange={(value) => setWindow(value as EmotionTrendWindow)}
             >
-              <SelectTrigger className="w-32 bg-white">
+              <SelectTrigger className="w-32 bg-white dark:border-slate-700 dark:bg-slate-950">
                 <SelectValue placeholder="Mốc thời gian" />
               </SelectTrigger>
               <SelectContent>
@@ -188,11 +188,11 @@ export const EmotionDistributionCard = () => {
           </div>
         </CardHeader>
         <CardContent className="flex min-h-70 items-center justify-center">
-          <div className="max-w-md rounded-3xl border border-dashed border-slate-200 bg-slate-50/80 px-6 py-8 text-center">
-            <p className="text-base font-semibold text-slate-900">
+          <div className="max-w-md rounded-3xl border border-dashed border-slate-200 bg-slate-50/80 px-6 py-8 text-center dark:border-slate-700 dark:bg-slate-950/60">
+            <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Chưa đủ dữ liệu để vẽ thành phần cảm xúc.
             </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
               Khi có thêm hoạt động, biểu đồ donut và insight ưu thế sẽ tự xuất
               hiện ở đây.
             </p>
@@ -207,10 +207,10 @@ export const EmotionDistributionCard = () => {
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle className="text-lg font-semibold text-slate-900">
+            <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Phân bố cảm xúc
             </CardTitle>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Tỷ trọng từng cảm xúc trong {formatWindowLabel(window)}.
             </p>
           </div>
@@ -218,7 +218,7 @@ export const EmotionDistributionCard = () => {
             value={window}
             onValueChange={(value) => setWindow(value as EmotionTrendWindow)}
           >
-            <SelectTrigger className="w-32 bg-white">
+            <SelectTrigger className="w-32 bg-white dark:border-slate-700 dark:bg-slate-950">
               <SelectValue placeholder="Mốc thời gian" />
             </SelectTrigger>
             <SelectContent>
@@ -232,13 +232,13 @@ export const EmotionDistributionCard = () => {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700">
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
           <Sparkles className="h-3.5 w-3.5 text-sky-500" />
           Cảm xúc chiếm ưu thế tuần này là {dominantLabel}.
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-center">
-          <div className="relative flex min-h-80 items-center justify-center rounded-[28px] border border-slate-200 bg-slate-50/80 p-4">
+          <div className="relative flex min-h-80 items-center justify-center rounded-[28px] border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[radial-gradient(circle_at_center,rgba(14,165,233,0.12),transparent_64%)]" />
             <div className="relative h-70 w-full max-w-[320px]">
               <ResponsiveContainer width="100%" height="100%">
