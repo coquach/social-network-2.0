@@ -100,7 +100,7 @@ export function DataGovernanceCard() {
             <p>• Nhật ký truy cập 30 ngày gần nhất</p>
             <p>• Danh sách nhóm và trạng thái phê duyệt</p>
             <p>• Báo cáo vi phạm và quyết định xử lý</p>
-            <Button variant="outline" className="w-fit border-slate-200 text-slate-700 hover:bg-slate-50">
+            <Button variant="outline" className="w-fit border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700">
               Tải xuống CSV
             </Button>
           </div>

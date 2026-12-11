@@ -31,15 +31,15 @@ const InvitedGroupCard = ({ group }: InvitedGroupCardProps) => {
   return (
     <div className="space-y-2">
       <GroupCardSummary group={group} />
-      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-600">
-        <span className="text-slate-500">Được mời bởi:</span>
+      <div className="flex flex-wrap items-center gap-1 text-xs not-dark:text-slate-600 dark:text-muted-foreground">
+        <span className="not-dark:text-slate-500 dark:text-muted-foreground">Được mời bởi:</span>
         {inviterNames.length > 0 ? (
           <>
             {visibleInviters.map((name, index) => (
               <Badge
                 key={`${name}-${index}`}
                 variant="secondary"
-                className="bg-slate-100 text-slate-700"
+                className="not-dark:bg-slate-100 not-dark:text-slate-700 dark:bg-muted dark:text-muted-foreground"
               >
                 {name}
               </Badge>
@@ -47,14 +47,14 @@ const InvitedGroupCard = ({ group }: InvitedGroupCardProps) => {
             {remainingInviters > 0 && (
               <Badge
                 variant="secondary"
-                className="bg-slate-100 text-slate-700"
+                className="not-dark:bg-slate-100 not-dark:text-slate-700 dark:bg-muted dark:text-muted-foreground"
               >
                 +{remainingInviters}
               </Badge>
             )}
           </>
         ) : (
-          <span className="text-slate-500">Không rõ</span>
+          <span className="not-dark:text-slate-500 dark:text-muted-foreground">Không rõ</span>
         )}
       </div>
       <div className="flex items-center gap-2 justify-between">
@@ -112,9 +112,9 @@ export const InvitedGroupsList = () => {
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center p-4 border rounded-xl h-full bg-red-50 text-red-600 text-center space-y-2">
+      <div className="flex flex-col items-center justify-center p-4 border rounded-xl h-full bg-red-50 text-red-600 text-center space-y-2 dark:bg-red-500/10 dark:text-red-300">
         <span>Không thể tải danh sách lời mời</span>
-        <p className="text-sm text-red-600">{error.message}</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{error.message}</p>
       </div>
     );
   }
@@ -123,7 +123,7 @@ export const InvitedGroupsList = () => {
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {allGroups.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center text-slate-500">
+          <div className="col-span-full rounded-2xl border border-dashed not-dark:border-slate-200 not-dark:bg-slate-50 p-10 text-center not-dark:text-slate-500 dark:bg-muted dark:border-border dark:text-muted-foreground">
             Hiện không có lời mời tham gia nhóm nào.
           </div>
         ) : (

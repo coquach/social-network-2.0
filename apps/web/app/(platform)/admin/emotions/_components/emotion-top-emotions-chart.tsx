@@ -707,7 +707,7 @@ export function EmotionTopEmotionsChart({ chartsData, loading }: Props) {
               {distributionData.map((item, idx) => (
                 <div
                   key={item.key}
-                  className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition-colors hover:bg-slate-50"
+                  className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 transition-colors hover:bg-slate-50 dark:bg-muted dark:border-border dark:hover:bg-slate-700"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -717,22 +717,22 @@ export function EmotionTopEmotionsChart({ chartsData, loading }: Props) {
                       >
                         {idx + 1}
                       </span>
-                      <span className="text-sm font-semibold text-slate-900">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-foreground">
                         {item.label}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="text-sm font-bold text-slate-900 dark:text-foreground">
                         {formatCount(item.count)} lượt
                       </span>
-                      <span className="ml-1.5 text-xs text-slate-500">
+                      <span className="ml-1.5 text-xs text-slate-500 dark:text-muted-foreground">
                         ({item.percentage.toFixed(1)}%)
                       </span>
                     </div>
                   </div>
 
                   {/* Progress bar */}
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{

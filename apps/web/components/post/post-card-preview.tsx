@@ -24,7 +24,7 @@ export const PostCardPreview = ({ data }: PostCardPreviewProps) => {
   }, [router, data?.postId]);
 
   return (
-    <article className="w-full rounded-2xl border border-gray-100 bg-white p-4 space-y-3">
+    <article className="w-full rounded-2xl border not-dark:border-gray-100 not-dark:bg-white p-4 space-y-3 dark:bg-card dark:border-border">
       <PostHeader
         data={data}
         postId={data.postId}
@@ -35,7 +35,7 @@ export const PostCardPreview = ({ data }: PostCardPreviewProps) => {
       <TextCollapse
         text={data.content}
         maxLength={100}
-        className="min-w-0 text-[15px] leading-6 text-slate-800"
+        className="min-w-0 text-[15px] leading-6 not-dark:text-slate-800 dark:text-foreground"
         textClassName="wrap-break-word"
         buttonClassName="mt-1 text-sm"
       />
@@ -46,7 +46,7 @@ export const PostCardPreview = ({ data }: PostCardPreviewProps) => {
 
 PostCardPreview.Skeleton = function PostCardPreviewSkeleton() {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 space-y-3 w-full animate-pulse">
+    <div className="not-dark:bg-white rounded-2xl border not-dark:border-gray-100 p-4 space-y-3 w-full animate-pulse dark:bg-card dark:border-border">
       {/* Header */}
       <div className="flex items-center gap-3">
         <Skeleton className="h-10 w-10 rounded-full" />

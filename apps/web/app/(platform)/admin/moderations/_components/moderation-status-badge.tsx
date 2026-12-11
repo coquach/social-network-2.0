@@ -7,7 +7,7 @@ type Props = {
 export function ModerationStatusBadge({ status }: Props) {
   if (!status) {
     return (
-      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100">
+      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700">
         Không có
       </Badge>
     );

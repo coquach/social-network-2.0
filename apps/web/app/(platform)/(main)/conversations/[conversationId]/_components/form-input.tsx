@@ -157,7 +157,7 @@ export const FormInput = () => {
 
 
   return (
-    <div className="p-4 bg-white/80 backdrop-blur border-t flex items-end gap-2 w-full">
+    <div className="p-4 bg-white/80 backdrop-blur border-t flex items-end gap-2 w-full dark:bg-slate-950/85 dark:border-slate-800">
       {/* Emoji + đính kèm bên trái */}
       <div className="flex items-end gap-4 relative">
         <EmojiButton
@@ -175,7 +175,7 @@ export const FormInput = () => {
           <Button
             variant="ghost"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-300 bg-white shadow-sm hover:bg-neutral-100 transition"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-300 bg-white shadow-sm hover:bg-neutral-100 transition dark:border-sky-700 dark:bg-slate-900 dark:hover:bg-slate-800"
           >
             <MdOutlineAttachFile className="h-4 w-4 text-sky-300" />
           </Button>
@@ -197,7 +197,7 @@ export const FormInput = () => {
             <MessageReply replyTo={replyTo as LocalMessageDTO} />
             <button
               onClick={() => setReplyTo(null)}
-              className="text-gray-400 hover:text-gray-200 hover:bg-neutral-400 rounded-full p-1"
+              className="text-gray-400 hover:text-gray-200 hover:bg-neutral-400 rounded-full p-1 dark:hover:bg-white/[0.08] dark:hover:text-foreground"
             >
               <X size={16} />
             </button>
@@ -216,15 +216,15 @@ export const FormInput = () => {
             autoResize(e.target);
           }}
           onKeyDown={handleKeyDown}
-          className="overflow-hidden max-h-40 text-black font-light px-4 py-2 border bg-neutral-100 w-full rounded-lg focus:outline-none resize-none"
+          className="overflow-hidden max-h-40 text-black font-light px-4 py-2 border bg-neutral-100 w-full rounded-lg focus:outline-none resize-none dark:text-slate-100 dark:bg-slate-900 dark:border-slate-800 dark:placeholder:text-slate-400"
         />
 
         {previews.length > 0 && (
-          <div className="flex flex-wrap gap-2 rounded-xl bg-neutral-50 px-2 py-2">
+          <div className="flex flex-wrap gap-2 rounded-xl bg-neutral-50 px-2 py-2 dark:bg-slate-900">
             {previews.map((item, i) => (
               <div
                 key={`${item.preview}-${i}`}
-                className="group relative h-20 w-20 overflow-hidden rounded-lg border border-neutral-200 bg-black/5"
+                className="group relative h-20 w-20 overflow-hidden rounded-lg border border-neutral-200 bg-black/5 dark:border-slate-700"
               >
                 {item.type === MediaType.IMAGE ? (
                   <Image

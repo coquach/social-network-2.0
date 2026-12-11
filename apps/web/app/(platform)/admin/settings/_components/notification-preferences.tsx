@@ -89,7 +89,7 @@ export function NotificationPreferencesCard() {
           <Label htmlFor="weeklyDigest" className="text-sm font-medium text-slate-800">
             Gửi bản tin tuần
           </Label>
-          <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50">
+          <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700">
             Xem mẫu bản tin
           </Button>
         </div>

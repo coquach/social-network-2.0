@@ -136,13 +136,13 @@ function ActivityTimelineItem({ item }: { item: UserActivityDto }) {
     .slice(0, 3);
 
   return (
-    <div className="group relative flex gap-4 rounded-2xl border border-slate-200/70 bg-white p-4 transition-all hover:border-sky-200 hover:shadow-sm">
+    <div className="group relative flex gap-4 rounded-2xl border border-slate-200/70 bg-white p-4 transition-all hover:border-sky-200 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-800">
       <div className="relative flex flex-col items-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-sky-50 text-sky-600">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-sky-50 text-sky-600 dark:border-sky-900/60 dark:bg-sky-950/60 dark:text-sky-400">
           <Icon className="h-4 w-4" />
         </div>
 
-        <div className="mt-2 h-full w-px flex-1 bg-slate-200 group-last:hidden" />
+        <div className="mt-2 h-full w-px flex-1 bg-slate-200 group-last:hidden dark:bg-slate-800" />
       </div>
 
       <div className="min-w-0 flex-1 space-y-3">
@@ -151,7 +151,7 @@ function ActivityTimelineItem({ item }: { item: UserActivityDto }) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="secondary"
-                className="rounded-full bg-sky-50 text-sky-700 hover:bg-sky-50"
+                className="rounded-full bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-950/60"
               >
                 {getActivityTypeLabel(item.activityType)}
               </Badge>
@@ -159,7 +159,7 @@ function ActivityTimelineItem({ item }: { item: UserActivityDto }) {
               {item.targetId ? (
                 <Badge
                   variant="outline"
-                  className="rounded-full text-slate-500"
+                  className="rounded-full text-slate-500 dark:border-slate-700 dark:text-slate-400"
                 >
                   {item.targetId.slice(0, 12)}
                 </Badge>
@@ -167,18 +167,18 @@ function ActivityTimelineItem({ item }: { item: UserActivityDto }) {
             </div>
 
             <div>
-              <h3 className="text-sm font-medium text-slate-900">
+              <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
                 {item.contentPreview || 'Hoạt động hệ thống'}
               </h3>
 
-              <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                 <Clock3 className="h-3.5 w-3.5" />
                 {formatDateTime(item.createdAt)}
               </div>
             </div>
           </div>
 
-          <div className="text-xs text-slate-400">#{item.id.slice(0, 8)}</div>
+          <div className="text-xs text-slate-400 dark:text-slate-500">#{item.id.slice(0, 8)}</div>
         </div>
 
         {metadataEntries.length > 0 ? (
@@ -186,9 +186,9 @@ function ActivityTimelineItem({ item }: { item: UserActivityDto }) {
             {metadataEntries.map((entry) => (
               <div
                 key={entry.key}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600"
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
-                <span className="font-medium text-slate-700">
+                <span className="font-medium text-slate-700 dark:text-slate-200">
                   {formatLabel(entry.key)}:
                 </span>{' '}
                 {entry.value}
@@ -207,7 +207,7 @@ function ActivitySkeletonList() {
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
-          className="flex gap-4 rounded-2xl border border-slate-200/70 bg-white p-4"
+          className="flex gap-4 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
         >
           <Skeleton className="h-10 w-10 rounded-full" />
 
@@ -231,16 +231,16 @@ function ActivitySkeletonList() {
 
 function EmptyActivityState() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
         <Activity className="h-6 w-6" />
       </div>
 
-      <h2 className="mt-4 text-base font-semibold text-slate-900">
+      <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
         Chưa có nhật ký hoạt động
       </h2>
 
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+      <p className="mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
         Các hoạt động gần đây của tài khoản sẽ xuất hiện tại đây khi có dữ liệu
         mới.
       </p>
@@ -327,7 +327,7 @@ export default function SettingsActivityPage() {
               Nhật ký hoạt động
             </h1>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Theo dõi các thao tác gần đây của tài khoản hiện tại.
             </p>
           </div>
@@ -335,7 +335,7 @@ export default function SettingsActivityPage() {
 
         <Button
           variant="outline"
-          className="border-slate-200 bg-white hover:bg-slate-50"
+          className="border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
           onClick={() => void activityQuery.refetch()}
         >
           {activityQuery.isFetching ? (
@@ -347,7 +347,7 @@ export default function SettingsActivityPage() {
         </Button>
       </div>
 
-      <div className="relative overflow-hidden rounded-3xl border border-sky-100/80 bg-gradient-to-br from-sky-50 via-white to-indigo-50/40 p-4 shadow-sm sm:p-5">
+      <div className="relative overflow-hidden rounded-3xl border border-sky-100/80 bg-gradient-to-br from-sky-50 via-white to-indigo-50/40 p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -left-10 top-0 h-32 w-32 rounded-full bg-sky-200/30 blur-3xl" />
           <div className="absolute bottom-0 right-0 h-32 w-32 rounded-full bg-indigo-200/20 blur-3xl" />
@@ -357,7 +357,7 @@ export default function SettingsActivityPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end">
             <div className="grid flex-1 gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-500">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Loại hoạt động
                 </label>
 
@@ -371,7 +371,7 @@ export default function SettingsActivityPage() {
                     }))
                   }
                 >
-                  <SelectTrigger className="h-11 border-slate-200">
+                  <SelectTrigger className="h-11 border-slate-200 dark:border-slate-700 dark:bg-slate-950">
                     <SelectValue placeholder="Chọn loại hoạt động" />
                   </SelectTrigger>
 
@@ -388,7 +388,7 @@ export default function SettingsActivityPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-500">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Từ ngày
                 </label>
 
@@ -403,12 +403,12 @@ export default function SettingsActivityPage() {
                       fromDate: event.target.value,
                     }))
                   }
-                  className="h-11 border-slate-200"
+                  className="h-11 border-slate-200 dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-500">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Đến ngày
                 </label>
 
@@ -423,7 +423,7 @@ export default function SettingsActivityPage() {
                       toDate: event.target.value,
                     }))
                   }
-                  className="h-11 border-slate-200"
+                  className="h-11 border-slate-200 dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
             </div>
@@ -465,10 +465,10 @@ export default function SettingsActivityPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Badge
             variant="secondary"
-            className="rounded-full bg-slate-100 text-slate-700"
+            className="rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
           >
             <ArrowRight className="mr-1 h-3 w-3" />
             Mới nhất trước
@@ -477,13 +477,13 @@ export default function SettingsActivityPage() {
           {hasAppliedFilters ? (
             <Badge
               variant="outline"
-              className="rounded-full border-sky-200 text-sky-700"
+              className="rounded-full border-sky-200 text-sky-700 dark:border-sky-800 dark:text-sky-300"
             >
               Đang lọc
             </Badge>
           ) : null}
 
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-slate-500 dark:text-slate-400">
             {activities.length > 0
               ? `${activities.length} hoạt động`
               : 'Chưa có dữ liệu'}
@@ -509,7 +509,7 @@ export default function SettingsActivityPage() {
         <div className="flex justify-center pt-2">
           <Button
             variant="outline"
-            className="min-w-40 border-slate-200 bg-white hover:bg-slate-50"
+            className="min-w-40 border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             onClick={() => void activityQuery.fetchNextPage()}
             disabled={activityQuery.isFetchingNextPage}
           >

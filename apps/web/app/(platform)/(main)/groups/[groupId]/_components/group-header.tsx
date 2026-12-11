@@ -126,7 +126,7 @@ export const GroupHeader = () => {
     <div className="w-full">
       <div className="relative">
         {/* Cover */}
-        <div className="relative h-70 w-full border-b border-slate-200 bg-slate-100">
+        <div className="relative h-70 w-full border-b not-dark:border-slate-200 not-dark:bg-slate-100 dark:bg-muted dark:border-border">
           <GroupCoverImage
             uri={coverImageUrl}
             groupId={group.id}
@@ -155,7 +155,7 @@ export const GroupHeader = () => {
                     openImageViewer(group.avatarUrl, 'Ảnh đại diện');
                   }
                 }}
-                className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-white bg-slate-100 shadow-md ring-1 ring-black/5 sm:h-26 sm:w-26 ${
+                className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-white not-dark:bg-slate-100 shadow-md ring-1 ring-black/5 dark:border-card dark:bg-muted dark:ring-white/10 sm:h-26 sm:w-26 ${
                   group.avatarUrl ? 'cursor-zoom-in' : 'cursor-default'
                 }`}
                 aria-label="Xem ảnh đại diện"
@@ -170,11 +170,11 @@ export const GroupHeader = () => {
               </button>
 
               <div className="space-y-1 pb-1 pt-2 sm:pt-0">
-                <h1 className="text-2xl font-semibold text-slate-900 md:text-3xl">
+                <h1 className="text-2xl font-semibold not-dark:text-slate-900 md:text-3xl dark:text-foreground">
                   {group.name}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs not-dark:text-slate-500 dark:text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     {isPublic && <Globe className="h-4 w-4" />}
                     {isPrivate && <Lock className="h-4 w-4" />}
@@ -237,11 +237,11 @@ export const GroupHeader = () => {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
-                      className="text-red-600 focus:text-red-600"
+                      className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-300"
                       onClick={handleLeaveGroup}
                       disabled={isLeaving} // tùy rule: owner có được rời nhóm không?
                     >
-                      <RiLogoutBoxLine className="text-red-600" />
+                      <RiLogoutBoxLine className="text-red-600 dark:text-red-400" />
                       {isLeaving ? 'Đang rời nhóm...' : 'Rời nhóm'}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -257,10 +257,10 @@ export const GroupHeader = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="cursor-pointer">
                   <DropdownMenuItem
-                    className="text-red-600 focus:text-red-600"
+                    className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-300"
                     onClick={() => setReportOpen(true)}
                   >
-                    <TbMessageReportFilled className="text-rose-600" />
+                    <TbMessageReportFilled className="text-rose-600 dark:text-rose-400" />
                     Báo cáo nhóm
                   </DropdownMenuItem>
                   {can(GroupPermission.VIEW_SETTINGS) && (
@@ -273,10 +273,10 @@ export const GroupHeader = () => {
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        className="text-red-600 focus:text-red-600"
+                        className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-300"
                         onClick={() => setDeleteOpen(true)}
                       >
-                        <MdDeleteForever className="text-red-600" />
+                        <MdDeleteForever className="text-red-600 dark:text-red-400" />
                         Xóa nhóm
                       </DropdownMenuItem>
                     </>
@@ -287,20 +287,20 @@ export const GroupHeader = () => {
           </div>
 
           <div className="mt-4 px-4 py-3 space-y-2.5">
-            <p className="text-sm leading-relaxed text-slate-600">
+            <p className="text-sm leading-relaxed not-dark:text-slate-600 dark:text-muted-foreground">
               {group.description || 'Chưa có mô tả'}
             </p>
             {(group.category || (group.tags && group.tags.length > 0)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {group.category && (
-                  <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">
+                  <span className="inline-flex items-center rounded-full border not-dark:border-sky-200 not-dark:bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:border-sky-400/30 dark:text-sky-300">
                     {getGroupCategoryLabel(group.category)}
                   </span>
                 )}
                 {group.tags?.filter(Boolean).map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
+                    className="inline-flex items-center rounded-full not-dark:bg-slate-100 px-2.5 py-0.5 text-xs font-medium not-dark:text-slate-600 dark:bg-muted dark:text-muted-foreground"
                   >
                     #{tag}
                   </span>

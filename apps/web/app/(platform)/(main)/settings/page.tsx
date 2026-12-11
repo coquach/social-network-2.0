@@ -26,7 +26,7 @@ export default function SettingsIndexPage() {
         {
           id: 'account',
           label: 'Trung tâm tài khoản',
-          icon: <Eye className="h-5 w-5 text-slate-500" />,
+          icon: <Eye className="h-5 w-5 text-slate-500 dark:text-muted-foreground" />,
           description: 'Quản lý thông tin cá nhân và bảo mật tài khoản',
           href: '#',
           isComingSoon: true,
@@ -86,7 +86,7 @@ export default function SettingsIndexPage() {
         {
           id: 'language',
           label: 'Ngôn ngữ',
-          icon: <Eye className="h-5 w-5 text-slate-500" />,
+          icon: <Eye className="h-5 w-5 text-slate-500 dark:text-muted-foreground" />,
           description: 'Thay đổi ngôn ngữ hiển thị của ứng dụng',
           href: '#',
           isComingSoon: true,
@@ -111,25 +111,26 @@ export default function SettingsIndexPage() {
   return (
     <>
       <div className="mx-auto max-w-3xl p-4 sm:p-6 pb-20 md:hidden">
-        <h1 className="mb-8 text-3xl font-bold text-slate-800 px-1">Cài đặt</h1>
+        <h1 className="mb-8 text-3xl font-bold text-slate-800 px-1 dark:text-foreground">Cài đặt</h1>
 
         <div className="space-y-8">
           {settingGroups.map((group) => (
             <section key={group.title} className="space-y-3">
-              <h2 className="text-lg font-bold text-slate-700 px-1">
+              <h2 className="text-lg font-bold text-slate-700 px-1 dark:text-muted-foreground">
                 {group.title}
               </h2>
-              <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm dark:bg-card dark:border-border">
                 {group.items.map((item, index) => (
                   <Link
                     key={item.id}
                     href={item.href}
                     className={cn(
-                      'flex items-center gap-4 p-4 transition hover:bg-slate-50',
+                      'flex items-center gap-4 p-4 transition',
+                      !item.isComingSoon && 'hover:bg-slate-100 dark:hover:bg-white/[0.08]',
                       index !== group.items.length - 1 &&
-                        'border-b border-slate-100',
+                        'border-b border-slate-100 dark:border-border',
                       item.isComingSoon &&
-                        'cursor-default opacity-60 hover:bg-white',
+                        'cursor-default opacity-60',
                     )}
                     onClick={(e) => {
                       if (item.isComingSoon) {
@@ -138,21 +139,21 @@ export default function SettingsIndexPage() {
                       }
                     }}
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-muted">
                       {item.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="font-semibold text-slate-800 truncate">
+                        <p className="font-semibold text-slate-800 truncate dark:text-foreground">
                           {item.label}
                         </p>
                         {item.isComingSoon && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border border-slate-200 px-1.5 py-0.5 rounded">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border border-slate-200 px-1.5 py-0.5 rounded dark:border-border">
                             Sắp có
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-slate-500 truncate">
+                      <p className="text-sm text-slate-500 truncate dark:text-muted-foreground">
                         {item.description}
                       </p>
                     </div>
@@ -167,7 +168,7 @@ export default function SettingsIndexPage() {
         </div>
       </div>
       {/* Skeleton / Empty state for desktop while redirecting */}
-      <div className="hidden md:block w-full h-full bg-slate-50/30" />
+      <div className="hidden md:block w-full h-full bg-slate-50/30 dark:bg-background" />
     </>
   );
 }

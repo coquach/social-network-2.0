@@ -34,7 +34,7 @@ export const CreatePostActions = ({ className }: Omit<CreatePostComponentProps, 
         type="submit"
         disabled={isPending}
         className={cn(
-          'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200'
+          'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 dark:disabled:hover:bg-slate-800'
         )}
       >
         Đăng

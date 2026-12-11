@@ -17,7 +17,7 @@ import { vi } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
 
 const contentShellClass =
-  'overflow-hidden border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md';
+  'overflow-hidden border-slate-200/70 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900';
 
 const TARGET_LABELS: Record<TargetType, string> = {
   [TargetType.POST]: 'Bài viết',
@@ -63,22 +63,22 @@ const ContentCardShell = ({
   className?: string;
 }) => (
   <Card className={cn(contentShellClass, className)}>
-    <CardHeader className="border-b border-slate-100 bg-slate-50/50 px-5 py-4">
+    <CardHeader className="border-b border-slate-100 bg-slate-50/50 px-5 py-4 dark:border-slate-800 dark:bg-slate-950/60">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <Badge
             variant="secondary"
-            className="w-fit rounded-full bg-sky-100 text-sky-700 hover:bg-sky-100"
+            className="w-fit rounded-full bg-sky-100 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/70 dark:text-sky-300"
           >
             {label}
           </Badge>
 
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Nội dung được phân tích
             </h2>
 
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Xem nội dung gốc và ngữ cảnh cảm xúc
             </p>
           </div>
@@ -108,21 +108,21 @@ const PostContentPreview = ({ content }: { content: PostDTO }) => {
             className="min-w-0"
           />
 
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             {createdAt ? <span>{createdAt}</span> : null}
-            <span className="text-slate-300">•</span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
+            <span className="text-slate-300 dark:text-slate-600">•</span>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
               Bài viết gốc
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-slate-50/80 p-4 sm:p-5">
+        <div className="rounded-2xl bg-slate-50/80 p-4 sm:p-5 dark:bg-slate-950/60">
           <TextCollapse
             text={content.content}
             maxLength={280}
             className="min-w-0"
-            textClassName="text-[15px] leading-7 text-slate-900 sm:text-[16px]"
+            textClassName="text-[15px] leading-7 text-slate-900 sm:text-[16px] dark:text-slate-100"
             buttonClassName="text-sm"
           />
         </div>
@@ -153,21 +153,21 @@ const CommentContentPreview = ({ content }: { content: CommentDTO }) => {
             className="min-w-0"
           />
 
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             {createdAt ? <span>{createdAt}</span> : null}
-            <span className="text-slate-300">•</span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
+            <span className="text-slate-300 dark:text-slate-600">•</span>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
               Bình luận gốc
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-slate-50/80 p-4 sm:p-5">
+        <div className="rounded-2xl bg-slate-50/80 p-4 sm:p-5 dark:bg-slate-950/60">
           <TextCollapse
             text={content.content}
             maxLength={240}
             className="min-w-0"
-            textClassName="text-[15px] leading-7 text-slate-900 sm:text-[16px]"
+            textClassName="text-[15px] leading-7 text-slate-900 sm:text-[16px] dark:text-slate-100"
             buttonClassName="text-sm"
           />
         </div>
@@ -187,7 +187,7 @@ const DeletedContentPreview = ({
     title="Nội dung gốc"
     label={TARGET_LABELS[targetType] ?? targetType}
   >
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-4 text-sm leading-6 text-slate-600">
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-4 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400">
       Nội dung gốc đã bị xoá hoặc không còn khả dụng. Dữ liệu phân tích cảm
       xúc vẫn được lưu giữ bên dưới.
     </div>

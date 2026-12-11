@@ -252,7 +252,7 @@ export const CommentInput = ({
             <div className="flex items-center gap-1.5">
               <label
                 htmlFor={imgInputId}
-                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/80 flex items-center justify-center cursor-pointer transition"
                 title="Ảnh"
               >
                 <ImageIcon size={18} />
@@ -272,7 +272,7 @@ export const CommentInput = ({
 
               <label
                 htmlFor={videoInputId}
-                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/80 flex items-center justify-center cursor-pointer transition"
                 title="Video"
               >
                 <VideoIcon size={18} />
@@ -311,7 +311,7 @@ export const CommentInput = ({
               className={cn(
                 'h-8 w-8 p-0 rounded-full',
                 'bg-sky-500 hover:bg-sky-600 text-white',
-                'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200'
+                'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 dark:disabled:hover:bg-slate-800'
               )}
               aria-label="Send comment"
               title="Gửi"

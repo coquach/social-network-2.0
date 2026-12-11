@@ -107,7 +107,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
     );
 
   return (
-    <Badge className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-slate-100">
+    <Badge className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:text-muted-foreground dark:hover:bg-slate-700">
       <Trash2 className="h-3.5 w-3.5" />
       Đã xóa
     </Badge>
@@ -387,7 +387,7 @@ export function UsersTable({
                   <Button
                     variant="secondary"
                     size="icon"
-                    className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200"
+                    className="h-9 w-9 bg-slate-100 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-200 dark:bg-muted dark:ring-border dark:text-muted-foreground dark:hover:bg-slate-700"
                     onClick={() => openConfirm('delete', row.original)}
                     aria-label="Xóa người dùng"
                     disabled={

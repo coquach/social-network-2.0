@@ -106,7 +106,7 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
         onClose={() => setDrawerOpen(false)}
       />
 
-      <div className="bg-white w-full flex border-b sm:px-4 py-3 px-4 lg:px-6 justify-between items-center shadow-sm">
+      <div className="bg-white w-full flex border-b sm:px-4 py-3 px-4 lg:px-6 justify-between items-center shadow-sm dark:bg-slate-950 dark:border-slate-800">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/conversations"
@@ -119,10 +119,10 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
             <div className="flex items-center gap-4 min-w-0">
               <GroupAvatar conversation={conversation} />
               <div className="flex flex-col min-w-0">
-                <span className="text-lg font-semibold text-neutral-800 truncate">
+                <span className="text-lg font-semibold text-neutral-800 dark:text-slate-100 truncate">
                   {title}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 truncate">
+                <span className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate">
                   {subtitle /* số thành viên */}
                 </span>
               </div>
@@ -131,10 +131,10 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
             <div className="flex items-center gap-3 min-w-0">
               <DirectAvatar userId={otherUserId} />
               <div className="flex flex-col min-w-0">
-                <span className="text-lg font-semibold text-neutral-800 truncate">
+                <span className="text-lg font-semibold text-neutral-800 dark:text-slate-100 truncate">
                   {title}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 truncate">
+                <span className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate">
                   <span
                     className={`
       inline-block w-2.5 h-2.5 rounded-full mr-0.5

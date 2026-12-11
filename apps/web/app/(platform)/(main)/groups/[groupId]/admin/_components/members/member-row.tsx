@@ -94,13 +94,13 @@ export const GroupAdminMemberRow = ({
 
   return (
     <>
-      <div className="flex items-center justify-between rounded-lg border bg-white px-3 py-2 shadow-sm hover:shadow-md transition-shadow">
+      <div className="flex items-center justify-between rounded-lg border not-dark:bg-white px-3 py-2 shadow-sm hover:shadow-md transition-shadow dark:bg-card">
         {/* Left: avatar + info */}
         <div className="flex items-center gap-3 min-w-0">
           {userLoading ? (
             <Skeleton className="h-9 w-9 rounded-full" />
           ) : (
-            <div className="relative h-9 w-9 rounded-full overflow-hidden bg-slate-100">
+            <div className="relative h-9 w-9 rounded-full overflow-hidden not-dark:bg-slate-100 dark:bg-muted">
               {user?.avatarUrl ? (
                 <Image
                   src={user.avatarUrl}
@@ -110,18 +110,18 @@ export const GroupAdminMemberRow = ({
                   className="object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">
+                <div className="flex h-full w-full items-center justify-center text-xs not-dark:text-slate-500 dark:text-muted-foreground">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
           )}
           <div className="min-w-0">
-            <div className="text-sm font-semibold truncate text-slate-900">
+            <div className="text-sm font-semibold truncate not-dark:text-slate-900 dark:text-foreground">
               {displayName || member.userName || 'Người dùng'}
             </div>
             <div className="text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="text-sky-600 font-semibold">
+              <span className="text-sky-600 font-semibold dark:text-sky-400">
                 {roleLabel[member.role]}
               </span>
             </div>
@@ -134,7 +134,7 @@ export const GroupAdminMemberRow = ({
             <Button
               size="sm"
               variant="outline"
-              className="text-xs border-sky-400 text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+              className="text-xs border-sky-400 text-sky-600 hover:bg-sky-50 hover:text-sky-700 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300"
               onClick={() => setEditRoleOpen(true)}
             >
               Đổi vai trò
@@ -145,7 +145,7 @@ export const GroupAdminMemberRow = ({
             <Button
               size="sm"
               variant="outline"
-              className="text-xs border-sky-400 text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+              className="text-xs border-sky-400 text-sky-600 hover:bg-sky-50 hover:text-sky-700 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300"
               onClick={() => setEditPermOpen(true)}
             >
               Quyền
@@ -155,7 +155,7 @@ export const GroupAdminMemberRow = ({
             <Button
               size="sm"
               variant="outline"
-              className="text-xs border-amber-400 text-amber-700 hover:bg-amber-50"
+              className="text-xs border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-400/40 dark:text-amber-400 dark:hover:bg-amber-500/15"
               onClick={() => setBanOpen(true)}
             >
               Chặn
@@ -239,7 +239,7 @@ export const GroupAdminMemberRow = ({
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-rose-600">
+            <AlertDialogTitle>
               Xoá thành viên khỏi nhóm?
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -286,7 +286,7 @@ export const GroupAdminMemberRow = ({
       <Dialog open={editPermOpen} onOpenChange={setEditPermOpen}>
         <DialogContent className="sm:max-w-[520px] p-0 overflow-hidden">
           <DialogHeader>
-            <DialogTitle className="text-sky-600">
+            <DialogTitle className="text-sky-600 dark:text-sky-400">
               Cập nhật quyền thành viên
             </DialogTitle>
           </DialogHeader>

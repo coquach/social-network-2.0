@@ -65,18 +65,18 @@ const FriendRow = ({
       disabled={isExisting || disabledAll}
       className={`w-full flex items-center justify-between gap-3 rounded-lg border p-2 transition cursor-pointer ${
         isSelected
-          ? 'border-sky-500 bg-sky-50'
-          : 'border-gray-200 hover:bg-gray-50'
+          ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15'
+          : 'border-gray-200 hover:bg-gray-50 dark:border-border dark:hover:bg-white/[0.08]'
       } ${isExisting ? 'opacity-60 cursor-not-allowed' : ''}`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <DirectAvatar userId={user.id} className="h-10 w-10" />
         <div className="text-left min-w-0">
           <div className="text-sm font-medium truncate">{fullName}</div>
-          <div className="text-xs text-gray-500 truncate">{user.email ?? ''}</div>
+          <div className="text-xs text-gray-500 dark:text-muted-foreground truncate">{user.email ?? ''}</div>
         </div>
       </div>
-      <div className="text-xs text-gray-500">
+      <div className="text-xs text-gray-500 dark:text-muted-foreground">
         {isExisting ? 'Đã là thành viên' : isSelected ? 'Đã chọn' : 'Chọn'}
       </div>
     </button>
@@ -158,7 +158,7 @@ export const AddMembersDialog = ({
             onChange={(e) => setQ(e.target.value)}
           />
 
-          <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+          <div className="mt-2 flex items-center justify-between text-xs text-gray-500 dark:text-muted-foreground">
             <span>Đã chọn {selectedCount} người</span>
             <button
               type="button"

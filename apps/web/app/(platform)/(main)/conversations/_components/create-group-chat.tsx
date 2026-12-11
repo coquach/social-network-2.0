@@ -360,7 +360,7 @@ export const CreateGroupConversationDialog = ({
                                       key={user.id}
                                       type="button"
                                       onClick={() => handleSelectUser(user)}
-                                      className="w-full text-left rounded-xl px-2 py-1.5 hover:bg-slate-100 disabled:opacity-60"
+                                      className="w-full text-left rounded-xl px-2 py-1.5 hover:bg-slate-100 disabled:opacity-60 dark:hover:bg-white/[0.08]"
                                       disabled={isPending}
                                     >
                                       <AvatarWithStatus

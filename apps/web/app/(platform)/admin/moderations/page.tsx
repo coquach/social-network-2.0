@@ -259,7 +259,7 @@ export default function AdminModerationsPage() {
           <TabsList className="mb-3 inline-flex h-auto w-fit max-w-full items-center gap-1 rounded-xl border border-slate-200/60 bg-slate-50/80 p-0.5 shadow-xs">
             <TabsTrigger
               value="violations"
-              className="group flex h-9 min-w-36 items-center justify-between rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-xs font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-xs"
+              className="group flex h-9 min-w-36 items-center justify-between rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-xs font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-xs dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <span className="flex items-center gap-1.5 font-semibold text-inherit">
                 <ShieldAlert className="h-3.5 w-3.5 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
@@ -271,7 +271,7 @@ export default function AdminModerationsPage() {
             </TabsTrigger>
             <TabsTrigger
               value="appeals"
-              className="group flex h-9 min-w-36 items-center justify-between rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-xs font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-xs"
+              className="group flex h-9 min-w-36 items-center justify-between rounded-lg border border-transparent bg-transparent px-3 py-1.5 text-xs font-medium text-slate-500 transition-all duration-200 ease-out hover:bg-white hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-200 data-[state=active]:border-sky-200 data-[state=active]:bg-[#E6F4FF] data-[state=active]:font-semibold data-[state=active]:text-sky-800 data-[state=active]:shadow-xs dark:text-slate-700 dark:hover:bg-sky-500/10"
             >
               <span className="flex items-center gap-1.5 font-semibold text-inherit">
                 <MessagesSquare className="h-3.5 w-3.5 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />

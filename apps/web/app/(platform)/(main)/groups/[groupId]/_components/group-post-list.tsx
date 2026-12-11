@@ -49,7 +49,7 @@ export const GroupPostList = ({ groupId }: { groupId: string }) => {
   return (
     <div className="space-y-4">
       {!canViewPosts && (
-        <div className="w-full p-8 text-neutral-500 text-center">
+        <div className="w-full p-8 text-neutral-500 text-center dark:text-muted-foreground">
           Bạn cần tham gia nhóm để xem bài viết.
         </div>
       )}
@@ -62,7 +62,7 @@ export const GroupPostList = ({ groupId }: { groupId: string }) => {
         ))}
       {canViewPosts && isError && <ErrorFallback message={error.message} />}
       {canViewPosts && !isLoading && !isError && allPosts.length === 0 && (
-        <div className="w-full p-8 text-neutral-500 text-center">
+        <div className="w-full p-8 text-neutral-500 text-center dark:text-muted-foreground">
           Không có bài viết nào trong nhóm.
         </div>
       )}

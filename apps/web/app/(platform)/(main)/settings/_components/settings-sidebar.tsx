@@ -93,9 +93,9 @@ export function SettingsSidebar() {
   const pathname = usePathname();
 
   return (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-full max-w-sm">
-      <div className="p-6 border-b border-slate-100">
-        <h1 className="text-xl font-bold text-slate-900">Cài đặt</h1>
+    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-full max-w-sm dark:bg-card dark:border-border">
+      <div className="p-6 border-b border-slate-100 dark:border-border">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-foreground">Cài đặt</h1>
       </div>
       
       <nav className="flex-1 overflow-y-auto p-4 space-y-8 app-scroll">
@@ -113,26 +113,27 @@ export function SettingsSidebar() {
                   <Link
                     key={item.id}
                     href={item.isComingSoon ? '#' : item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative group",
                       isActive 
-                        ? "bg-sky-50 text-sky-600 font-semibold" 
-                        : "text-slate-600 hover:bg-slate-50",
+                        ? "bg-sky-50 text-sky-600 font-semibold dark:bg-sky-500/15 dark:text-sky-400"
+                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white",
                       item.isComingSoon && "opacity-60 cursor-default"
                     )}
                   >
                     <div className={cn(
                       "flex items-center justify-center h-8 w-8 rounded-lg shrink-0",
-                      isActive ? "bg-white shadow-sm" : "bg-slate-100 group-hover:bg-white"
+                      isActive ? "bg-white shadow-sm dark:bg-sky-500/15" : "bg-slate-100 group-hover:bg-white dark:bg-muted dark:group-hover:bg-white/[0.08]"
                     )}>
-                      <Icon className={cn("h-4 w-4", isActive ? "text-sky-600" : "text-slate-500")} />
+                      <Icon className={cn("h-4 w-4", isActive ? "text-sky-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400 dark:group-hover:text-white")} />
                     </div>
                     <span className="flex-1 text-[14.5px] truncate">{item.label}</span>
                     {isActive && (
                       <div className="absolute right-3 h-1.5 w-1.5 rounded-full bg-sky-500" />
                     )}
                     {item.isComingSoon && (
-                      <span className="text-[9px] font-bold uppercase tracking-tight text-slate-400 px-1 border border-slate-200 rounded">Sắp có</span>
+                      <span className="text-[9px] font-bold uppercase tracking-tight text-slate-400 px-1 border border-slate-200 rounded dark:border-border">Sắp có</span>
                     )}
                   </Link>
                 );

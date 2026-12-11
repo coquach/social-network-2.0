@@ -79,7 +79,7 @@ export default function NotificationsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold text-slate-900">Thông báo</h1>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-foreground">Thông báo</h1>
               {unread > 0 && (
                 <span className="px-2.5 py-0.5 text-xs rounded-full bg-sky-100 text-sky-700 font-semibold">
                   {unread} chưa đọc
@@ -118,7 +118,7 @@ export default function NotificationsPage() {
                     'px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer',
                     isActive
                       ? 'bg-sky-500 text-white shadow-sm'
-                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100/80 hover:text-slate-900',
+                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100/80 hover:text-slate-900 dark:bg-card dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700 dark:hover:text-foreground',
                   )}
                 >
                   {tab.label}
@@ -136,20 +136,20 @@ export default function NotificationsPage() {
           isError={isError}
           errorMessage={error?.message}
           skeletonCount={6}
-          className="space-y-0 bg-white rounded-2xl border border-slate-200/70 shadow-sm divide-y divide-slate-100 overflow-hidden"
+          className="space-y-0 bg-white rounded-2xl border border-slate-200/70 shadow-sm divide-y divide-slate-100 overflow-hidden dark:bg-card dark:border-border dark:divide-border"
           skeleton={<NotificationCardFull.Skeleton />}
           emptyState={
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm flex flex-col items-center justify-center gap-3.5 py-20 px-4 text-center">
+            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm flex flex-col items-center justify-center gap-3.5 py-20 px-4 text-center dark:bg-card dark:border-border">
               <div className="flex items-center justify-center w-14 h-14 rounded-full bg-sky-50">
                 <Bell size={26} className="text-sky-400" />
               </div>
               <div>
-                <p className="font-semibold text-slate-800">
+                <p className="font-semibold text-slate-800 dark:text-foreground">
                   {activeFilter === 'all'
                     ? 'Chưa có thông báo nào'
                     : `Không có thông báo trong mục "${currentTab.label}"`}
                 </p>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-sm text-slate-500 mt-1 dark:text-muted-foreground">
                   Các hoạt động mới, tương tác và cập nhật từ Sentimeta sẽ xuất hiện ở đây.
                 </p>
               </div>
@@ -167,7 +167,7 @@ export default function NotificationsPage() {
           sentinelRef={sentinelRef}
           isFetchingNextPage={isFetchingNextPage}
           loadingMore={
-            <div className="divide-y divide-slate-100 border-t border-slate-100">
+            <div className="divide-y divide-slate-100 border-t border-slate-100 dark:border-border dark:divide-border">
               {Array.from({ length: 2 }).map((_, i) => (
                 <NotificationCardFull.Skeleton key={i} />
               ))}

@@ -224,7 +224,7 @@ export const CreatePost = ({
         form.handleSubmit();
       }}
     >
-      <Card className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-">
+      <Card className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y- dark:bg-card dark:border-border">
         {/* Header */}
         <div className="flex items-center gap-3 flex-wrap">
           <CreatePostAvatar userId={userId as string} showName={!!groupId} />
@@ -312,7 +312,7 @@ export const CreatePost = ({
 
         {/* Media preview */}
         {previews.length > 0 && (
-          <div className="flex flex-wrap gap-2 rounded-xl bg-gray-50 p-2">
+          <div className="flex flex-wrap gap-2 rounded-xl bg-gray-50 p-2 dark:bg-muted">
             {previews.map((item) => (
               <div key={item.key} className="relative group">
                 {item.type === MediaType.IMAGE ? (
@@ -351,15 +351,15 @@ export const CreatePost = ({
         )}
 
         {/* Action bar */}
-        <div className="flex items-center justify-between border-t border-gray-200 pt-3 gap-2">
+        <div className="flex items-center justify-between border-t border-gray-200 pt-3 gap-2 dark:border-border">
           <div className="flex items-center gap-3">
             {/* Images */}
             <label
               htmlFor="images"
-              className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+              className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition dark:bg-card dark:border-border dark:hover:bg-slate-700"
               title="Ảnh"
             >
-              <ImageIcon className="size-5 text-gray-600" />
+              <ImageIcon className="size-5 text-gray-600 dark:text-muted-foreground" />
             </label>
             <input
               type="file"
@@ -376,10 +376,10 @@ export const CreatePost = ({
             {/* Videos */}
             <label
               htmlFor="videos"
-              className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+              className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition dark:bg-card dark:border-border dark:hover:bg-slate-700"
               title="Video"
             >
-              <VideoIcon className="size-5 text-gray-600" />
+              <VideoIcon className="size-5 text-gray-600 dark:text-muted-foreground" />
             </label>
             <input
               type="file"
@@ -426,17 +426,17 @@ export const CreatePost = ({
               <button
                 type="button"
                 ref={feelingButtonRef}
-                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition"
+                className="h-9 w-9 rounded-full border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center cursor-pointer transition dark:bg-card dark:border-border dark:hover:bg-slate-700"
                 title="Cảm xúc"
               >
-                <TbMoodPlus className="h-5 w-5 text-gray-600" />
+                <TbMoodPlus className="h-5 w-5 text-gray-600 dark:text-muted-foreground" />
               </button>
             </FeelingPopover>
             <Button
               type="submit"
               disabled={isPending}
               className={cn(
-                'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200'
+                'disabled:bg-gray-200 disabled:text-gray-400 disabled:hover:bg-gray-200 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 dark:disabled:hover:bg-slate-800'
               )}
             >
               Đăng
@@ -450,7 +450,7 @@ export const CreatePost = ({
 
 CreatePost.Skeleton = function SkeletonCreatePost() {
   return (
-    <Card className="w-full bg-white p-6 rounded-2xl shadow-sm space-y-4">
+    <Card className="w-full bg-white p-6 rounded-2xl shadow-sm space-y-4 dark:bg-card">
       <div className="flex items-center gap-4">
         <Skeleton className="h-12 w-12 rounded-full" />
         <Skeleton className="h-10 w-40 rounded-full" />

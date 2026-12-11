@@ -194,10 +194,10 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
             form.handleSubmit();
           }}
         >
-          <div className=" bg-white p-4">
+          <div className=" not-dark:bg-white p-4 dark:bg-card">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-sky-500">
+                <h3 className="text-lg font-semibold text-sky-500 dark:text-sky-400">
                   Thông tin nhóm
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -206,7 +206,7 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
               </div>
 
               {!canEditInfo && (
-                <div className="text-[11px] text-amber-600">
+                <div className="text-[11px] text-amber-600 dark:text-amber-400">
                   Bạn chỉ có quyền xem thông tin nhóm.
                 </div>
               )}
@@ -345,7 +345,7 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
                             <InputGroupText
                               className={cn(
                                 'tabular-nums',
-                                isInvalid && 'text-red-600'
+                                isInvalid && 'text-red-600 dark:text-red-400'
                               )}
                             >
                               {count}/{MAX_NAME}
@@ -397,7 +397,7 @@ export const UpdateGroupForm = ({ open }: UpdateGroupInputProps) => {
                             <InputGroupText
                               className={cn(
                                 'tabular-nums',
-                                isInvalid && 'text-red-600'
+                                isInvalid && 'text-red-600 dark:text-red-400'
                               )}
                             >
                               {count}/{MAX_DESCRIPTION}

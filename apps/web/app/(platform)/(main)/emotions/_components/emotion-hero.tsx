@@ -42,7 +42,7 @@ export const EmotionHeroCard = ({ summary }: Props) => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36 }}
     >
-      <Card className="rounded-[20px] border border-slate-200 bg-white/95 shadow-[0_20px_40px_-30px_rgba(2,6,23,0.35)] overflow-hidden">
+      <Card className="rounded-[20px] border border-slate-200 bg-white/95 shadow-[0_20px_40px_-30px_rgba(2,6,23,0.35)] overflow-hidden dark:border-slate-800 dark:bg-slate-900/95">
         <CardContent className="grid gap-4 sm:grid-cols-[1fr_auto] items-center p-5">
           <div className="flex items-center gap-4 min-w-0">
             <div
@@ -56,21 +56,21 @@ export const EmotionHeroCard = ({ summary }: Props) => {
             </div>
 
             <div className="min-w-0">
-              <h3 className="truncate text-lg font-bold text-slate-900">
+              <h3 className="truncate text-lg font-bold text-slate-900 dark:text-slate-100">
                 {label}
               </h3>
-              <p className="mt-1 text-sm text-slate-600">{summaryText}</p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{summaryText}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <p className="text-xs text-slate-500">Độ tin cậy</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Độ tin cậy</p>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-slate-900">
+                <span className="text-xl font-semibold text-slate-900 dark:text-slate-100">
                   {confidence}%
                 </span>
-                <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
                     className="h-2 rounded-full"
                     style={{

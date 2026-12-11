@@ -11,6 +11,7 @@ import {
   Emotion,
   TargetType,
 } from '@repo/shared';
+import { useUser } from '@repo/shared/hooks';
 import { PostSnapshotDTO } from '@repo/shared';
 import { SharePostSnapshotDTO } from '@repo/shared';
 import {
@@ -79,6 +80,11 @@ export default function PostHeader({
 
   const isOwner = currentUserId === userId;
 
+  const { data: fetchedUser, isLoading: isAuthorLoading } = useUser(userId, {
+    enabled: !data.user && !!userId,
+  });
+  const author = data.user ?? fetchedUser;
+
   const [openHistory, setOpenHistory] = useState(false);
   const [openReportModal, setOpenReportModal] = useState(false);
 
@@ -97,11 +103,10 @@ export default function PostHeader({
   }, [createdAt]);
 
   const displayName = useMemo(() => {
-    const user = data.user;
-    const first = user?.firstName?.trim();
-    const last = user?.lastName?.trim();
+    const first = author?.firstName?.trim();
+    const last = author?.lastName?.trim();
     return [first, last].filter(Boolean).join(' ') || 'Người dùng';
-  }, [data.user]);
+  }, [author?.firstName, author?.lastName]);
 
   const group = useMemo(() => {
     if (isShared) return undefined;
@@ -152,22 +157,26 @@ export default function PostHeader({
     <>
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <PostHeaderAvatar userId={userId} user={data.user} />
+          <PostHeaderAvatar userId={userId} user={author} />
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={goToUser}
-                className={cn(
-                  'text-[15px] font-semibold text-slate-800',
-                  'hover:underline underline-offset-2',
-                  'truncate max-w-55 sm:max-w-[320px]',
-                )}
-                title={displayName}
-              >
-                {displayName}
-              </button>
+              {!author && isAuthorLoading ? (
+                <span className="inline-block h-4 w-28 animate-pulse rounded bg-slate-200" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={goToUser}
+                  className={cn(
+                    'text-[15px] font-semibold text-slate-800',
+                    'hover:underline underline-offset-2',
+                    'truncate max-w-55 sm:max-w-[320px]',
+                  )}
+                  title={displayName}
+                >
+                  {displayName}
+                </button>
+              )}
 
               {isShared && (
                 <span className="text-xs text-neutral-500 shrink-0">
@@ -260,10 +269,10 @@ export default function PostHeader({
                 aria-label="Tuỳ chọn bài viết"
                 className={cn(
                   'shrink-0 rounded-full p-2',
-                  'hover:bg-gray-100 active:bg-gray-200 transition',
+                  'hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] transition',
                 )}
               >
-                <MoreHorizontal size={18} className="text-gray-600" />
+                <MoreHorizontal size={18} className="text-gray-600 dark:text-slate-400" />
               </button>
             </DropdownMenuTrigger>
 

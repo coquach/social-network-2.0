@@ -104,7 +104,7 @@ export const ManageGroupDialog = ({
                               onClick={() => setActiveSection(sec.key)}
                               className={cn(
                                 'h-auto items-start gap-1.5 py-2.5',
-                                'data-[active=true]:bg-sky-500/10 data-[active=true]:text-sky-500'
+                                'data-[active=true]:bg-sky-500/10 data-[active=true]:text-sky-500 dark:data-[active=true]:text-sky-300'
                               )}
                             >
                               <div className="flex flex-col">

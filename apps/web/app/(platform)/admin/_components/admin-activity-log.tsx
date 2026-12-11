@@ -120,7 +120,7 @@ export function AdminActivityLog({
 
             {!isLoading && !isError
               ? logs.map((log) => (
-                  <TableRow key={log.id} className="hover:bg-slate-50/80">
+                  <TableRow key={log.id} className="hover:bg-slate-50/80 dark:hover:bg-sky-500/10">
                     <TableCell className="text-slate-600">
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-slate-400" />

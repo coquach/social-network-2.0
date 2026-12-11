@@ -151,12 +151,12 @@ export const ConversationSection = ({ conversationId }: Props) => {
           {isHiddenForMe ? (
             <div className="relative flex-1 min-h-0">
               <div className="absolute inset-0 z-20 flex items-center justify-center">
-                <div className="absolute inset-0 bg-white/70 backdrop-blur-sm" />
-                <div className="relative z-10 mx-6 max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-sm text-center">
-                  <p className="text-sm font-semibold text-neutral-900">
+                <div className="absolute inset-0 bg-white/70 dark:bg-slate-950/70 backdrop-blur-sm" />
+                <div className="relative z-10 mx-6 max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-sm text-center dark:border-slate-800 dark:bg-slate-900">
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-slate-100">
                     Cuộc trò chuyện đang bị ẩn
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                     Bạn đã ẩn cuộc trò chuyện này nên tạm thời không thể xem
                     hoặc gửi tin nhắn.
                   </p>

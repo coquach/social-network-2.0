@@ -52,18 +52,18 @@ export const NotificationDropdown = () => {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
-          className="w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100 bg-white p-0 overflow-hidden"
+          className="w-[380px] max-w-[calc(100vw-2rem)] rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100 bg-white p-0 overflow-hidden dark:shadow-none dark:border-slate-800 dark:bg-slate-950"
           align="end"
           sideOffset={8}
         >
           {/* Sticky Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-xs border-b border-slate-100">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-xs border-b border-slate-100 dark:bg-slate-950/95 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Thông báo
               </span>
               {unread > 0 && (
-                <span className="px-2 py-0.5 text-[11px] rounded-full bg-sky-100 text-sky-700 font-semibold">
+                <span className="px-2 py-0.5 text-[11px] rounded-full bg-sky-100 text-sky-700 font-semibold dark:bg-sky-500/20 dark:text-sky-300">
                   {unread > 99 ? '99+' : unread}
                 </span>
               )}
@@ -73,27 +73,27 @@ export const NotificationDropdown = () => {
               type="button"
               onClick={() => markReadAll()}
               disabled={unread === 0 || isMarkingAll}
-              className="text-xs font-medium text-sky-600 hover:text-sky-700 disabled:text-slate-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="text-xs font-medium text-sky-600 hover:text-sky-700 disabled:text-slate-300 disabled:cursor-not-allowed transition-colors cursor-pointer dark:text-sky-400 dark:hover:text-sky-300 dark:disabled:text-slate-600"
             >
               Đánh dấu đã đọc tất cả
             </button>
           </div>
 
           {/* Notification List */}
-          <div className="max-h-[420px] overflow-y-auto overflow-x-hidden divide-y divide-slate-100">
+          <div className="max-h-[420px] overflow-y-auto overflow-x-hidden divide-y divide-slate-100 dark:divide-slate-800">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <NotificationCardCompact.Skeleton key={i} />
               ))
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-                <div className="w-11 h-11 rounded-full bg-sky-50 flex items-center justify-center mb-2.5">
+                <div className="w-11 h-11 rounded-full bg-sky-50 flex items-center justify-center mb-2.5 dark:bg-sky-950/60">
                   <Bell size={20} className="text-sky-400" />
                 </div>
-                <p className="text-sm font-medium text-slate-700">
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
                   Chưa có thông báo
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-400 mt-0.5 dark:text-slate-500">
                   Các cập nhật mới sẽ hiển thị tại đây.
                 </p>
               </div>

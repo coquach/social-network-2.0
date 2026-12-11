@@ -331,7 +331,7 @@ export function ModerationTable({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="transition-colors hover:bg-slate-50"
+                  className="transition-colors hover:bg-slate-50 dark:hover:bg-sky-500/10"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} className="py-4 align-top">

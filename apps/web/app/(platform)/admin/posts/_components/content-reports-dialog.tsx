@@ -154,7 +154,7 @@ export function ContentReportsDialog({
                 variant="outline"
                 onClick={handleIgnoreReports}
                 disabled={ignoreReportMutation.isPending}
-                className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:bg-card dark:hover:bg-slate-700"
               >
                 {ignoreReportMutation.isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

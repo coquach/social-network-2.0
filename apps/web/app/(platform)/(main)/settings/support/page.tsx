@@ -129,7 +129,7 @@ export default function SupportPage() {
         >
           <ChevronLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
           <Headset className="h-6 w-6 text-blue-500" />
           Trợ giúp & Hỗ trợ
         </h1>
@@ -137,15 +137,15 @@ export default function SupportPage() {
 
       <div className="space-y-8">
         {/* Intro banner */}
-        <div className="rounded-3xl bg-blue-50 border border-blue-100 p-6 flex gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm">
-            <Headset className="h-6 w-6 text-blue-600" />
+        <div className="rounded-3xl bg-blue-50 border border-blue-100 p-6 flex gap-4 dark:bg-blue-950/40 dark:border-blue-900/60">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-slate-900">
+            <Headset className="h-6 w-6 text-blue-600 dark:text-blue-400" />
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-bold text-blue-900 mb-1">
+            <h2 className="text-lg font-bold text-blue-900 mb-1 dark:text-blue-200">
               Chúng tôi luôn sẵn sàng hỗ trợ
             </h2>
-            <p className="text-sm leading-relaxed text-blue-700/80">
+            <p className="text-sm leading-relaxed text-blue-700/80 dark:text-blue-300/80">
               Tìm câu trả lời trong tài liệu hoặc liên hệ trực tiếp với đội ngũ của chúng tôi bất cứ lúc nào.
             </p>
           </div>
@@ -154,30 +154,30 @@ export default function SupportPage() {
         {/* Sections */}
         {supportSections.map((section) => (
           <section key={section.id} className="space-y-3">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest px-1">
+            <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-1">
               {section.heading}
             </h2>
-            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm dark:border-slate-800 dark:bg-slate-900">
               {section.items.map((item, index) => (
                 <Link
                   key={item.id}
                   href={item.href || '#'}
                   className={cn(
-                    "flex items-start gap-4 p-4 transition hover:bg-slate-50",
-                    index !== section.items.length - 1 && "border-b border-slate-100"
+                    "flex items-start gap-4 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/60",
+                    index !== section.items.length - 1 && "border-b border-slate-100 dark:border-slate-800"
                   )}
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 mt-0.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 mt-0.5 dark:bg-slate-800">
                     {item.icon}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-800 truncate">{item.title}</p>
-                    <p className="text-sm text-slate-500 mt-1">{item.description}</p>
+                    <p className="font-semibold text-slate-800 truncate dark:text-slate-100">{item.title}</p>
+                    <p className="text-sm text-slate-500 mt-1 dark:text-slate-400">{item.description}</p>
                     {item.meta && (
-                      <p className="text-sm font-medium text-slate-400 mt-2">{item.meta}</p>
+                      <p className="text-sm font-medium text-slate-400 mt-2 dark:text-slate-500">{item.meta}</p>
                     )}
                   </div>
-                  <ChevronRight className="h-5 w-5 text-slate-300 shrink-0 self-center" />
+                  <ChevronRight className="h-5 w-5 text-slate-300 shrink-0 self-center dark:text-slate-600" />
                 </Link>
               ))}
             </div>

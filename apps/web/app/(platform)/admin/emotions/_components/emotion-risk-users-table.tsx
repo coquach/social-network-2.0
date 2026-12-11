@@ -50,7 +50,7 @@ const statusMeta = {
   monitored: {
     label: 'Đang theo dõi',
     className:
-      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100',
+      'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700',
   },
   stable: {
     label: 'Ổn định',
@@ -255,7 +255,7 @@ export function EmotionRiskUsersTable({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="transition-colors hover:bg-slate-50"
+                  className="transition-colors hover:bg-slate-50 dark:hover:bg-sky-500/10"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} className="py-4 align-top">

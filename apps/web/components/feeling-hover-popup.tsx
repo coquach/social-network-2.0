@@ -91,7 +91,7 @@ export function FeelingPopover({
       >
         <div
           data-feeling-popup="true"
-          className="rounded-full border border-sky-100 bg-white/95 shadow-lg px-3 py-3 flex gap-1 backdrop-blur"
+          className="rounded-full border border-sky-100 bg-white/95 shadow-lg px-3 py-3 flex gap-1 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
         >
           {feelingsUI.map((f, index) => {
             const isSelected = selectedFeeling?.type === f.type;
@@ -114,7 +114,9 @@ export function FeelingPopover({
                 className={[
                   'text-xl cursor-pointer rounded-full px-2.5 py-1.5 transition-all',
                   f.color,
-                  isSelected ? 'bg-sky-100 ring-1 ring-sky-200' : '',
+                  isSelected
+                    ? 'bg-sky-100 ring-1 ring-sky-200 dark:bg-sky-500/20 dark:ring-sky-500/40'
+                    : 'hover:bg-slate-100 dark:hover:bg-white/[0.08]',
                   isFocused ? 'ring-2 ring-sky-500' : '',
                 ].join(' ')}
                 title={f.name}

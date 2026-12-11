@@ -534,7 +534,7 @@ export const ProfileModal = () => {
                                   className={
                                     selected
                                       ? 'rounded-full bg-sky-500 text-white hover:bg-sky-600'
-                                      : 'rounded-full border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                                      : 'rounded-full border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:bg-card dark:border-border dark:text-muted-foreground dark:hover:bg-slate-700'
                                   }
                                   disabled={isPending || reachedLimit}
                                   onClick={() => {

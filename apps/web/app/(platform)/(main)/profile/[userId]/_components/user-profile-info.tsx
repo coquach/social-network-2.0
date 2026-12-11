@@ -260,7 +260,7 @@ export const UserProfileInfo = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-slate-300 text-slate-700 shadow-sm transition hover:bg-slate-50"
+                      className="border-slate-300 text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:hover:bg-white/[0.08]"
                       onClick={() => cancelFriendRequest(userId as string)}
                       disabled={isBusy}
                     >
@@ -283,7 +283,7 @@ export const UserProfileInfo = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="rounded-full border-slate-300 text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        className="rounded-full border-slate-300 text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-border dark:text-muted-foreground dark:hover:bg-white/[0.08]"
                         onClick={() => declineFriendRequest(userId as string)}
                         disabled={isBusy}
                       >
@@ -312,7 +312,7 @@ export const UserProfileInfo = () => {
                       className={
                         isBlocked
                           ? 'bg-amber-100 text-amber-800 shadow-sm hover:bg-amber-200'
-                          : 'text-slate-700 shadow-sm transition hover:bg-slate-50'
+                          : 'text-slate-700 shadow-sm transition hover:bg-slate-50 dark:text-muted-foreground dark:hover:bg-white/[0.08]'
                       }
                       onClick={() =>
                         isBlocked

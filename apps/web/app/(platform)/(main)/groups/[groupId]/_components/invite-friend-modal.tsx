@@ -40,7 +40,7 @@ const FriendRow = ({
 
   if (isPending) {
     return (
-      <div className="w-full flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-2">
+      <div className="w-full flex items-center justify-between gap-3 rounded-lg border not-dark:border-gray-200 p-2 dark:border-border">
         <div className="flex items-center gap-3 min-w-0">
           <Skeleton className="h-10 w-10 rounded-full" />
           <div className="min-w-0 space-y-1">
@@ -66,20 +66,20 @@ const FriendRow = ({
       disabled={disabledAll}
       className={`w-full flex items-center justify-between gap-3 rounded-lg border p-2 transition cursor-pointer ${
         isSelected
-          ? 'border-sky-500 bg-sky-50'
-          : 'border-gray-200 hover:bg-gray-50'
+          ? 'border-sky-500 not-dark:bg-sky-50 dark:bg-sky-500/15 dark:border-sky-400/30'
+          : 'not-dark:border-gray-200 hover:bg-gray-50 dark:border-border dark:hover:bg-white/[0.08]'
       } ${disabledAll ? 'opacity-60 cursor-not-allowed' : ''}`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <DirectAvatar userId={user.id} className="h-10 w-10" />
         <div className="text-left min-w-0">
           <div className="text-sm font-medium truncate">{fullName}</div>
-          <div className="text-xs text-gray-500 truncate">
+          <div className="text-xs not-dark:text-gray-500 dark:text-muted-foreground truncate">
             {user.email ?? ''}
           </div>
         </div>
       </div>
-      <div className="text-xs text-gray-500">
+      <div className="text-xs not-dark:text-gray-500 dark:text-muted-foreground">
         {isSelected ? 'Đã chọn' : 'Chọn'}
       </div>
     </button>
@@ -196,25 +196,25 @@ export const GroupInviteDialog = () => {
             onChange={(e) => setQ(e.target.value)}
           />
 
-          <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+          <div className="mt-2 flex items-center justify-between text-xs not-dark:text-gray-500 dark:text-muted-foreground">
             <span>Đã chọn {selected.size} người</span>
             <button
               type="button"
               onClick={() => setSelected(new Set())}
-              className="hover:text-slate-700 disabled:opacity-50"
+              className="hover:text-slate-700 disabled:opacity-50 dark:hover:text-foreground"
               disabled={selected.size === 0 || disabledAll}
             >
               Bỏ chọn
             </button>
           </div>
 
-          <div className="mt-2 h-80 overflow-y-auto rounded-lg border border-gray-200 p-2">
+          <div className="mt-2 h-80 overflow-y-auto rounded-lg border not-dark:border-gray-200 p-2 dark:border-border">
             {isLoading && !friendIds.length ? (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
-                    className="w-full flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-2"
+                    className="w-full flex items-center justify-between gap-3 rounded-lg border not-dark:border-gray-200 p-2 dark:border-border"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Skeleton className="h-10 w-10 rounded-full" />
@@ -228,7 +228,7 @@ export const GroupInviteDialog = () => {
                 ))}
               </div>
             ) : friendIds.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-gray-500">
+              <div className="h-full flex items-center justify-center text-sm not-dark:text-gray-500 dark:text-muted-foreground">
                 Hiện chưa có bạn bè nào.
               </div>
             ) : (
