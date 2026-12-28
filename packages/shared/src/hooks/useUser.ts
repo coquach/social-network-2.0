@@ -68,10 +68,12 @@ export const useUserSummary = (
   userId: string,
   options?: { enabled?: boolean },
 ) => {
-  return useQuery<UserSnapshotDTO>({
+  return useQuery<UserSnapshotDTO | null>({
     queryKey: queryKeys.user.summary(userId),
     queryFn: async () => {
       const profile = await userService.getUser(userId);
+      if (!profile) return null;
+
       return {
         id: profile.id,
         firstName: profile.firstName,

@@ -1,4 +1,4 @@
-﻿import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { getGroupCategoryLabel } from '@repo/shared';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -69,12 +69,12 @@ export const GroupCard = ({ group }: GroupCardProps) => {
                     size={12}
                     color="#64748b"
                   />
-                  <Text className="ml-1 text-[10px] font-medium text-slate-500">
+                  <Text className="ml-1 text-[10px] font-medium text-app-muted-fg dark:text-app-muted-fg-dark">
                     {group.privacy === GroupPrivacy.PUBLIC ? 'Công khai' : 'Riêng tư'}
                   </Text>
                 </View>
 
-                <Text className="text-xs text-slate-500">• {group.members} thành viên</Text>
+                <Text className="text-xs text-app-muted-fg dark:text-app-muted-fg-dark">• {group.members} thành viên</Text>
               </View>
             </View>
 

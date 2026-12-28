@@ -162,6 +162,7 @@ export function AssistantWorkspace() {
     isSyncingHistory,
     isClearing,
     error,
+    isHistoryError,
     retryHistory,
     resetError,
     updateProposalStatus,
@@ -556,24 +557,31 @@ export function AssistantWorkspace() {
             <div className="mx-auto flex w-full max-w-3xl items-center justify-between">
               <div className="flex items-center gap-2">
                 <AlertCircle size={15} />
-                <span>Không thể tải lịch sử trò chuyện.</span>
+                <span>
+                  {isHistoryError
+                    ? 'Không thể tải lịch sử trò chuyện.'
+                    : 'Không thể hoàn tất yêu cầu với trợ lý.'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void retryHistory()}
-                  className="font-medium underline hover:no-underline cursor-pointer"
-                >
-                  Thử lại
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resetError()}
-                  className="hover:opacity-75 cursor-pointer"
-                  aria-label="Bỏ qua"
-                >
-                  ✕
-                </button>
+                {isHistoryError ? (
+                  <button
+                    type="button"
+                    onClick={() => void retryHistory()}
+                    className="font-medium underline hover:no-underline cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => resetError()}
+                    className="hover:opacity-75 cursor-pointer"
+                    aria-label="Bỏ qua"
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
             </div>
           </div>

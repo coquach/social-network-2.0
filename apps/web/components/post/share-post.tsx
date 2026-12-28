@@ -12,7 +12,7 @@ import { Skeleton } from '../ui/skeleton';
 import PostStats from './post-stats';
 import SharedPostPreview from './share-post-review';
 import { cn } from '@/lib/utils';
-import { TextCollapse } from '../text-collapse';
+import { PostContent } from './post-content';
 
 export const ShareCard = ({
   data,
@@ -38,11 +38,10 @@ export const ShareCard = ({
         createdAt={data.createdAt}
         isShared
       />
-      <TextCollapse
+      <PostContent
         text={data.content}
-        maxLength={100}
+        hasMedia={!!data.post?.mediaPreviews?.length}
         className="min-w-0 text-[15px] leading-6 text-neutral-800"
-        buttonClassName="mt-1 text-sm"
       />
 
       {/* Bài post được chia sẻ */}

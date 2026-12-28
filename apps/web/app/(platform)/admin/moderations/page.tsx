@@ -65,7 +65,7 @@ export default function AdminModerationsPage() {
     toDate: string;
   }>({
     targetType: targetType ?? 'all',
-    action: 'all',
+    action: ModerationAction.HARD_BLOCK,
     finalDecision: 'all',
     fromDate: '',
     toDate: '',
@@ -73,7 +73,7 @@ export default function AdminModerationsPage() {
   const [appealsFilter, setAppealsFilter] = React.useState<{
     appealStatus: AppealStatus | 'all';
   }>({
-    appealStatus: 'all',
+    appealStatus: AppealStatus.PENDING,
   });
 
   const moderationQueryFilters = React.useMemo<AdminModerationQuery>(
@@ -113,6 +113,20 @@ export default function AdminModerationsPage() {
 
   const moderationQuery = useAdminModerationRecords(moderationQueryFilters);
   const appealsQuery = useAdminAppeals(appealsQueryFilters);
+  const blockedCountQuery = useAdminModerationRecords({
+    page: 1,
+    limit: 1,
+    action: ModerationAction.HARD_BLOCK,
+  });
+  const pendingAppealsCountQuery = useAdminAppeals({
+    page: 1,
+    limit: 1,
+    status: AppealStatus.PENDING,
+  });
+  const blockedCount = blockedCountQuery.data?.total;
+  const pendingAppealsCount = pendingAppealsCountQuery.data?.total;
+  const isFetching = moderationQuery.isFetching || appealsQuery.isFetching ||
+    blockedCountQuery.isFetching || pendingAppealsCountQuery.isFetching;
   const reviewAppealMutation = useReviewAppeal();
   const restoreMutation = useRestoreModeratedContent();
 
@@ -153,7 +167,12 @@ export default function AdminModerationsPage() {
   }, [appealRows, appealsSearch]);
 
   const handleRefresh = async () => {
-    await Promise.all([moderationQuery.refetch(), appealsQuery.refetch()]);
+    await Promise.all([
+      moderationQuery.refetch(),
+      appealsQuery.refetch(),
+      blockedCountQuery.refetch(),
+      pendingAppealsCountQuery.refetch(),
+    ]);
     toast.success('Đã làm mới dữ liệu kiểm duyệt');
   };
 
@@ -161,16 +180,18 @@ export default function AdminModerationsPage() {
     setViolationsSearch('');
     setViolationsFilter({
       targetType: 'all',
-      action: 'all',
+      action: ModerationAction.HARD_BLOCK,
       finalDecision: 'all',
       fromDate: '',
       toDate: '',
     });
+    setViolationsPage(1);
   };
 
   const handleResetAppeals = () => {
     setAppealsSearch('');
-    setAppealsFilter({ appealStatus: 'all' });
+    setAppealsFilter({ appealStatus: AppealStatus.PENDING });
+    setAppealsPage(1);
   };
 
   const handleRestoreContent = async () => {
@@ -245,7 +266,7 @@ export default function AdminModerationsPage() {
           className="h-8 rounded-lg border-sky-200 text-xs text-slate-700 hover:bg-sky-50"
           onClick={handleRefresh}
         >
-          {moderationQuery.isFetching || appealsQuery.isFetching ? (
+          {isFetching ? (
             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
           ) : (
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
@@ -265,9 +286,15 @@ export default function AdminModerationsPage() {
                 <ShieldAlert className="h-3.5 w-3.5 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
                 Vi phạm
               </span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.2 text-[11px] font-semibold text-slate-500 transition-all duration-200 group-data-[state=active]:bg-sky-600 group-data-[state=active]:text-white">
-                {moderationQuery.data?.total ?? 0}
-              </span>
+              {blockedCount != null && (
+                <span
+                  className="rounded-full bg-slate-100 px-2 py-0.2 text-[11px] font-semibold text-slate-500 transition-all duration-200 group-data-[state=active]:bg-sky-600 group-data-[state=active]:text-white"
+                  title="Số nội dung bị chặn"
+                  aria-label={`${blockedCount} nội dung bị chặn`}
+                >
+                  {blockedCount}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger
               value="appeals"
@@ -277,9 +304,15 @@ export default function AdminModerationsPage() {
                 <MessagesSquare className="h-3.5 w-3.5 text-inherit transition-all duration-200 group-data-[state=active]:scale-105" />
                 Kháng nghị
               </span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.2 text-[11px] font-semibold text-slate-500 transition-all duration-200 group-data-[state=active]:bg-sky-600 group-data-[state=active]:text-white">
-                {appealsQuery.data?.total ?? 0}
-              </span>
+              {pendingAppealsCount != null && (
+                <span
+                  className="rounded-full bg-slate-100 px-2 py-0.2 text-[11px] font-semibold text-slate-500 transition-all duration-200 group-data-[state=active]:bg-sky-600 group-data-[state=active]:text-white"
+                  title="Số kháng nghị đang chờ"
+                  aria-label={`${pendingAppealsCount} kháng nghị đang chờ`}
+                >
+                  {pendingAppealsCount}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
 

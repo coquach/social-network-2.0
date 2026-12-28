@@ -4,13 +4,11 @@ import { router } from 'expo-router';
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
+import { ProfileCoverPlaceholder } from '~/components/profile/profile-cover';
 import { cn } from '~/lib/cn';
 
 const DEFAULT_AVATAR = Image.resolveAssetSource(
   require('~/assets/images/placeholder.png'),
-).uri;
-const DEFAULT_COVER = Image.resolveAssetSource(
-  require('~/assets/images/placeholder-bg.png'),
 ).uri;
 
 const cardShadow = {
@@ -51,10 +49,6 @@ type FriendCardProps = {
 
 const getFullName = (user: FriendCardUser) => {
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Người dùng';
-};
-
-const getCoverImage = (user: FriendCardUser) => {
-  return user.coverImage?.url || user.coverImageUrl || DEFAULT_COVER;
 };
 
 const getAvatarImage = (user: FriendCardUser) => {
@@ -113,6 +107,8 @@ export function FriendCard({
   meta,
   badge,
 }: FriendCardProps) {
+  const coverUrl = user.coverImage?.url || user.coverImageUrl;
+
   return (
     <Pressable
       className="overflow-hidden rounded-2xl bg-app-surface active:opacity-90 dark:bg-app-surface-dark"
@@ -120,11 +116,15 @@ export function FriendCard({
       onPress={() => router.push(`/user/${user.id}`)}
     >
       <View className="h-[120px] bg-app-surface-elevated dark:bg-app-surface-elevated-dark">
-        <Image
-          source={{ uri: getCoverImage(user) }}
-          className="h-full w-full"
-          resizeMode="cover"
-        />
+        {coverUrl ? (
+          <Image
+            source={{ uri: coverUrl }}
+            className="h-full w-full"
+            resizeMode="cover"
+          />
+        ) : (
+          <ProfileCoverPlaceholder />
+        )}
       </View>
 
       <Image

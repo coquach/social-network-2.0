@@ -292,7 +292,7 @@ export default function NotificationsScreen() {
                     className={`text-xs font-medium ${
                       isActive
                         ? 'text-white font-semibold'
-                        : 'text-slate-600 dark:text-app-fg-muted-dark'
+                        : 'text-slate-600 dark:text-app-muted-fg-dark'
                     }`}
                   >
                     {tab.label}
@@ -410,7 +410,7 @@ export default function NotificationsScreen() {
             {pendingDeleteDisplay.displayMessage ? (
               <Text
                 numberOfLines={2}
-                className="text-xs text-slate-600 dark:text-app-fg-muted-dark leading-4 mt-1"
+                className="text-xs text-slate-600 dark:text-app-muted-fg-dark leading-4 mt-1"
               >
                 {pendingDeleteDisplay.displayMessage}
               </Text>

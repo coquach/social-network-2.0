@@ -11,22 +11,26 @@ import { useScrollListener } from '@/hooks/use-scroll-listener';
 import { ErrorFallback } from '@/components/error-fallback';
 import { useSocket } from '@/components/providers/socket-provider';
 import { useConversationId } from '@/hooks/use-conversation-id';
-import { useDeleteMessage, useMessages, queryKeys } from '@repo/shared';
+import { mutationKeys, queryKeys, useDeleteMessage, useMessages } from '@repo/shared';
 import { MessageDTO } from '@repo/shared';
 import { ConversationDTO } from '@repo/shared';
 import { MessageBox } from './message-box';
 import { useMarkReadBuffer } from '@/contexts/mark-read-context';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 
 type BodyProps = {
   lastSeenMap: Map<string, string>;
 };
+
+const compareMessageDates = (a: MessageDTO, b: MessageDTO) =>
+  new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
 
 export const Body = ({ lastSeenMap }: BodyProps) => {
   const { userId: currentUserId } = useAuth();
   const { conversationId } = useConversationId();
   const { chatSocket } = useSocket();
   const queryClient = useQueryClient();
+  const isSending = useIsMutating({ mutationKey: mutationKeys.messages.sendTo(conversationId) }) > 0;
 
   const { markRead } = useMarkReadBuffer();
 
@@ -34,6 +38,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const [realtimeMessages, setRealtimeMessages] = useState<MessageDTO[]>([]);
+  const [deferredOwnMessages, setDeferredOwnMessages] = useState<MessageDTO[]>([]);
   const [isInitialScrollDone, setIsInitialScrollDone] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
@@ -58,6 +63,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
 
   useEffect(() => {
     setRealtimeMessages([]);
+    setDeferredOwnMessages([]);
     setIsInitialScrollDone(false);
     setIsAtBottom(true);
     setShowScrollToBottom(false);
@@ -85,27 +91,39 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
 
     setRealtimeMessages((prev) => {
       const map = new Map<string, MessageDTO>();
-      const fetchedIds = new Set<string>();
+      const previousById = new Map(prev.map((message) => [message._id, message]));
 
-      fetched.forEach((m) => {
-        fetchedIds.add(m._id);
-        map.set(m._id, m);
+      fetched.forEach((message) => {
+        const clientTempId = message.clientTempId ?? previousById.get(message._id)?.clientTempId;
+        map.set(message._id, clientTempId ? { ...message, clientTempId } : message);
       });
 
       prev.forEach((m) => {
-        if (fetchedIds.has(m._id)) return;
+        if (map.has(m._id)) return;
         if (m.clientStatus === 'sending') return;
         map.set(m._id, m);
       });
 
-      const merged = Array.from(map.values());
-      merged.sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
-      return merged;
+      return Array.from(map.values()).sort(compareMessageDates);
     });
   }, [data]);
+
+  useEffect(() => {
+    if (isSending || deferredOwnMessages.length === 0) return;
+    // The mutation status and the message list can render in separate updates.
+    if (realtimeMessages.some((message) => message.clientStatus === 'sending')) return;
+
+    setRealtimeMessages((messages) => {
+      const existingIds = new Set(messages.map((message) => message._id));
+      const unseen = deferredOwnMessages.filter(
+        (message) => message.conversationId === conversationId && !existingIds.has(message._id),
+      );
+      return unseen.length ? [...messages, ...unseen].sort(compareMessageDates) : messages;
+    });
+    setDeferredOwnMessages((messages) =>
+      messages.filter((message) => !deferredOwnMessages.includes(message)),
+    );
+  }, [conversationId, deferredOwnMessages, isSending, realtimeMessages]);
 
   /** ----------- INFINITE SCROLL ----------- */
   useEffect(() => {
@@ -224,15 +242,25 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
       );
     };
 
-    const handleNew = (message: MessageDTO) => {
-      if (message.conversationId !== conversationId) return;
+    const handleNew = (payload: MessageDTO | { message: MessageDTO }) => {
+      const message = payload && ('message' in payload ? payload.message : payload);
+      if (!message?._id || message.conversationId !== conversationId) return;
+
+      const isOwn = message.senderId === currentUserId;
+      if (isOwn) {
+        // The send response links the server ID to the correct temporary message.
+        setDeferredOwnMessages((messages) =>
+          messages.some((item) => item._id === message._id) ? messages : [...messages, message],
+        );
+        patchConversationCaches(message);
+        return;
+      }
 
       setRealtimeMessages((prev) => {
         if (prev.some((m) => m._id === message._id)) return prev;
         return [...prev, message];
       });
 
-      const isOwn = message.senderId === currentUserId;
       const el = scrollContainerRef.current;
       const distanceToBottom = el
         ? el.scrollHeight - (el.scrollTop + el.clientHeight)
@@ -241,14 +269,10 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
 
       patchConversationCaches(message);
 
-      // nếu mình gửi hoặc đang ở đáy: đặt cờ để scroll
-      if (isOwn || atBottomNow) {
+      // Nếu đang ở đáy, cuộn đến tin mới và đánh dấu đã đọc.
+      if (atBottomNow) {
         pendingScrollRef.current = true;
-
-        // nếu là msg của người khác và mình đang ở đáy => mark read (provider debounce)
-        if (!isOwn) {
-          pendingMarkReadRef.current = true;
-        }
+        pendingMarkReadRef.current = true;
       } else {
         setShowScrollToBottom(true);
       }
@@ -267,6 +291,9 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
             : m
         )
       );
+      setDeferredOwnMessages((messages) =>
+        messages.map((message) => message._id === messageId ? { ...message, isDeleted: true } : message),
+      );
 
       if (!('messageId' in payload) && payload?.conversationId) {
         patchConversationCaches({ ...payload, isDeleted: true });
@@ -274,10 +301,12 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
     };
 
     chatSocket.on('message.new', handleNew);
+    chatSocket.on('new_message', handleNew);
     chatSocket.on('message.deleted', handleDeleted);
 
     return () => {
       chatSocket.off('message.new', handleNew);
+      chatSocket.off('new_message', handleNew);
       chatSocket.off('message.deleted', handleDeleted);
     };
   }, [chatSocket, conversationId, currentUserId, markRead, queryClient]);
@@ -422,7 +451,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
 
           {group.messages.map((message) => (
             <MessageBox
-              key={message._id}
+              key={message.clientTempId ?? message._id}
               data={message}
               lastSeenMap={lastSeenMap}
               isLastMessage={message._id === lastMessageId}

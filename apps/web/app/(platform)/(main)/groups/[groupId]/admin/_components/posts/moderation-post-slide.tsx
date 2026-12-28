@@ -57,7 +57,7 @@ export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps)
 
   return (
     <>
-      <div className="flex flex-col gap-3 max-w-[640px] w-full">
+      <div className="flex w-full flex-col gap-3">
         {/* Card bài viết, không cần stats & actions */}
         <PostCardPreview data={previewPost} />
 

@@ -22,8 +22,10 @@ import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
+import { getTabBarContentPadding } from '~/components/navigation/tab-bar-layout';
 import { PostCardFull } from '~/components/post/post-card-full';
 import { SharePost } from '~/components/post/share-post';
+import { ProfileCover } from '~/components/profile/profile-cover';
 import {
   ProfileEditModal,
   type ProfileEditFormValues,
@@ -101,7 +103,7 @@ export default function ProfileScreen() {
 
   const profileAvatar = currentUser?.avatarUrl || DEFAULT_AVATAR;
   const coverImage =
-    currentUser?.coverImage?.url || currentUser?.coverImageUrl || DEFAULT_COVER;
+    currentUser?.coverImage?.url || currentUser?.coverImageUrl;
   const bioText = currentUser?.bio?.trim() || DEFAULT_BIO;
 
   const userSnapshot = React.useMemo<UserSnapshotDTO | undefined>(() => {
@@ -285,14 +287,7 @@ export default function ProfileScreen() {
   const header = React.useMemo(
     () => (
       <View>
-        <View>
-          <Image
-            source={{ uri: coverImage }}
-            className="h-52 w-full"
-            resizeMode="cover"
-          />
-          <View className="absolute inset-0 bg-black/12 dark:bg-black/30" />
-        </View>
+        <ProfileCover uri={coverImage} />
 
         <View className="px-4">
           <View className="-mt-14">
@@ -589,7 +584,7 @@ export default function ProfileScreen() {
           scrollEnabled
           listHeaderComponent={header}
           contentContainerStyle={{
-            paddingBottom: Math.max(insets.bottom + 110, 130),
+            paddingBottom: getTabBarContentPadding(insets.bottom),
             paddingHorizontal: 0,
             paddingTop: insets.top + 8,
           }}
@@ -615,7 +610,7 @@ export default function ProfileScreen() {
         defaultSchool={currentUser?.school ?? ''}
         defaultInterests={currentUser?.interests ?? []}
         defaultAvatarUrl={profileAvatar}
-        defaultCoverUrl={coverImage}
+        defaultCoverUrl={coverImage || DEFAULT_COVER}
         isSaving={updateProfile.isPending}
         onClose={() => setIsEditModalOpen(false)}
         onSave={(values) => void handleSaveProfile(values)}

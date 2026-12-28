@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { GroupAvatarImage } from '~/components/groups/group-media';
 import { AppInlineLoading } from '~/components/ui/app-loading';
@@ -36,14 +36,14 @@ export const InvitedGroupCard = ({ group }: InvitedGroupCardProps) => {
           <Text className="text-base font-bold text-slate-900 dark:text-white" numberOfLines={1}>
             {group.name}
           </Text>
-          <Text className="mt-0.5 text-xs text-slate-500">
+          <Text className="mt-0.5 text-xs text-app-muted-fg dark:text-app-muted-fg-dark">
             {group.members} thành viên • {group.privacy === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}
           </Text>
         </View>
       </View>
 
       <View className="mt-4 flex-row flex-wrap items-center gap-1.5">
-        <Text className="text-[11px] font-medium text-slate-500">Được mời bởi:</Text>
+        <Text className="text-[11px] font-medium text-app-muted-fg dark:text-app-muted-fg-dark">Được mời bởi:</Text>
         {inviterNames.length > 0 ? (
           <>
             {visibleInviters.map((name, index) => (

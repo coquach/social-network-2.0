@@ -121,7 +121,7 @@ const normalizeConversationItem = (item: any): AssistantConversationDTO => ({
   messageCount: item?.messageCount ?? item?.message_count,
 });
 
-const normalizeStreamChunk = (value: unknown): AssistantRespondDataDTO => {
+const normalizeStreamChunk = (value: unknown): AssistantRespondDataDTO | null => {
   if (
     value &&
     typeof value === 'object' &&
@@ -150,6 +150,11 @@ const normalizeStreamChunk = (value: unknown): AssistantRespondDataDTO => {
     typeof value.message === 'string'
   ) {
     throw new Error(value.message);
+  }
+
+  // The gateway emits this status event before the first reply chunk.
+  if (value && typeof value === 'object' && 'phase' in value && value.phase === 'thinking') {
+    return null;
   }
 
   throw new Error('Chat stream returned an invalid assistant response');
@@ -358,7 +363,10 @@ export const chatbotService = {
               console.error('[chatbotService] Failed to parse SSE chunk:', e);
               continue;
             }
-            yield normalizeStreamChunk(parsed);
+            const chunk = normalizeStreamChunk(parsed);
+            if (chunk) {
+              yield chunk;
+            }
           } else if (isDone) {
             if (streamError) throw streamError;
             break;

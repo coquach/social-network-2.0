@@ -1,5 +1,7 @@
 import {
+  CallSessionStatus,
   CallType,
+  callService,
   useAcceptCall,
   useCallStore,
   useCreateCall,
@@ -136,42 +138,65 @@ export function useCallActions() {
     [client, createCallSession, setActiveCall, setOutgoingCall, reset, queryClient],
   );
 
-  const answerCall = useCallback(async () => {
-    if (!incomingCall || !client) return;
+  const answerCall = useCallback(async (expectedCallId: string) => {
+    const { incomingCall: callToAnswer, activeCall: currentCall } = useCallStore.getState();
+    if (
+      !client ||
+      !callToAnswer ||
+      (callToAnswer.id !== expectedCallId && callToAnswer._id !== expectedCallId) ||
+      currentCall?.id === callToAnswer.id
+    ) return;
 
     void TrackPlayer.pause().catch(() => {});
 
-    // Snapshot the call so we can use it, and immediately transition the UI
-    const callToAnswer = incomingCall;
-    setActiveCall(callToAnswer);
-    setIncomingCall(null);
+    const callId = callToAnswer.id;
+    const isCurrentCall = () => useCallStore.getState().activeCall?.id === callId;
+    useCallStore.setState({
+      activeCall: callToAnswer,
+      incomingCall: null,
+      autoAcceptCallId: null,
+    });
 
     try {
-      await acceptCallSession(callToAnswer.id);
+      // Notification payloads have no participant list or verified call status.
+      const ringingCall = callToAnswer.participants?.length
+        ? callToAnswer
+        : await callService.getCallById(callId);
+      if (!isCurrentCall()) return;
+      if (ringingCall?.status !== CallSessionStatus.RINGING) {
+        reset();
+        Alert.alert('Không thể kết nối', 'Cuộc gọi đã kết thúc hoặc không còn đổ chuông.');
+        return;
+      }
 
-      const call = client.call('default', callToAnswer.id);
+      const acceptedCall = await acceptCallSession(callId);
+      if (!isCurrentCall()) return;
+      setActiveCall(acceptedCall);
+
+      const call = client.call('default', callId);
       await call.join();
+      if (!isCurrentCall()) return;
 
       // Notify BE so Redis group-online-set stays accurate
-      void joinCallSession(callToAnswer.id).catch((e) =>
+      void joinCallSession(callId).catch((e) =>
         console.warn('[Call] joinCallSession error:', e),
       );
 
       // Control camera after joining
-      if (callToAnswer.type === CallType.AUDIO) {
+      if (acceptedCall.type === CallType.AUDIO) {
         await call.camera.disable();
       } else {
         await call.camera.enable();
       }
       
-      // Ensure microphone is explicitly enabled for the callee
-      await call.microphone.enable();
+      if (isCurrentCall()) await call.microphone.enable();
     } catch (error) {
+      if (!isCurrentCall()) return;
       console.error('[Call] Failed to answer call:', error);
       Alert.alert('Không thể kết nối', 'Cuộc gọi đã kết thúc hoặc không còn đổ chuông.');
       reset();
     }
-  }, [acceptCallSession, joinCallSession, client, setActiveCall, setIncomingCall, incomingCall, reset]);
+  }, [acceptCallSession, joinCallSession, client, setActiveCall, reset]);
 
   const rejectCall = useCallback(async () => {
     if (!incomingCall || !client) return;
@@ -185,8 +210,8 @@ export function useCallActions() {
         void rejectCallSession(incomingCall.id).catch((e) =>
           console.warn('[Call] rejectCallSession error:', e),
         );
-        void call.reject().catch((e) =>
-          console.warn('[Call] call.reject error:', e),
+        void call.leave({ reject: true, reason: 'decline' }).catch((e) =>
+          console.warn('[Call] Failed to leave rejected call:', e),
         );
       }
       // For group calls, rejecting just means "Dismiss", so we do nothing on the backend

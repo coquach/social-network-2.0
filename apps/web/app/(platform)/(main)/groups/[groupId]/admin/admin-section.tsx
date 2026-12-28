@@ -48,11 +48,11 @@ export const GroupAdminPanel = ({ groupId }: GroupAdminPanelProps) => {
 
   return (
     <SidebarProvider defaultOpen className="min-h-0 items-start">
-      <div className="flex w-full gap-4 items-start">
+      <div className="flex w-full items-start gap-6">
         {/* Sidebar tabs */}
         <Sidebar
           collapsible={isMobile ? 'offcanvas' : 'none'}
-          className="border rounded-xl not-dark:bg-white shadow-md h-fit dark:bg-card"
+          className="hidden h-fit shrink-0 rounded-xl border not-dark:bg-white shadow-md md:flex lg:w-[340px] xl:w-[360px] dark:bg-card"
         >
           <SidebarHeader className="p-2">
             <div className="rounded-lg border not-dark:border-sky-100 not-dark:bg-sky-50 px-2 py-3 dark:bg-sky-500/10 dark:border-border">

@@ -25,6 +25,8 @@ import {
 import { ReactionType, TargetType } from '@repo/shared';
 import { useReactionModal, useReactions } from '@repo/shared';
 import { Avatar } from '~/components/avatar';
+import { appThemeColors } from '~/constants/theme';
+import { useAppTheme } from '~/providers/theme-provider';
 
 // ─────────────────────────────────────────
 
@@ -67,6 +69,8 @@ const TABS: Array<{ key: 'ALL' | ReactionType; label: string }> = [
 // ─────────────────────────────────────────
 
 export function ReactionModal() {
+  const { resolvedTheme } = useAppTheme();
+  const colors = appThemeColors[resolvedTheme];
   const { isOpen, closeModal, targetId, targetType } = useReactionModal();
 
   const [selectedTab, setSelectedTab] = useState<'ALL' | ReactionType>('ALL');
@@ -173,8 +177,8 @@ export function ReactionModal() {
 
   const renderItem: ListRenderItem<ReactionItem> = ({ item }) => (
     <Pressable
-      className="min-h-12 flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white px-4 py-3"
-      android_ripple={{ color: 'rgba(15, 23, 42, 0.08)' }}
+      className="min-h-12 flex-row items-center justify-between rounded-2xl border border-app-border bg-app-surface-elevated px-4 py-3 dark:border-app-border-dark dark:bg-app-surface-elevated-dark"
+      android_ripple={{ color: colors.border }}
     >
       {/* LEFT */}
       <Avatar
@@ -189,7 +193,7 @@ export function ReactionModal() {
         <View className="flex-1 min-w-0">
           <Avatar.Name />
 
-          <Text className="text-sm text-gray-600">
+          <Text className="text-sm text-app-muted-fg dark:text-app-muted-fg-dark">
             {reactionLabelMap[item.reactionType]}
           </Text>
         </View>
@@ -208,7 +212,8 @@ export function ReactionModal() {
       enablePanDownToClose
       enableDynamicSizing={false}
       backdropComponent={renderBackdrop}
-      backgroundStyle={{ borderRadius: 24 }}
+      backgroundStyle={{ borderRadius: 24, backgroundColor: colors.surface }}
+      handleIndicatorStyle={{ backgroundColor: colors.border }}
     >
       <View className="flex-1 px-5">
         {/* Header */}
@@ -241,7 +246,7 @@ export function ReactionModal() {
                       className={`text-lg ${
                         active
                           ? 'text-app-primary font-semibold'
-                          : 'text-gray-600'
+                          : 'text-app-muted-fg dark:text-app-muted-fg-dark'
                       }`}
                     >
                       {tab.label}
@@ -266,7 +271,7 @@ export function ReactionModal() {
           </View>
         ) : isError ? (
           <View className="flex-1 items-center justify-center">
-            <Text>Lỗi load reactions</Text>
+            <Text className="text-app-fg dark:text-app-fg-dark">Lỗi load reactions</Text>
           </View>
         ) : (
           <Animated.View style={{ flex: 1, opacity: listFadeAnim }}>
@@ -287,7 +292,7 @@ export function ReactionModal() {
               onEndReachedThreshold={0.3}
               ListEmptyComponent={
                 <View className="items-center mt-10">
-                  <Text>Chưa có tương tác</Text>
+                  <Text className="text-app-muted-fg dark:text-app-muted-fg-dark">Chưa có tương tác</Text>
                 </View>
               }
               ListFooterComponent={

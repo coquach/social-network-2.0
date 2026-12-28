@@ -185,7 +185,7 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
       </View>
 
       <View className="px-4">
-        <View className="-mt-12 h-24 w-24 overflow-hidden rounded-3xl border-4 border-app-surface bg-slate-100 shadow-sm dark:border-app-surface-dark">
+        <View className="-mt-12 h-24 w-24 overflow-hidden rounded-3xl border-4 border-app-surface bg-slate-100 shadow-sm dark:border-app-surface-dark dark:bg-app-surface-elevated-dark">
           <GroupAvatarImage
             uri={group.avatarUrl}
             groupId={group.id}
@@ -205,7 +205,7 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
               size={14}
               color="#64748b"
             />
-            <Text className="text-sm text-slate-500">
+            <Text className="text-sm text-app-muted-fg dark:text-app-muted-fg-dark">
               {group.privacy === 'PUBLIC' ? 'Nhóm công khai' : 'Nhóm riêng tư'}{' '}
               • {group.members} thành viên
             </Text>
@@ -266,7 +266,7 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
           {membershipStatus === MembershipStatus.PENDING_APPROVAL ? (
             <View className="h-11 flex-row items-center justify-center gap-2 rounded-xl bg-amber-100 dark:bg-amber-900/30">
               <Ionicons name="time" size={18} color="#d97706" />
-              <Text className="font-bold text-amber-600">
+              <Text className="font-bold text-amber-700 dark:text-amber-300">
                 Yêu cầu tham gia đang chờ duyệt
               </Text>
             </View>
@@ -588,7 +588,7 @@ export const GroupHeader = ({ group }: GroupHeaderProps) => {
                     >
                       <Image
                         source={{ uri: item.avatarUrl }}
-                        className="h-8 w-8 rounded-full bg-slate-200"
+                        className="h-8 w-8 rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark"
                       />
                       <View className="ml-3 flex-1">
                         <Text

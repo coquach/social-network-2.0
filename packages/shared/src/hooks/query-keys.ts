@@ -31,8 +31,9 @@ export const queryKeys = {
     detail: (postId: string) => [...queryKeys.posts.details(), postId] as const,
     editHistories: (postId: string) =>
       [...queryKeys.posts.detail(postId), 'edit-histories'] as const,
+    groupLists: () => [...queryKeys.posts.all, 'group'] as const,
     byGroup: (groupId: string) =>
-      [...queryKeys.posts.all, 'group', groupId] as const,
+      [...queryKeys.posts.groupLists(), groupId] as const,
     groupPending: (groupId: string) =>
       [...queryKeys.posts.byGroup(groupId), 'pending'] as const,
   },
@@ -394,6 +395,8 @@ export const mutationKeys = {
   // ==================== Messages ====================
   messages: {
     send: ['messages', 'send'] as const,
+    sendTo: (conversationId: string) =>
+      [...mutationKeys.messages.send, conversationId] as const,
     delete: (messageId: string) => ['messages', 'delete', messageId] as const,
   },
 } as const;

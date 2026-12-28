@@ -7,14 +7,16 @@ import { ErrorFallback } from '../error-fallback';
 import { CommentItem } from './comment-item';
 import { Button } from '../ui/button';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CommentListProps {
   postId: string;
   ownerPostId: string;
   rootType: RootType;
+  className?: string;
 }
 
-export const CommentList = ({ postId, ownerPostId ,rootType }: CommentListProps) => {
+export const CommentList = ({ postId, ownerPostId, rootType, className }: CommentListProps) => {
   const {
     data,
     isLoading,
@@ -53,9 +55,9 @@ export const CommentList = ({ postId, ownerPostId ,rootType }: CommentListProps)
   }
 
   return (
-    <div className="space-y-3 w-full">
+    <div className={cn('flex w-full flex-col gap-3', className)}>
       {rootComments.length === 0 ? (
-        <div className="w-full rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center text-sm text-gray-500">
+        <div className="my-auto w-full rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center text-sm text-gray-500">
           Chưa có bình luận nào. Hãy là người đầu tiên bình luận nhé!
         </div>
       ) : (

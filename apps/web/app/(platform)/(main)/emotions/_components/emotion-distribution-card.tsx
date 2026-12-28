@@ -135,19 +135,19 @@ export const EmotionDistributionCard = () => {
 
   if (distributionQuery.isError) {
     return (
-      <Card className="rounded-[28px] border-rose-200 bg-rose-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+      <Card className="rounded-[28px] border-rose-200 bg-rose-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-rose-900 dark:bg-rose-950/40">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-rose-700">
+          <CardTitle className="text-lg font-semibold text-rose-700 dark:text-rose-300">
             Phân bố cảm xúc
           </CardTitle>
-          <p className="text-sm text-rose-700/80">
+          <p className="text-sm text-rose-700/80 dark:text-rose-300/90">
             Không thể tải dữ liệu phân bố ở thời điểm này.
           </p>
         </CardHeader>
         <CardContent>
           <Button
             variant="outline"
-            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100"
+            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
             onClick={() => distributionQuery.refetch()}
           >
             Tải lại phân bố
@@ -203,7 +203,7 @@ export const EmotionDistributionCard = () => {
   }
 
   return (
-    <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+    <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -262,10 +262,10 @@ export const EmotionDistributionCard = () => {
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
                   Cảm xúc nổi bật
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-slate-900">
+                <div className="mt-2 flex items-center gap-2 text-slate-900 dark:text-slate-100">
                   <span className="text-3xl" aria-hidden>
                     {dominant?.emoji ?? '🙂'}
                   </span>
@@ -274,7 +274,7 @@ export const EmotionDistributionCard = () => {
                       {dominant?.shortLabel ?? 'Trung tính'}
                     </p>
                     {dominant && (
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm text-slate-600 dark:text-slate-400">
                         {formatPercentage(dominant.percent, {
                           source: 'percent',
                         })}
@@ -292,8 +292,8 @@ export const EmotionDistributionCard = () => {
                 key={row.emotion}
                 className={`flex items-center justify-between rounded-2xl border px-4 py-3 transition ${
                   row.dominant
-                    ? 'border-sky-200 bg-sky-50/80 shadow-[0_14px_28px_-22px_rgba(14,165,233,0.4)]'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-sky-200 bg-sky-50/80 shadow-[0_14px_28px_-22px_rgba(14,165,233,0.4)] dark:border-sky-800 dark:bg-sky-950/55'
+                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -301,7 +301,7 @@ export const EmotionDistributionCard = () => {
                     className="h-3.5 w-3.5 rounded-full"
                     style={{ backgroundColor: row.color }}
                   />
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                     <span className="mr-1" aria-hidden>
                       {row.emoji}
                     </span>
@@ -309,13 +309,13 @@ export const EmotionDistributionCard = () => {
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
                     {formatPercentage(row.percent, { source: 'percent' })}
                   </span>
                   {row.dominant && (
                     <Badge
                       variant="outline"
-                      className="border-sky-200 bg-white text-sky-700"
+                      className="border-sky-200 bg-white text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"
                     >
                       <Crown className="mr-1 h-3 w-3" /> Nổi bật
                     </Badge>

@@ -58,13 +58,15 @@ const getFeedbackTone = (feedback: FeedbackResponseDto) =>
     ? {
         label: 'Khớp dự đoán',
         icon: CheckCircle2,
-        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+        className:
+          'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
         markerClassName: 'bg-emerald-500',
       }
     : {
         label: 'Chưa khớp',
         icon: XCircle,
-        className: 'border-rose-200 bg-rose-50 text-rose-700',
+        className:
+          'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
         markerClassName: 'bg-rose-500',
       };
 
@@ -136,21 +138,21 @@ const EmotionFeedbackItem = ({
                   {tone.label}
                 </Badge>
                 {relativeTime ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <Clock3 className="h-3.5 w-3.5" />
                     {relativeTime}
                   </span>
                 ) : null}
               </div>
 
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                 Phản hồi cho kết quả phân tích hiện tại
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
               Model {feedback.modelVersion}
             </span>
           </div>
@@ -169,7 +171,7 @@ const EmotionFeedbackItem = ({
 
           <Badge
             variant="outline"
-            className="rounded-full border-slate-200 bg-white text-slate-600"
+            className="rounded-full border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
           >
             <ThumbsUp className="mr-1 h-3.5 w-3.5" />
             Độ tin cậy {confidence}
@@ -178,7 +180,7 @@ const EmotionFeedbackItem = ({
           {expectedLabel ? (
             <Badge
               variant="outline"
-              className="rounded-full border-slate-200 bg-slate-50 text-slate-600"
+              className="rounded-full border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
             >
               Thực tế: {expectedEmoji} {expectedLabel}
             </Badge>
@@ -214,8 +216,8 @@ const EmotionFeedbackList = ({
 
   if (isError) {
     return (
-      <Card className="rounded-2xl border-rose-200/80 bg-rose-50/40 shadow-none">
-        <CardContent className="flex flex-col gap-4 p-4 text-sm text-rose-700 sm:flex-row sm:items-start sm:p-5">
+      <Card className="rounded-2xl border-rose-200/80 bg-rose-50/40 shadow-none dark:border-rose-900 dark:bg-rose-950/40">
+        <CardContent className="flex flex-col gap-4 p-4 text-sm text-rose-700 sm:flex-row sm:items-start sm:p-5 dark:text-rose-300">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1 space-y-3">
             <p>{errorMessage || 'Đã có lỗi xảy ra khi tải phản hồi.'}</p>
@@ -224,7 +226,7 @@ const EmotionFeedbackList = ({
                 variant="outline"
                 size="sm"
                 onClick={onRetry}
-                className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+                className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
               >
                 <RefreshCcw className="mr-2 h-4 w-4" />
                 Thử lại
@@ -238,14 +240,14 @@ const EmotionFeedbackList = ({
 
   if (feedbacks.length === 0) {
     return (
-      <div className="flex min-h-60 flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center shadow-none">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
+      <div className="flex min-h-60 flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center shadow-none dark:border-slate-700 dark:bg-slate-950/60">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm dark:bg-slate-800">
           <MessageCircle className="h-5 w-5 text-slate-400" />
         </div>
-        <h3 className="text-sm font-semibold text-slate-900">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Chưa có phản hồi nào
         </h3>
-        <p className="mt-1 max-w-md text-sm text-slate-500">
+        <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
           Gửi phản hồi đầu tiên để giúp hệ thống hiểu rõ hơn mức độ chính xác
           của kết quả phân tích.
         </p>
@@ -407,7 +409,7 @@ const EmotionFeedbackForm = ({ summary }: { summary: AnalysisSummaryDto }) => {
           )}
         </Button>
 
-        <p className="text-xs leading-5 text-slate-500">
+        <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
           Phản hồi của bạn chỉ ghi nhận mức độ đúng/sai của dự đoán hiện tại.
         </p>
       </CardContent>
@@ -437,7 +439,7 @@ export const EmotionFeedbackSection = ({
     <section id="emotion-feedback" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-sm font-semibold uppercase tracking-wide text-sky-600">
+          <p className="text-sm font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-400">
             Feedback section
           </p>
           <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
@@ -451,7 +453,7 @@ export const EmotionFeedbackSection = ({
 
         <Badge
           variant="outline"
-          className="rounded-full border-slate-200 bg-white px-3 py-1.5 text-slate-700"
+          className="rounded-full border-slate-200 bg-white px-3 py-1.5 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
           {feedbackStats.total.toLocaleString('vi-VN')} phản hồi
         </Badge>
@@ -460,28 +462,28 @@ export const EmotionFeedbackSection = ({
       <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
         <EmotionFeedbackForm summary={summary} />
 
-        <Card className="rounded-3xl border-slate-200/70 bg-white shadow-sm">
-          <CardHeader className="space-y-1 border-b border-slate-100 bg-slate-50/40">
+        <Card className="rounded-3xl border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <CardHeader className="space-y-1 border-b border-slate-100 bg-slate-50/40 dark:border-slate-800 dark:bg-slate-950/50">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-base font-semibold text-slate-900">
+                <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Danh sách phản hồi
                 </CardTitle>
-                <CardDescription className="text-sm text-slate-500">
+                <CardDescription className="text-sm text-slate-500 dark:text-slate-400">
                   Các đánh giá đã được ghi nhận cho đối tượng hiện tại.
                 </CardDescription>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <Badge
                   variant="secondary"
-                  className="rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-50"
+                  className="rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
                 >
                   Đúng {feedbackStats.accurate}
                 </Badge>
                 <Badge
                   variant="secondary"
-                  className="rounded-full bg-rose-50 text-rose-700 hover:bg-rose-50"
+                  className="rounded-full bg-rose-50 text-rose-700 hover:bg-rose-50 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/50"
                 >
                   Chưa đúng {feedbackStats.inaccurate}
                 </Badge>

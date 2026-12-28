@@ -4,7 +4,6 @@ import {
   Users,
   FileText,
   UsersRound,
-  Settings,
   Brain,
   Music,
 } from 'lucide-react';
@@ -57,12 +56,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     title: 'Quản lý nhạc',
     url: '/admin/musics',
     icon: Music,
-    roles: ['admin'],
-  },
-  {
-    title: 'Cài đặt hệ thống',
-    url: '/admin/settings',
-    icon: Settings,
     roles: ['admin'],
   },
 ];

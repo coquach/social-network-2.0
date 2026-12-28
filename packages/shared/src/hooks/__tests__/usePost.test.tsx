@@ -2,34 +2,32 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { usePost, useCreatePost } from '../usePost';
+import { usePost, useCreatePost, useDeletePost, useGroupPosts } from '../usePost';
 import { postService } from '../../api/services/post.service';
-import { Audience } from '../../types/enums';
+import { Audience, PostGroupStatus } from '../../types/enums';
+import { queryKeys } from '../query-keys';
 
-vi.mock('../../api/services/post.service', () => ({
-  postService: {
-    getPost: vi.fn(),
-    createPost: vi.fn(),
-  },
-}));
+const api = vi.hoisted(() => ({ getCursorPage: vi.fn(), delete: vi.fn() }));
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-    },
-  });
-  return ({ children }: { children: React.ReactNode }) => (
+vi.mock('../../api/client', () => ({ getApiClient: () => api }));
+vi.mock('../../api/services/post.service', async (importOriginal) => {
+  const { postService } = await importOriginal<typeof import('../../api/services/post.service')>();
+  return { postService: { ...postService, getPost: vi.fn(), createPost: vi.fn() } };
+});
+
+const createQueryClient = () => new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
+
+const createWrapper = (queryClient = createQueryClient()) =>
+  ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       {children}
     </QueryClientProvider>
   );
-};
 
 describe('usePost hook', () => {
   beforeEach(() => {
@@ -73,5 +71,56 @@ describe('usePost hook', () => {
       content: 'New Post',
       audience: Audience.PUBLIC,
     });
+  });
+
+  it('uses the group post ID for deletion and refreshes the published list', async () => {
+    const remainingPosts = [
+      { postId: 'snapshot-post' },
+      { id: 'ordinary-post' },
+      { _id: 'legacy-post' },
+    ];
+    const remainingIds = ['snapshot-post', 'ordinary-post', 'legacy-post'];
+    api.getCursorPage
+      .mockResolvedValueOnce({
+        data: [{ id: 'group-entry', postId: 'target-post' }, ...remainingPosts, {}],
+        hasNextPage: false,
+      })
+      .mockResolvedValueOnce({ data: remainingPosts, hasNextPage: false });
+    api.delete.mockResolvedValueOnce(undefined);
+
+    const { result } = renderHook(() => ({
+      posts: useGroupPosts('group', { status: PostGroupStatus.PUBLISHED }),
+      deletion: useDeletePost(),
+    }), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.posts.isSuccess).toBe(true));
+    const posts = result.current.posts.data?.pages[0].data ?? [];
+    expect(posts.map((post) => post.id)).toEqual(['target-post', ...remainingIds]);
+
+    await act(async () => {
+      await result.current.deletion.mutateAsync(posts[0].id);
+    });
+
+    expect(api.delete).toHaveBeenCalledWith('/posts/target-post');
+    await waitFor(() => {
+      const ids = result.current.posts.data?.pages[0].data.map((post) => post.id);
+      expect(ids).toEqual(remainingIds);
+    });
+    expect(api.getCursorPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the cached group post when deletion fails', async () => {
+    const queryClient = createQueryClient();
+    const key = [...queryKeys.posts.byGroup('group'), PostGroupStatus.PUBLISHED];
+    const cachedPosts = { pages: [{ data: [{ id: 'target-post' }] }], pageParams: [undefined] };
+    queryClient.setQueryData(key, cachedPosts);
+    api.delete.mockRejectedValueOnce(new Error('Delete failed'));
+    const { result } = renderHook(() => useDeletePost(), { wrapper: createWrapper(queryClient) });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync('target-post')).rejects.toThrow('Delete failed');
+    });
+
+    expect(queryClient.getQueryData(key)).toEqual(cachedPosts);
   });
 });

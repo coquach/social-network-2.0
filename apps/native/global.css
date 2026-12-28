@@ -18,6 +18,7 @@
   --color-app-muted-fg: var(--muted);
   --color-app-muted-fg-dark: #8fb2c8;
   --color-app-primary: var(--accent);
+  --color-app-primary-strong: #027cb8;
   --color-app-primary-dark: #22d3ee;
   --color-app-primary-fg: var(--accent-foreground);
   --color-app-primary-fg-dark: #083344;

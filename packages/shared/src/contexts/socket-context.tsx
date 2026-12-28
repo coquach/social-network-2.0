@@ -2,7 +2,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '../hooks/query-keys';
+import { mutationKeys, queryKeys } from '../hooks/query-keys';
+import type { MessageDTO } from '../types/message.types';
 
 export interface SocketProviderProps {
   children: React.ReactNode;
@@ -62,9 +63,12 @@ export const SocketProvider = ({ children, url, getToken }: SocketProviderProps)
     });
 
     // Realtime event listeners to mutate cache
-    const handleNewMessage = (payload: any) => {
-      const convId = payload?.conversationId || payload?.message?.conversationId;
-      if (convId) {
+    const handleNewMessage = (payload: MessageDTO | { message: MessageDTO }) => {
+      const message = payload && ('message' in payload ? payload.message : payload);
+      const convId = message?.conversationId;
+      if (convId && (!message._id || !queryClient.isMutating({
+        mutationKey: mutationKeys.messages.sendTo(convId),
+      }))) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.messages.list(convId),
         });
