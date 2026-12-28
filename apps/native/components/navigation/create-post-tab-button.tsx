@@ -31,14 +31,13 @@ export function CreatePostTabButton({
 
   const haloStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 1], [0.8, 1]),
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 1.12]) }],
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 1.05]) }],
   }));
 
   const buttonStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: interpolate(progress.value, [0, 1], [0, -6]) },
-      { scale: interpolate(progress.value, [0, 1], [1, 1.07]) },
-      { rotate: `${interpolate(progress.value, [0, 1], [0, 4])}deg` },
+      { translateY: interpolate(progress.value, [0, 1], [0, -2]) },
+      { scale: interpolate(progress.value, [0, 1], [1, 1.04]) },
     ],
   }));
 
@@ -49,40 +48,37 @@ export function CreatePostTabButton({
   }));
 
   return (
-    <View className="-mt-7 items-center justify-start">
-      <View className="h-18 w-18 items-center justify-center">
-        <Animated.View
-          style={haloStyle}
-          className="absolute h-18 w-18 rounded-full bg-app-primary/12 dark:bg-app-primary-dark/16"
-        />
-        <Animated.View
-          style={haloStyle}
-          className="absolute h-14.5 w-14.5 rounded-[22px] border border-white/50 bg-white/65 dark:border-slate-200/10 dark:bg-slate-950/18"
-        />
-        <Animated.View style={buttonStyle}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tạo bài viết"
-            onPress={onPress}
-            onLongPress={onLongPress}
-            disabled={isActive}
-            className="h-15.5 w-15.5 items-center justify-center rounded-3xl bg-app-primary dark:bg-app-primary-dark"
-            style={{
-              boxShadow: isActive
-                ? '0 22px 46px rgba(14, 165, 233, 0.42)'
-                : '0 16px 30px rgba(14, 165, 233, 0.28)',
-            }}
-          >
-            <Animated.View style={iconStyle}>
-              <Ionicons name="add" size={26} color="#ffffff" />
-            </Animated.View>
-          </Pressable>
-        </Animated.View>
-        <Animated.View
-          style={haloStyle}
-          className="absolute bottom-3.5 right-3 h-2.5 w-2.5 rounded-full bg-white/80"
-        />
-      </View>
+    <View className="items-center justify-center" style={{ width: 52, height: 52 }}>
+      <Animated.View
+        pointerEvents="none"
+        style={[{ width: 52, height: 52 }, haloStyle]}
+        className="absolute rounded-full bg-app-primary/12 dark:bg-app-primary-dark/16"
+      />
+      <Animated.View style={buttonStyle}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tạo bài viết"
+          onPress={onPress}
+          onLongPress={onLongPress}
+          disabled={isActive}
+          className="items-center justify-center bg-app-primary dark:bg-app-primary-dark"
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 18,
+            boxShadow: '0 4px 10px rgba(14, 165, 233, 0.28)',
+          }}
+        >
+          <Animated.View style={iconStyle}>
+            <Ionicons name="add" size={22} color="#ffffff" />
+          </Animated.View>
+          <View
+            pointerEvents="none"
+            className="absolute rounded-full bg-white/80"
+            style={{ width: 6, height: 6, bottom: 6, right: 6 }}
+          />
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }

@@ -7,11 +7,13 @@ import {
 } from '@repo/shared';
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import { toPostSnapshot } from '~/components/newfeeds/feed/feed-mappers';
 import { FeedList } from '~/components/newfeeds/feed/feed-list';
 import { GroupHeader } from '~/components/groups/group-header';
+import { getTabBarContentPadding } from '~/components/navigation/tab-bar-layout';
 import { useTabBarAutoHide } from '~/components/navigation/use-tab-bar-auto-hide';
 import { PostCardFull } from '~/components/post/post-card-full';
 import { AppHeader } from '~/components/ui/app-header';
@@ -24,23 +26,28 @@ function GroupCreatePostEntry({ groupId }: { groupId: string }) {
   const { data: currentUser } = useCurrentUser();
 
   return (
-    <View className="mt-4 overflow-hidden rounded-3xl bg-app-surface dark:bg-app-surface-dark px-4 py-4">
+    <View className="rounded-[28px] bg-app-surface p-3 dark:bg-app-surface-dark sm:p-4">
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 overflow-hidden rounded-full bg-slate-200">
-          <Image
-            source={{ uri: currentUser?.avatarUrl || 'https://via.placeholder.com/150' }}
-            className="h-full w-full"
-          />
+        <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark">
+          {currentUser?.avatarUrl ? (
+            <Image source={{ uri: currentUser.avatarUrl }} className="h-full w-full" />
+          ) : (
+            <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">
+              {currentUser?.firstName?.trim().charAt(0).toUpperCase() || '?'}
+            </Text>
+          )}
         </View>
         <TouchableOpacity
           onPress={() => open(groupId)}
-          className="flex-1 h-10 flex-row items-center rounded-full bg-slate-100 px-4 dark:bg-slate-800"
+          className="min-h-11 flex-1 flex-row items-center rounded-full bg-app-surface-elevated px-4 py-2 dark:bg-app-surface-elevated-dark"
         >
-          <Text className="text-slate-500 dark:text-slate-400">Bạn viết gì đi...</Text>
+          <Text className="text-app-muted-fg dark:text-app-muted-fg-dark">Bạn viết gì đi...</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Đăng ảnh trong nhóm"
           onPress={() => open(groupId)}
-          className="h-10 w-10 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-900/30"
+          className="h-11 w-11 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-900/30"
         >
           <Ionicons name="images" size={20} color="#0ea5e9" />
         </TouchableOpacity>
@@ -51,6 +58,7 @@ function GroupCreatePostEntry({ groupId }: { groupId: string }) {
 
 export default function GroupDetailScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const insets = useSafeAreaInsets();
   const { handleScroll } = useTabBarAutoHide();
 
   const { data: group, isLoading: isGroupLoading, isError: isGroupError } = useGroup(groupId ?? '');
@@ -109,11 +117,14 @@ export default function GroupDetailScreen() {
         listHeaderComponent={
           <View>
             <AppHeader title="Chi tiết nhóm" subtitle="Cập nhật thảo luận và hoạt động nhóm" variant="bordered" />
-            <GroupHeader group={group} />
-            <GroupCreatePostEntry groupId={group.id} />
+            <View className="gap-2.5 px-4 py-2.5">
+              <GroupHeader group={group} />
+              <GroupCreatePostEntry groupId={group.id} />
+            </View>
           </View>
         }
-        contentContainerStyle={{ paddingBottom: 110, paddingTop: 0, paddingHorizontal: 12 }}
+        bodyHorizontalPadding={16}
+        contentContainerStyle={{ paddingBottom: getTabBarContentPadding(insets.bottom) }}
         emptyText="Nhóm này chưa có bài viết nào."
         estimatedItemSize={420}
         getItemType={() => 'post'}

@@ -25,7 +25,7 @@ export default function PostInterceptingModal({ params }: { params: Promise<{ po
         <VisuallyHidden>
           <DialogTitle>Chi tiết bài viết</DialogTitle>
         </VisuallyHidden>
-        <div className="h-[90vh] overflow-y-auto">
+        <div className="h-[85dvh] overflow-y-auto">
           <DetailView 
             type={RootType.POST} 
             post={post} 

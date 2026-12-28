@@ -46,7 +46,7 @@ export function MusicRecommendationModal({
                 className={`flex-row items-center gap-3 rounded-2xl border px-3 py-2 ${
                   isActive
                     ? 'border-app-primary/50 bg-app-primary/10'
-                    : 'border-app-border/70 bg-app-background dark:border-app-border-dark/70 dark:bg-app-background-dark'
+                    : 'border-app-border/70 bg-app-bg dark:border-app-border-dark/70 dark:bg-app-bg-dark'
                 }`}
               >
                 <Image

@@ -28,7 +28,7 @@ import {
 } from '../utils/media-validation';
 import { queryConfigs } from '../utils/query-configs';
 import { getRecommendedUploadBatchOptions } from '../utils/upload.utils';
-import { queryKeys } from './query-keys';
+import { mutationKeys, queryKeys } from './query-keys';
 
 const toAttachmentMimeType = (type: MediaType, mimeType?: string) => {
   if (mimeType?.trim()) {
@@ -55,6 +55,9 @@ const toAttachmentMimeType = (type: MediaType, mimeType?: string) => {
  * Messages are typically sorted in reverse chronological order (newest first)
  */
 export const useMessages = (conversationId: string, params?: QueryParams) => {
+  const queryClient = useQueryClient();
+  const canRefetch = () => !queryClient.isMutating({ mutationKey: mutationKeys.messages.sendTo(conversationId) });
+
   return useInfiniteQuery<CursorPageResponse<MessageDTO>>({
     queryKey: [...queryKeys.messages.list(conversationId), params ?? {}] as const,
     queryFn: async ({ pageParam }) => {
@@ -68,6 +71,8 @@ export const useMessages = (conversationId: string, params?: QueryParams) => {
     initialPageParam: undefined,
     enabled: !!conversationId,
     ...queryConfigs.realtime,
+    refetchOnWindowFocus: canRefetch,
+    refetchOnReconnect: canRefetch,
   });
 };
 
@@ -100,7 +105,10 @@ export const useSendMessage = (conversationId: string) => {
     CreateMessageInput & { uploadFiles?: UploadableFile[] },
     { tempId: string; conversationId: string }
   >({
+    mutationKey: mutationKeys.messages.sendTo(conversationId),
     onMutate: async ({ content, uploadFiles, replyTo }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.messages.list(conversationId) });
+
       // Generate temporary ID for optimistic message
       const tempId = `temp:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const now = new Date();
@@ -259,17 +267,19 @@ export const useSendMessage = (conversationId: string) => {
             };
           }
 
-          // Replace temp message in-place while preserving stable clientTempId key
+          const confirmedMessage = { ...newMessage, clientTempId: context?.tempId };
+          const hasOptimisticMessage = firstPage.data.some((message) => message._id === context?.tempId);
+
           return {
             ...old,
             pages: [
               {
                 ...firstPage,
-                data: firstPage.data.map((msg) =>
-                  msg._id === context?.tempId
-                    ? { ...newMessage, clientTempId: context?.tempId }
-                    : msg
-                ),
+                data: hasOptimisticMessage
+                  ? firstPage.data.map((message) =>
+                      message._id === context?.tempId ? confirmedMessage : message,
+                    )
+                  : [confirmedMessage, ...firstPage.data],
               },
               ...old.pages.slice(1),
             ],

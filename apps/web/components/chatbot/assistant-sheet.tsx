@@ -227,6 +227,7 @@ export function AssistantSheet() {
     isSyncingHistory,
     isClearing,
     error,
+    isHistoryError,
     retryHistory,
     resetError,
     updateProposalStatus,
@@ -625,24 +626,31 @@ export function AssistantSheet() {
               <div className="flex shrink-0 items-center justify-between border-b border-destructive/20 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
                 <div className="flex items-center gap-2">
                   <AlertCircle size={15} />
-                  <span>Không thể tải lịch sử trò chuyện.</span>
+                  <span>
+                    {isHistoryError
+                      ? 'Không thể tải lịch sử trò chuyện.'
+                      : 'Không thể hoàn tất yêu cầu với trợ lý.'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void retryHistory()}
-                    className="font-medium underline hover:no-underline cursor-pointer"
-                  >
-                    Thử lại
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => resetError()}
-                    className="hover:opacity-75 cursor-pointer"
-                    aria-label="Bỏ qua"
-                  >
-                    ✕
-                  </button>
+                  {isHistoryError ? (
+                    <button
+                      type="button"
+                      onClick={() => void retryHistory()}
+                      className="font-medium underline hover:no-underline cursor-pointer"
+                    >
+                      Thử lại
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => resetError()}
+                      className="hover:opacity-75 cursor-pointer"
+                      aria-label="Bỏ qua"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               </div>
             )}

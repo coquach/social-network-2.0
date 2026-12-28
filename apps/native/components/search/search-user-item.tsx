@@ -60,9 +60,9 @@ function SearchUserItemComponent({ user, onPress }: Props) {
             </Text>
 
             {/* Email */}
-            <View className="mt-1 self-start rounded-full bg-app-accent/10 px-2 py-0.5 dark:bg-app-accent/15">
+            <View className="mt-1 self-start rounded-full bg-app-primary/10 px-2 py-0.5 dark:bg-app-primary-dark/15">
               <Text
-                className="text-[12px] font-medium tracking-wide text-app-accent"
+                className="text-[12px] font-medium tracking-wide text-sky-700 dark:text-app-primary-dark"
                 numberOfLines={1}
               >
                 {userEmail}

@@ -9,6 +9,7 @@ import PostHeader from '@/components/post/post-header';
 import PostStats from '@/components/post/post-stats';
 import { cn } from '@/lib/utils';
 import { TextCollapse } from '@/components/text-collapse';
+import Link from 'next/link';
 import { PostDTO, SharePostDTO, PostSnapshotDTO, SharePostSnapshotDTO } from '@repo/shared';
 import { useUser } from '@repo/shared/hooks';
 import { mapPostToSnapshot } from '@/utils/map-post-to-snapshot';
@@ -101,11 +102,10 @@ export function DetailView({ type, post, share, isLoading, isError, isModal }: D
           <div
             className={cn(
               'rounded-2xl overflow-hidden',
-              // mobile: must have height so viewer doesn't collapse
-              'h-[55vh] min-h-80',
-              // lg: full height for 2-column layout
-              'lg:h-auto lg:min-h-[70vh]',
-              !isShare && 'border bg-black flex items-center justify-center'
+              isModal && !isShare
+                ? 'h-[55dvh] lg:h-full'
+                : 'h-[55vh] min-h-80 lg:h-auto lg:min-h-[70vh]',
+              !isShare && 'min-w-0 border bg-black'
             )}
           >
             {isShare && originalPost ? (
@@ -113,7 +113,7 @@ export function DetailView({ type, post, share, isLoading, isError, isModal }: D
                 <SharedPostPreview post={originalPost} />
               </div>
             ) : (
-              <MediaCarousel media={media.map(m => ({ id: m.publicId ?? m.url, url: m.url, type: m.type }))} />
+              <MediaCarousel media={media} />
             )}
           </div>
         )}
@@ -134,6 +134,18 @@ export function DetailView({ type, post, share, isLoading, isError, isModal }: D
               audience={data.audience}
               createdAt={data.createdAt}
             />
+
+            {isModal && !isShare && (
+              <Link
+                href={`/posts/${targetId}`}
+                prefetch={false}
+                target="_blank"
+                rel="noopener"
+                className="mt-2 inline-block text-sm font-medium text-sky-700 underline-offset-4 hover:underline focus-visible:underline"
+              >
+                Mở trang bài viết <span className="sr-only">(trong tab mới)</span>
+              </Link>
+            )}
 
             <div className="mt-3">
               <TextCollapse

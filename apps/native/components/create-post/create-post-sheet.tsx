@@ -7,12 +7,16 @@ import React from 'react';
 import { View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { appThemeColors } from '~/constants/theme';
+import { useAppTheme } from '~/providers/theme-provider';
 
 import { ComposerLayout } from './composer-layout';
 import { CreatePostProvider } from './provider';
 import { useCreatePostModal } from '@repo/shared/store/useCreatePostModal';
 
 export function CreatePostSheet() {
+  const { resolvedTheme } = useAppTheme();
+  const colors = appThemeColors[resolvedTheme];
   const isOpen = useCreatePostModal((state) => state.isOpen);
   const groupId = useCreatePostModal((state) => state.groupId);
   const close = useCreatePostModal((state) => state.close);
@@ -58,7 +62,7 @@ export function CreatePostSheet() {
   );
 
   const content = (
-    <View className="flex-1 bg-app-background dark:bg-app-background-dark">
+    <View className="flex-1 bg-app-bg dark:bg-app-bg-dark">
       <CreatePostProvider groupId={groupId}>
         <ComposerLayout onClose={close} />
       </CreatePostProvider>
@@ -81,8 +85,8 @@ export function CreatePostSheet() {
       enableDynamicSizing={false}
       animationConfigs={animationConfigs}
       backdropComponent={renderBackdrop}
-      handleIndicatorStyle={{ backgroundColor: '#94a3b8' }}
-      backgroundStyle={{ borderRadius: 0 }}
+      handleIndicatorStyle={{ backgroundColor: colors.mutedForeground }}
+      backgroundStyle={{ borderRadius: 0, backgroundColor: colors.background }}
       onChange={(index) => {
         if (index < 0) {
           close();

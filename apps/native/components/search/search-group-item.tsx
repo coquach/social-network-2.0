@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import type { GroupSummaryDTO } from '@repo/shared';
+import { appThemeColors } from '~/constants/theme';
+import { useAppTheme } from '~/providers/theme-provider';
 
 type Props = {
   group: GroupSummaryDTO;
@@ -12,6 +14,8 @@ type Props = {
 
 function SearchGroupItemComponent({ group, onPress }: Props) {
   const router = useRouter();
+  const { resolvedTheme } = useAppTheme();
+  const colors = appThemeColors[resolvedTheme];
 
   const handlePress = React.useCallback(() => {
     onPress?.(group);
@@ -73,24 +77,24 @@ function SearchGroupItemComponent({ group, onPress }: Props) {
             {/* Meta */}
             <View className="mt-1 flex-row flex-wrap items-center gap-2">
               {/* Privacy */}
-              <View className="flex-row items-center gap-1 rounded-full bg-app-accent/10 px-2.5 py-1 dark:bg-app-accent/15">
+              <View className="flex-row items-center gap-1 rounded-full bg-app-primary/10 px-2.5 py-1 dark:bg-app-primary-dark/15">
                 <Ionicons
                   name={privacy.icon}
                   size={12}
-                  color="rgb(var(--color-app-accent))"
+                  color={resolvedTheme === 'dark' ? colors.primary : '#0369a1'}
                 />
 
-                <Text className="text-[11px] font-medium text-app-accent">
+                <Text className="text-[11px] font-medium text-sky-700 dark:text-app-primary-dark">
                   {privacy.label}
                 </Text>
               </View>
 
               {/* Members */}
-              <View className="flex-row items-center gap-1 rounded-full bg-app-muted/10 px-2.5 py-1 dark:bg-app-muted/10">
+              <View className="flex-row items-center gap-1 rounded-full bg-app-surface-elevated px-2.5 py-1 dark:bg-app-surface-elevated-dark">
                 <Ionicons
                   name="people-outline"
                   size={12}
-                  color="rgb(var(--color-app-muted-fg))"
+                  color={colors.mutedForeground}
                 />
 
                 <Text className="text-[11px] font-medium text-app-muted-fg dark:text-app-muted-fg-dark">

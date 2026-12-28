@@ -3,8 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Spinner } from 'heroui-native/spinner';
 import React, { useMemo } from 'react';
-import { Dimensions, Pressable, RefreshControl, ScrollView, Text, View, TouchableOpacity } from 'react-native';
+import { Dimensions, Pressable, RefreshControl, Text, View, TouchableOpacity } from 'react-native';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +18,11 @@ import {
 import { EmotionInsightTone, EmotionLabel } from '@repo/shared/types/emotion.types';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import {
+  ASSISTANT_FAB_SIZE,
+  getAssistantFabBottomOffset,
+} from '~/components/navigation/tab-bar-layout';
+import { useTabBarAutoHide } from '~/components/navigation/use-tab-bar-auto-hide';
 import { RecommendedMusicSection } from '~/components/newfeeds/recommended-music-section';
 
 const { width } = Dimensions.get('window');
@@ -48,6 +54,7 @@ const getToneColor = (tone: EmotionInsightTone) => {
 export default function SentimentDashboard() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { handleScroll } = useTabBarAutoHide();
   const { data: summary, isLoading: loadingSummary, refetch: refetchSummary } = useEmotionDashboardSummary();
   const { data: insights, isLoading: loadingInsights, refetch: refetchInsights } = useEmotionDashboardInsights();
   const { data: distribution, isLoading: loadingDist, refetch: refetchDist } = useEmotionDashboardDistribution({
@@ -156,9 +163,13 @@ const getInsightTypeLabel = (type: string) => {
   };
 
   return (
-    <View className="flex-1 bg-[#f8fafc] dark:bg-[#0f172a]">
-      <ScrollView
+    <View className="flex-1 bg-[#f8fafc] dark:bg-[#0f172a]" style={{ paddingTop: insets.top }}>
+      <Animated.ScrollView
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
@@ -167,8 +178,8 @@ const getInsightTypeLabel = (type: string) => {
           />
         }
         contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom + 110, 130),
-          paddingTop: insets.top + 20,
+          paddingBottom: getAssistantFabBottomOffset(insets.bottom, true) + ASSISTANT_FAB_SIZE + 8,
+          paddingTop: 20,
         }}
       >
         {/* HEADER */}
@@ -545,7 +556,7 @@ const getInsightTypeLabel = (type: string) => {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }

@@ -24,7 +24,7 @@ export const EmotionInsightsCard = () => {
 
   if (insightsQuery.isLoading) {
     return (
-      <Card className="rounded-3xl border-slate-200/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+      <Card className="rounded-3xl border-slate-200/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-slate-800 dark:bg-slate-900">
         <CardHeader>
           <Skeleton className="h-5 w-36" />
           <Skeleton className="mt-2 h-4 w-52" />
@@ -40,19 +40,19 @@ export const EmotionInsightsCard = () => {
 
   if (insightsQuery.isError) {
     return (
-      <Card className="rounded-3xl border-rose-200 bg-rose-50/60 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+      <Card className="rounded-3xl border-rose-200 bg-rose-50/60 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-rose-900 dark:bg-rose-950/40">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-rose-700">
+          <CardTitle className="text-lg font-semibold text-rose-700 dark:text-rose-300">
             Gợi ý hành động
           </CardTitle>
-          <p className="text-sm text-rose-700/80">
+          <p className="text-sm text-rose-700/80 dark:text-rose-300/90">
             Không thể tải dữ liệu insight ở thời điểm này.
           </p>
         </CardHeader>
         <CardContent>
           <Button
             variant="outline"
-            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100"
+            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
             onClick={() => insightsQuery.refetch()}
           >
             Tải lại insight
@@ -107,7 +107,7 @@ export const EmotionInsightsCard = () => {
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {item.message}
                   </p>
                 </div>
@@ -122,7 +122,7 @@ export const EmotionInsightsCard = () => {
           );
         })}
 
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
           <AlertTriangle className="h-4 w-4 text-slate-500" />
           Insight chỉ mang tính định hướng, không thay thế chẩn đoán chuyên môn.
         </div>

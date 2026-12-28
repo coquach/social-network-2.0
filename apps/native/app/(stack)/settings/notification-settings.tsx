@@ -62,7 +62,7 @@ export default function NotificationSettingsScreen() {
           ) : (
             <View className="gap-6 pb-10">
               <View className="gap-2">
-                <Text className="ml-2 text-[13px] font-bold text-app-fg-muted dark:text-app-fg-muted-dark uppercase tracking-wider">
+                <Text className="ml-2 text-[13px] font-bold text-app-muted-fg dark:text-app-muted-fg-dark uppercase tracking-wider">
                   Trò chuyện & Cuộc gọi
                 </Text>
                 <AppCard className="rounded-3xl p-2">
@@ -91,7 +91,7 @@ export default function NotificationSettingsScreen() {
               </View>
 
               <View className="gap-2">
-                <Text className="ml-2 text-[13px] font-bold text-app-fg-muted dark:text-app-fg-muted-dark uppercase tracking-wider">
+                <Text className="ml-2 text-[13px] font-bold text-app-muted-fg dark:text-app-muted-fg-dark uppercase tracking-wider">
                   Tương tác xã hội
                 </Text>
                 <AppCard className="rounded-3xl p-2">
@@ -120,7 +120,7 @@ export default function NotificationSettingsScreen() {
               </View>
               
               <View className="gap-2">
-                <Text className="ml-2 text-[13px] font-bold text-app-fg-muted dark:text-app-fg-muted-dark uppercase tracking-wider">
+                <Text className="ml-2 text-[13px] font-bold text-app-muted-fg dark:text-app-muted-fg-dark uppercase tracking-wider">
                   Chế độ không làm phiền
                 </Text>
                 <AppCard className="rounded-3xl p-2">

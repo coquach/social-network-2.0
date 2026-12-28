@@ -23,36 +23,36 @@ export const getInsightToneStyles = (
 } => {
   if (tone === 'critical') {
     return {
-      card: 'bg-rose-50/70 border-rose-100',
-      leftBorder: 'border-l-rose-500',
-      iconWrap: 'bg-rose-100 text-rose-700',
-      toneBadge: 'border-rose-200 bg-rose-100 text-rose-700',
+      card: 'bg-rose-50/70 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900',
+      leftBorder: 'border-l-rose-500 dark:border-l-rose-500',
+      iconWrap: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300',
+      toneBadge: 'border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-800 dark:bg-rose-900/60 dark:text-rose-300',
     };
   }
 
   if (tone === 'warning') {
     return {
-      card: 'bg-amber-50/70 border-amber-100',
-      leftBorder: 'border-l-amber-500',
-      iconWrap: 'bg-amber-100 text-amber-700',
-      toneBadge: 'border-amber-200 bg-amber-100 text-amber-700',
+      card: 'bg-amber-50/70 border-amber-100 dark:bg-amber-950/40 dark:border-amber-900',
+      leftBorder: 'border-l-amber-500 dark:border-l-amber-500',
+      iconWrap: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
+      toneBadge: 'border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-800 dark:bg-amber-900/60 dark:text-amber-300',
     };
   }
 
   if (tone === 'positive') {
     return {
-      card: 'bg-emerald-50/70 border-emerald-100',
-      leftBorder: 'border-l-emerald-500',
-      iconWrap: 'bg-emerald-100 text-emerald-700',
-      toneBadge: 'border-emerald-200 bg-emerald-100 text-emerald-700',
+      card: 'bg-emerald-50/70 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-900',
+      leftBorder: 'border-l-emerald-500 dark:border-l-emerald-500',
+      iconWrap: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+      toneBadge: 'border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300',
     };
   }
 
   return {
-    card: 'bg-slate-50/80 border-slate-200',
-    leftBorder: 'border-l-slate-400',
-    iconWrap: 'bg-slate-200 text-slate-700',
-    toneBadge: 'border-slate-300 bg-slate-200 text-slate-700',
+    card: 'bg-slate-50/80 border-slate-200 dark:bg-slate-950/60 dark:border-slate-800',
+    leftBorder: 'border-l-slate-400 dark:border-l-slate-500',
+    iconWrap: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+    toneBadge: 'border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
   };
 };
 

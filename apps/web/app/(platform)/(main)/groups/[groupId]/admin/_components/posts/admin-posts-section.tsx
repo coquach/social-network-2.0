@@ -165,55 +165,46 @@ export const GroupAdminPostsSection = ({ groupId }: Props) => {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border not-dark:border-sky-100 not-dark:bg-white/95 px-2 py-4 sm:px-4 sm:py-5 shadow-sm dark:bg-card dark:border-border">
-          <Carousel
-            className="w-full h-auto"
-            opts={{
-              align: 'start',
-              loop: false,
-            }}
-          >
-            <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs not-dark:text-slate-500 dark:text-muted-foreground">
-                Vuốt sang trái/phải hoặc dùng nút điều hướng để duyệt từng bài
-                viết.
-              </span>
-              <div className="flex items-center gap-2">
-                <CarouselPrevious className="static h-8 w-8 translate-y-0 not-dark:border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300" />
-                <CarouselNext className="static h-8 w-8 translate-y-0 not-dark:border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300" />
-              </div>
+        <Carousel className="w-full" opts={{ align: 'start', loop: false }}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <span className="text-xs not-dark:text-slate-500 dark:text-muted-foreground">
+              Vuốt sang trái/phải hoặc dùng nút điều hướng để duyệt từng bài
+              viết.
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <CarouselPrevious className="static h-8 w-8 translate-y-0 not-dark:border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300" />
+              <CarouselNext className="static h-8 w-8 translate-y-0 not-dark:border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-400/40 dark:text-sky-400 dark:hover:bg-sky-500/15 dark:hover:text-sky-300" />
             </div>
+          </div>
 
-            <CarouselContent >
-              {allPosts.map((post, idx) => (
-                <CarouselItem
-                  key={
-                    post.postId ??
-                    (post as typeof post & { id?: string }).id ??
-                    idx
-                  }
-                  className="md:basis-full"
+          <CarouselContent>
+            {allPosts.map((post, idx) => (
+              <CarouselItem
+                key={
+                  post.postId ??
+                  (post as typeof post & { id?: string }).id ??
+                  idx
+                }
+              >
+                <ModerationPostSlide groupId={groupId} post={post} />
+              </CarouselItem>
+            ))}
+
+            {/* Sentinel cuối carousel để auto load thêm */}
+            {hasNextPage && (
+              <CarouselItem className="basis-1/2 sm:basis-1/3 flex items-center justify-center">
+                <div
+                  ref={ref}
+                  className="h-8 flex items-center justify-center text-xs text-sky-600/80 dark:text-sky-400"
                 >
-                  <ModerationPostSlide groupId={groupId} post={post} />
-                </CarouselItem>
-              ))}
-
-              {/* Sentinel cuối carousel để auto load thêm */}
-              {hasNextPage && (
-                <CarouselItem className="basis-1/2 sm:basis-1/3 flex items-center justify-center">
-                  <div
-                    ref={ref}
-                    className="h-8 flex items-center justify-center text-xs text-sky-600/80 dark:text-sky-400"
-                  >
-                    {isFetchingNextPage
-                      ? 'Đang tải thêm bài viết...'
-                      : 'Kéo tới đây để tải thêm'}
-                  </div>
-                </CarouselItem>
-              )}
-            </CarouselContent>
-          </Carousel>
-        </div>
+                  {isFetchingNextPage
+                    ? 'Đang tải thêm bài viết...'
+                    : 'Kéo tới đây để tải thêm'}
+                </div>
+              </CarouselItem>
+            )}
+          </CarouselContent>
+        </Carousel>
       )}
     </div>
   );

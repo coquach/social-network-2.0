@@ -32,6 +32,7 @@ import { playbackService } from '~/service/track-player-service';
 TrackPlayer.registerPlaybackService(() => playbackService);
 
 import { AssistantOverlay } from '~/components/chatbot/assistant-overlay';
+import { TabBarVisibilityProvider } from '~/components/navigation/tab-bar-visibility-context';
 import { ModalProvider } from '~/components/providers/modal-provider';
 import { ensureChatThreadNotificationInfrastructure } from '~/lib/notifications/chat-thread-notifications';
 import { CallProvider } from '~/providers/call-provider';
@@ -107,7 +108,9 @@ export default function RootLayout() {
                               <CallRealtimeProvider>
                                 <NativePresenceProvider>
                                   <BottomSheetModalProvider>
-                                    <AppNavigator />
+                                    <TabBarVisibilityProvider>
+                                      <AppNavigator />
+                                    </TabBarVisibilityProvider>
                                   </BottomSheetModalProvider>
                                 </NativePresenceProvider>
                               </CallRealtimeProvider>

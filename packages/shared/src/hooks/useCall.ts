@@ -27,6 +27,7 @@ export function useAcceptCall() {
 
   return useMutation({
     mutationFn: (callId: string) => callService.acceptCall(callId),
+    retry: false,
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.calls.detail(data.id), data);
     },

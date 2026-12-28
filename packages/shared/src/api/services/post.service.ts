@@ -40,6 +40,12 @@ export interface GetGroupPostQueryParams {
   status?: PostGroupStatus;
 }
 
+type GroupPostResponse = Omit<PostDTO, 'id'> & {
+  id?: string;
+  postId?: string;
+  _id?: string;
+};
+
 /**
  * Response for creating post in group (with approval status)
  */
@@ -83,7 +89,18 @@ export const postService = {
     groupId: string,
     params?: GetGroupPostQueryParams,
   ): Promise<CursorPageResponse<PostDTO>> {
-    return getApiClient().getCursorPage(`/groups/${groupId}/posts`, { params });
+    const page = await getApiClient().getCursorPage<GroupPostResponse>(
+      `/groups/${groupId}/posts`,
+      { params },
+    );
+
+    return {
+      ...page,
+      data: page.data.flatMap((post) => {
+        const id = post.postId || post.id || post._id;
+        return id ? [{ ...post, id }] : [];
+      }),
+    };
   },
 
   /**

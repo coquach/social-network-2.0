@@ -1,10 +1,26 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, Image, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 // Sử dụng các hook mới đã được export từ shared
 import { useApproveGroupPost, useRejectGroupPost } from '@repo/shared/hooks';
+import type { PostDTO } from '@repo/shared/types';
+import { PostContent } from '~/components/post/post-content';
+import { useGroupAdminUser } from '~/hooks/use-group-admin-user';
 
-export const ModerationPostSlide = ({ groupId, post }: any) => {
+type ModerationPostSlideProps = {
+    groupId: string;
+    post: PostDTO & { authorName?: string };
+};
+
+export const ModerationPostSlide = ({ groupId, post }: ModerationPostSlideProps) => {
+    const authorName = [post.user?.firstName?.trim(), post.user?.lastName?.trim()]
+        .filter(Boolean)
+        .join(' ');
+    const { displayName, avatarSource } = useGroupAdminUser({
+        userId: post.userId || post.user?.id,
+        name: authorName || post.authorName,
+        avatarUrl: post.user?.avatarUrl,
+    });
     // 1. Khởi tạo các hook mutation mới
     const { mutateAsync: approveMutation, isPending: isApproving } = useApproveGroupPost();
     const { mutateAsync: rejectMutation, isPending: isRejecting } = useRejectGroupPost();
@@ -27,9 +43,8 @@ export const ModerationPostSlide = ({ groupId, post }: any) => {
                     onPress: async () => {
                         try {
                             // 2. Truyền object { postId, groupId } vào mutation đúng như định nghĩa của hook
-                            const resolvedPostId = post.postId ?? post.id ?? post._id;
-                            if (!resolvedPostId) return;
-                            const payload = { postId: resolvedPostId, groupId };
+                            if (!post.id) return;
+                            const payload = { postId: post.id, groupId };
 
                             if (isApprove) {
                                 await approveMutation(payload);
@@ -50,22 +65,21 @@ export const ModerationPostSlide = ({ groupId, post }: any) => {
             {/* Post Preview Area */}
             <View className="p-4 border-b border-slate-50 dark:border-slate-800">
                 <View className="flex-row items-center gap-3 mb-3">
-                    {/* Placeholder cho Avatar người đăng */}
-                    <View className="h-10 w-10 rounded-full bg-slate-200" />
+                    <Image source={avatarSource} className="h-10 w-10 rounded-full bg-slate-200" />
                     <View>
                         <Text className="font-bold text-slate-900 dark:text-white">
-                            {post.authorName || 'Thành viên'}
+                            {displayName}
                         </Text>
                         <Text className="text-[10px] text-slate-400">Đang chờ duyệt</Text>
                     </View>
                 </View>
 
-                <Text className="text-slate-800 dark:text-slate-200 text-sm mb-3" numberOfLines={5}>
-                    {post.content}
-                </Text>
+                <View className="mb-3">
+                    <PostContent text={post.content} collapsedLines={5} />
+                </View>
 
                 {/* Hiển thị Media Preview nếu có */}
-                {post.media?.length > 0 && (
+                {(post.media?.length ?? 0) > 0 && (
                     <View className="h-40 w-full bg-slate-100 dark:bg-slate-800 rounded-xl items-center justify-center">
                         <Ionicons name="image-outline" size={32} color="#94a3b8" />
                     </View>

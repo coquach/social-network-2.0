@@ -26,16 +26,16 @@ export const SafeSpaceCard = React.memo(function SafeSpaceCard({
   }, [openWithProactiveContext, data]);
 
   return (
-    <View className="mx-2 rounded-3xl border border-violet-200/60 bg-gradient-to-br from-violet-50 via-rose-50 to-amber-50 px-5 py-7">
+    <View className="mx-2 rounded-3xl border border-violet-200/60 bg-violet-50 dark:border-violet-400/30 dark:bg-app-surface-dark px-5 py-7">
       <View className="items-center">
-        <View className="mb-3 h-11 w-11 items-center justify-center rounded-full bg-white/80">
+        <View className="mb-3 h-11 w-11 items-center justify-center rounded-full bg-white/80 dark:bg-violet-400/20">
           <Ionicons name="sparkles" size={22} color="#8b5cf6" />
         </View>
 
-        <Text className="text-center text-[15px] font-semibold text-slate-800">
+        <Text className="text-center text-[15px] font-semibold text-app-fg dark:text-app-fg-dark">
           {data.title}
         </Text>
-        <Text className="mt-1.5 max-w-[280px] text-center text-[13px] leading-5 text-app-muted-fg">
+        <Text className="mt-1.5 max-w-[280px] text-center text-[13px] leading-5 text-app-muted-fg dark:text-app-muted-fg-dark">
           {data.description}
         </Text>
 

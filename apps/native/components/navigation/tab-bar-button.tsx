@@ -40,84 +40,68 @@ export function TabBarButton({
     });
   }, [isFocused, progress]);
 
-  const capsuleStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 1], [0, 1]), // Ẩn hẳn khi chưa focus
-    transform: [
-      { scaleX: interpolate(progress.value, [0, 1], [0.7, 1]) },
-      { scaleY: interpolate(progress.value, [0, 1], [0.7, 1]) },
-    ],
-  }));
-
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
-      // Đẩy icon lên cao hơn một chút khi active
-      { translateY: interpolate(progress.value, [0, 1], [0, -3]) },
-      // Phóng to rõ rệt hơn (tăng từ 1.08 lên 1.25)
-      { scale: interpolate(progress.value, [0, 1], [1, 1.25]) },
+      { scale: interpolate(progress.value, [0, 1], [1, 1.05]) },
     ],
   }));
 
   const labelStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 1], [0.72, 1]),
-    transform: [
-      // Nhường chỗ cho icon phóng to
-      { translateY: interpolate(progress.value, [0, 1], [0, 2]) },
-      // Tùy chọn: Bạn cũng có thể thu nhỏ text đi một chút khi icon to ra
-      // { scale: interpolate(progress.value, [0, 1], [1, 0.9]) }
-    ],
   }));
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ selected: isFocused }}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="flex-1 items-center justify-center px-0.5 py-2"
+      className="min-w-0 flex-1 items-center justify-center px-0.5"
+      style={{ gap: 2 }}
     >
-      <View className="w-full items-center">
-        <View className="relative h-11 w-14 items-center justify-center">
-          <Animated.View
-            style={capsuleStyle}
-            className="absolute h-11 w-14 rounded-[18px]"
-          />
-          <Animated.View style={iconStyle}>
-            {avatarUrl ? (
-              <View
-                className="h-8 w-8 overflow-hidden rounded-full"
-                style={{
-                  borderWidth: isFocused ? 2 : 1.5,
-                  borderColor: isFocused ? activeColor : inactiveColor,
-                }}
-              >
-                <Image
-                  source={{ uri: avatarUrl }}
-                  resizeMode="cover"
-                  style={{ height: '100%', width: '100%' }}
-                />
-              </View>
-            ) : (
-              <Ionicons
-                name={icon}
-                size={24}
-                color={isFocused ? activeColor : inactiveColor}
+      <View className="items-center justify-center" style={{ height: 22 }}>
+        <Animated.View style={iconStyle}>
+          {avatarUrl ? (
+            <View
+              className="overflow-hidden rounded-full"
+              style={{
+                width: 22,
+                height: 22,
+                borderWidth: 1.5,
+                borderColor: isFocused ? activeColor : inactiveColor,
+              }}
+            >
+              <Image
+                source={{ uri: avatarUrl }}
+                resizeMode="cover"
+                style={{ height: '100%', width: '100%' }}
               />
-            )}
-          </Animated.View>
-        </View>
-        <Animated.View style={labelStyle} className="w-full items-center px-0.5">
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.05}
-            className={`text-center text-[10px] font-semibold ${
-              isFocused
-                ? 'text-app-primary dark:text-app-primary-dark'
-                : 'text-app-muted-fg dark:text-app-muted-fg-dark'
-            }`}
-          >
-            {label}
-          </Text>
+            </View>
+          ) : (
+            <Ionicons
+              name={icon}
+              size={21}
+              color={isFocused ? activeColor : inactiveColor}
+            />
+          )}
         </Animated.View>
       </View>
+      <Animated.View style={labelStyle} className="w-full">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+          maxFontSizeMultiplier={1.05}
+          style={{ fontSize: 10, lineHeight: 12, includeFontPadding: false }}
+          className={`text-center font-semibold ${
+            isFocused
+              ? 'text-app-primary dark:text-app-primary-dark'
+              : 'text-app-muted-fg dark:text-app-muted-fg-dark'
+          }`}
+        >
+          {label}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
