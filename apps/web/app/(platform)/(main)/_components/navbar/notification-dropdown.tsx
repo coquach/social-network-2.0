@@ -18,10 +18,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { NotificationCardCompact } from '@/components/notification-card-compact';
 import { NotificationModerationDialog } from '@/components/notification-moderation-dialog';
+import { NotificationWellnessDialog } from '@/components/notification-wellness-dialog';
 
 export const NotificationDropdown = () => {
   const [open, setOpen] = useState(false);
   const [moderationNotif, setModerationNotif] =
+    useState<NotificationDTO | null>(null);
+  const [wellnessNotif, setWellnessNotif] =
     useState<NotificationDTO | null>(null);
 
   const { data, isLoading } = useNotifications({}, { enabled: open });
@@ -114,6 +117,10 @@ export const NotificationDropdown = () => {
                       setOpen(false);
                       setModerationNotif(item);
                     }}
+                    onOpenWellness={(item) => {
+                      setOpen(false);
+                      setWellnessNotif(item);
+                    }}
                   />
                 </DropdownMenuItem>
               ))
@@ -140,6 +147,14 @@ export const NotificationDropdown = () => {
         open={Boolean(moderationNotif)}
         onOpenChange={(isOpen) => {
           if (!isOpen) setModerationNotif(null);
+        }}
+      />
+
+      <NotificationWellnessDialog
+        notif={wellnessNotif}
+        open={Boolean(wellnessNotif)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setWellnessNotif(null);
         }}
       />
     </>

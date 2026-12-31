@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { PrivacyLevel, MessagePrivacy, SystemRole } from '../types/user.types';
+import { AiAssistantPolicy, PrivacyLevel, MessagePrivacy, SystemRole } from '../types/user.types';
 
 export const UserPrivacySettingsSchema = z.object({
   profileVisibility: z.nativeEnum(PrivacyLevel),
   messagePrivacy: z.nativeEnum(MessagePrivacy),
   friendListVisibility: z.nativeEnum(PrivacyLevel),
+  aiPolicy: z.nativeEnum(AiAssistantPolicy).optional(),
+  allowProactiveIntervention: z.boolean().optional(),
 });
 
 export const INTEREST_OPTIONS = [
@@ -77,7 +79,7 @@ export const UpdateUserInputSchema = z.object({
     .optional(),
   coverImageUrl: z.url().optional(),
   isActive: z.boolean().optional(),
-  privacySettings: UserPrivacySettingsSchema.optional(),
+  privacySettings: UserPrivacySettingsSchema.partial().optional(),
 });
 
 export const CreateSystemUserSchema = z.object({

@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { NotificationAvatar } from '@/components/notification-avatar';
 import { NotificationModerationDialog } from '@/components/notification-moderation-dialog';
+import { NotificationWellnessDialog } from '@/components/notification-wellness-dialog';
 
 function parseMetadataField(raw: unknown): Record<string, unknown> | undefined {
   if (!raw) return undefined;
@@ -54,6 +55,8 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
   const hasRegistered = useRef(false);
   const router = useRouter();
   const [moderationNotif, setModerationNotif] =
+    useState<NotificationDTO | null>(null);
+  const [wellnessNotif, setWellnessNotif] =
     useState<NotificationDTO | null>(null);
 
   // Helper function to play sound
@@ -156,6 +159,11 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
                   return;
                 }
 
+                if (display.isProactiveIntervention) {
+                  setWellnessNotif(notificationData);
+                  return;
+                }
+
                 const proactiveCtx =
                   extractProactiveCheckinContext(notificationData);
                 if (proactiveCtx) {
@@ -174,9 +182,16 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
               />
 
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-slate-800 leading-snug line-clamp-1 dark:text-foreground">
-                  {display.displayTitle}
-                </p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="text-[13px] font-semibold text-slate-800 leading-snug line-clamp-1 dark:text-foreground">
+                    {display.displayTitle}
+                  </p>
+                  {display.isCrisis && (
+                    <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-700">
+                      Khẩn cấp
+                    </span>
+                  )}
+                </div>
                 {display.displayMessage && (
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 mt-0.5 dark:text-muted-foreground">
                     {display.displayMessage}
@@ -197,7 +212,7 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
               </button>
             </div>
           ),
-          { duration: 5000, position: 'bottom-right' },
+          { duration: display.isCrisis ? 10000 : 5000, position: 'bottom-right' },
         );
       }
     });
@@ -225,6 +240,13 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
         open={Boolean(moderationNotif)}
         onOpenChange={(isOpen) => {
           if (!isOpen) setModerationNotif(null);
+        }}
+      />
+      <NotificationWellnessDialog
+        notif={wellnessNotif}
+        open={Boolean(wellnessNotif)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setWellnessNotif(null);
         }}
       />
     </>

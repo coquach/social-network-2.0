@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBottomSheet } from '~/components/ui/app-bottom-sheet';
@@ -15,12 +15,13 @@ import {
   type UserPrivacySettings,
 } from '@repo/shared';
 
-type SettingType = keyof UserPrivacySettings;
+type SettingType = Exclude<keyof UserPrivacySettings, 'allowProactiveIntervention'>;
 
 export default function PrivacySettingsScreen() {
   const insets = useSafeAreaInsets();
   const { data: currentUser } = useCurrentUser();
   const updateProfile = useUpdateProfile();
+  const isSaveDisabled = !currentUser || updateProfile.isPending;
 
   const [activeSheet, setActiveSheet] = useState<SettingType | null>(null);
 
@@ -31,14 +32,18 @@ export default function PrivacySettingsScreen() {
     aiPolicy: AiAssistantPolicy.FULL,
   };
 
-  const handleUpdateSetting = (key: SettingType, value: any) => {
-    // Optimistic update fired by hook
-    updateProfile.mutate({
-      privacySettings: {
-        ...privacySettings,
-        [key]: value,
+  const handleUpdateSetting = <K extends keyof UserPrivacySettings,>(
+    key: K,
+    value: UserPrivacySettings[K],
+  ) => {
+    if (isSaveDisabled) return;
+
+    updateProfile.mutate(
+      { privacySettings: { [key]: value } },
+      {
+        onError: () => Alert.alert('Không thể cập nhật quyền riêng tư', 'Vui lòng thử lại.'),
       },
-    });
+    );
     setActiveSheet(null);
   };
 
@@ -51,6 +56,7 @@ export default function PrivacySettingsScreen() {
   ) => (
     <Pressable
       onPress={onSelect}
+      disabled={isSaveDisabled}
       className={`flex-row items-center gap-3 rounded-2xl px-3 py-3 mb-2 ${
         isSelected
           ? 'bg-sky-500/10 dark:bg-sky-400/15'
@@ -205,7 +211,7 @@ export default function PrivacySettingsScreen() {
             <View>
               <Pressable
                 className="flex-row items-center gap-3 rounded-2xl px-3 py-3 active:bg-sky-500/10 dark:active:bg-sky-400/15"
-                onPress={() => setActiveSheet('aiPolicy' as SettingType)}
+                onPress={() => setActiveSheet('aiPolicy')}
               >
                 <View className="h-9 w-9 items-center justify-center rounded-xl bg-purple-500/12 dark:bg-purple-400/18">
                   <Ionicons
@@ -231,6 +237,30 @@ export default function PrivacySettingsScreen() {
                   <Ionicons name="chevron-forward" size={16} color="#64748b" />
                 </View>
               </Pressable>
+            </View>
+            <View className="ml-14 h-px bg-app-border/70 dark:bg-app-border-dark/80" />
+            <View className="flex-row items-start gap-3 px-3 py-3">
+              <View className="h-9 w-9 items-center justify-center rounded-xl bg-purple-500/12 dark:bg-purple-400/18">
+                <Ionicons name="heart-outline" size={18} color="#a855f7" />
+              </View>
+              <View className="flex-1 gap-2">
+                <View className="flex-row items-center justify-between gap-3">
+                  <Text className="flex-1 text-[15px] font-medium text-app-fg dark:text-app-fg-dark">
+                    Hỗ trợ chủ động từ AI
+                  </Text>
+                  <Switch
+                    accessibilityLabel="Hỗ trợ chủ động từ AI"
+                    value={privacySettings.allowProactiveIntervention === true}
+                    disabled={isSaveDisabled}
+                    onValueChange={(value) => handleUpdateSetting('allowProactiveIntervention', value)}
+                  />
+                </View>
+                <Text className="text-[13px] text-app-muted-fg dark:text-app-muted-fg-dark">
+                  Cho phép hệ thống gửi gợi ý chăm sóc tinh thần khi phát hiện dấu hiệu căng thẳng.
+                  Khi bật, AI có thể hỗ trợ chọn bài tập phù hợp và dịch vụ AI bên thứ ba có thể xử lý
+                  ngữ cảnh để chọn tài nguyên hỗ trợ. Bạn vẫn có thể trò chuyện với Trợ lý AI khi tắt mục này.
+                </Text>
+              </View>
             </View>
           </AppCard>
         </ScrollView>
@@ -329,7 +359,7 @@ export default function PrivacySettingsScreen() {
       </AppBottomSheet>
 
       <AppBottomSheet
-        visible={activeSheet === ('aiPolicy' as SettingType)}
+        visible={activeSheet === 'aiPolicy'}
         onClose={() => setActiveSheet(null)}
         title="Trợ lý AI (Chatbot)"
         description="Quyết định mức độ truy cập dữ liệu cá nhân và khả năng thực hiện thao tác tài khoản của AI."
@@ -340,14 +370,14 @@ export default function PrivacySettingsScreen() {
             'Cho phép AI tra cứu dữ liệu cá nhân và hỗ trợ thực hiện thao tác tài khoản.',
             'sparkles-outline',
             privacySettings.aiPolicy === AiAssistantPolicy.FULL,
-            () => handleUpdateSetting('aiPolicy' as SettingType, AiAssistantPolicy.FULL),
+            () => handleUpdateSetting('aiPolicy', AiAssistantPolicy.FULL),
           )}
           {renderOption(
             'Riêng tư tối đa',
             'AI chỉ trả lời kiến thức chung. Không đọc dữ liệu và không thể thao tác tài khoản.',
             'shield-checkmark-outline',
             privacySettings.aiPolicy === AiAssistantPolicy.RESTRICTED,
-            () => handleUpdateSetting('aiPolicy' as SettingType, AiAssistantPolicy.RESTRICTED),
+            () => handleUpdateSetting('aiPolicy', AiAssistantPolicy.RESTRICTED),
           )}
         </View>
       </AppBottomSheet>

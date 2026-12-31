@@ -59,7 +59,11 @@ import {
   CreateEmergencyHotlineDTO,
   EmergencyHotlineDTO,
 } from '@/models/emotion/adminInterventionDTO';
-import { EmotionHotlineModal } from './emotion-hotline-modal';
+import {
+  EmotionHotlineModal,
+  formatDaysOfWeek,
+  formatOperatingHoursSummary,
+} from './emotion-hotline-modal';
 
 export function EmotionHotlinesManager() {
   const hotlinesQuery = useAdminHotlines();
@@ -240,10 +244,26 @@ export function EmotionHotlinesManager() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredHotlines.map((item) => {
             const is247 = item.is247 ?? item.operatingHoursConfig?.is247 ?? true;
+            const cfg = item.operatingHoursConfig;
             const operatingHoursText =
-              item.operatingHoursConfig?.displayNote ||
               item.operatingHours ||
-              (is247 ? 'Trực 24/7' : 'Giờ hành chính');
+              (!is247 && cfg?.startTime && cfg?.endTime
+                ? formatOperatingHoursSummary(
+                    cfg.startTime,
+                    cfg.endTime,
+                    cfg.daysOfWeek,
+                  )
+                : is247
+                  ? '24/7'
+                  : 'Theo lịch trực');
+            const displayNoteText = cfg?.displayNote?.trim();
+            const showDisplayNote =
+              Boolean(displayNoteText) && displayNoteText !== operatingHoursText;
+            const scheduleBadgeText = is247
+              ? 'Trực 24/7'
+              : cfg?.daysOfWeek?.length
+                ? formatDaysOfWeek(cfg.daysOfWeek)
+                : 'Theo lịch';
 
             return (
               <Card
@@ -264,6 +284,17 @@ export function EmotionHotlinesManager() {
                           Ưu tiên hàng đầu
                         </Badge>
                       )}
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-semibold ${
+                          is247
+                            ? 'border-sky-200 bg-sky-50 text-sky-700'
+                            : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                        }`}
+                      >
+                        <Clock className="mr-1 h-3 w-3" />
+                        {scheduleBadgeText}
+                      </Badge>
                       <Badge
                         variant="outline"
                         className={`text-[10px] font-semibold ${
@@ -358,9 +389,18 @@ export function EmotionHotlinesManager() {
 
                   {/* Metadata Row */}
                   <div className="flex flex-col gap-1.5 text-xs text-slate-500 pt-1">
-                    <div className="flex items-center gap-1.5 text-slate-600">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
-                      <span className="font-medium">{operatingHoursText}</span>
+                    <div className="flex items-start gap-1.5 text-slate-700">
+                      <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-medium leading-snug">
+                          {operatingHoursText}
+                        </div>
+                        {showDisplayNote && (
+                          <div className="text-[11px] leading-snug text-slate-500">
+                            {displayNoteText}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {item.websiteUrl && (
