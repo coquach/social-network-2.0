@@ -1,51 +1,40 @@
 'use client';
 
-import { useUser, useUpdateProfile, PrivacyLevel, MessagePrivacy, AiAssistantPolicy } from '@repo/shared';
-import { useAuth } from '@clerk/nextjs';
-import { Shield, Lock, Eye, CheckCircle2, ChevronLeft, Sparkles } from 'lucide-react';
+import { useCurrentUser, useUpdateProfile, PrivacyLevel, MessagePrivacy, AiAssistantPolicy } from '@repo/shared';
+import { Shield, Lock, Eye, CheckCircle2, ChevronLeft, Heart, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export default function PrivacySettingsPage() {
-  const { userId } = useAuth();
   const router = useRouter();
-  const { data: user, isLoading } = useUser(userId as string);
+  const { data: user, isLoading } = useCurrentUser();
   const { mutateAsync: updateProfile, isPending } = useUpdateProfile();
 
-  const [settings, setSettings] = useState({
-    profileVisibility: PrivacyLevel.PUBLIC,
-    friendListVisibility: PrivacyLevel.PUBLIC,
-    messagePrivacy: MessagePrivacy.EVERYONE,
-    aiPolicy: AiAssistantPolicy.FULL,
-  });
+  const settings = {
+    profileVisibility: user?.privacySettings?.profileVisibility ?? PrivacyLevel.PUBLIC,
+    friendListVisibility: user?.privacySettings?.friendListVisibility ?? PrivacyLevel.PUBLIC,
+    messagePrivacy: user?.privacySettings?.messagePrivacy ?? MessagePrivacy.EVERYONE,
+    aiPolicy: user?.privacySettings?.aiPolicy ?? AiAssistantPolicy.FULL,
+    allowProactiveIntervention: user?.privacySettings?.allowProactiveIntervention === true,
+  };
+  const isSaveDisabled = !user || isPending;
 
-  useEffect(() => {
-    if (user?.privacySettings) {
-      setSettings({
-        profileVisibility: user.privacySettings.profileVisibility ?? PrivacyLevel.PUBLIC,
-        friendListVisibility: user.privacySettings.friendListVisibility ?? PrivacyLevel.PUBLIC,
-        messagePrivacy: user.privacySettings.messagePrivacy ?? MessagePrivacy.EVERYONE,
-        aiPolicy: user.privacySettings.aiPolicy ?? AiAssistantPolicy.FULL,
-      });
-    }
-  }, [user]);
+  const handleUpdate = async <K extends keyof typeof settings>(
+    key: K,
+    value: (typeof settings)[K],
+  ) => {
+    if (isSaveDisabled) return;
 
-  const handleUpdate = async (key: keyof typeof settings, value: any) => {
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    
     try {
       await updateProfile({
-        privacySettings: newSettings,
+        privacySettings: { [key]: value },
       });
       toast.success('Đã cập nhật quyền riêng tư');
-    } catch (error) {
+    } catch {
       toast.error('Lỗi khi cập nhật quyền riêng tư');
-      // Revert on error
-      setSettings(settings);
     }
   };
 
@@ -94,7 +83,7 @@ export default function PrivacySettingsPage() {
               <button
                 key={opt.val}
                 onClick={() => handleUpdate('profileVisibility', opt.val)}
-                disabled={isPending}
+                disabled={isSaveDisabled}
                 className={cn(
                   "w-full flex items-start gap-4 rounded-xl border p-4 text-left transition-all",
                   settings.profileVisibility === opt.val 
@@ -129,7 +118,7 @@ export default function PrivacySettingsPage() {
               <button
                 key={opt.val}
                 onClick={() => handleUpdate('friendListVisibility', opt.val)}
-                disabled={isPending}
+                disabled={isSaveDisabled}
                 className={cn(
                   "w-full flex items-start gap-4 rounded-xl border p-4 text-left transition-all",
                   settings.friendListVisibility === opt.val 
@@ -163,7 +152,7 @@ export default function PrivacySettingsPage() {
               <button
                 key={opt.val}
                 onClick={() => handleUpdate('messagePrivacy', opt.val)}
-                disabled={isPending}
+                disabled={isSaveDisabled}
                 className={cn(
                   "w-full flex items-start gap-4 rounded-xl border p-4 text-left transition-all",
                   settings.messagePrivacy === opt.val 
@@ -208,7 +197,7 @@ export default function PrivacySettingsPage() {
               <button
                 key={opt.val}
                 onClick={() => handleUpdate('aiPolicy', opt.val)}
-                disabled={isPending}
+                disabled={isSaveDisabled}
                 className={cn(
                   "w-full flex items-start gap-4 rounded-xl border p-4 text-left transition-all",
                   settings.aiPolicy === opt.val 
@@ -225,6 +214,30 @@ export default function PrivacySettingsPage() {
                 )}
               </button>
             ))}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:bg-card dark:border-border">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-foreground">
+                <Heart aria-hidden="true" className="h-5 w-5 shrink-0 text-indigo-500" />
+                <label htmlFor="proactive-ai">Hỗ trợ chủ động từ AI</label>
+              </h2>
+              <p id="proactive-ai-description" className="mt-2 text-sm text-slate-500 dark:text-muted-foreground">
+                Cho phép hệ thống gửi gợi ý chăm sóc tinh thần khi phát hiện dấu hiệu căng thẳng.
+                Khi bật, AI có thể hỗ trợ chọn bài tập phù hợp và dịch vụ AI bên thứ ba có thể xử lý
+                ngữ cảnh để chọn tài nguyên hỗ trợ. Bạn vẫn có thể trò chuyện với Trợ lý AI khi tắt mục này.
+              </p>
+            </div>
+            <Switch
+              id="proactive-ai"
+              aria-describedby="proactive-ai-description"
+              className="mt-1"
+              checked={settings.allowProactiveIntervention}
+              disabled={isSaveDisabled}
+              onCheckedChange={(value) => handleUpdate('allowProactiveIntervention', value)}
+            />
           </div>
         </section>
       </div>

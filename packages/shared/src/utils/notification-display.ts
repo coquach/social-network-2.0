@@ -31,6 +31,8 @@ export interface ResolvedNotificationDisplay {
   badgeBgClass: string;
   isUnread: boolean;
   isContentBlocked: boolean;
+  isProactiveIntervention: boolean;
+  isCrisis: boolean;
   metadata: Record<string, unknown>;
   relativeTime: string;
 }
@@ -203,9 +205,16 @@ export function resolveNotificationDisplay(
   const isWarningModeration =
     normalizedType === 'content_warning' || severity === 'WARNING';
 
+  const isProactiveIntervention = normalizedType === 'proactive_intervention';
+  const rawRiskLevel =
+    typeof mergedMetadata.riskLevel === 'string'
+      ? mergedMetadata.riskLevel.toUpperCase()
+      : '';
+  const isCrisis = isProactiveIntervention && rawRiskLevel === 'CRISIS';
+
   const isWellness =
     normalizedType === 'content_support' ||
-    normalizedType === 'proactive_intervention' ||
+    isProactiveIntervention ||
     category === 'WELLNESS';
 
   const isInteraction =
@@ -229,6 +238,10 @@ export function resolveNotificationDisplay(
     variant = 'warning';
     iconKey = 'AlertTriangle';
     iconContainerClass = 'bg-amber-50 text-amber-600';
+  } else if (isCrisis) {
+    variant = 'critical';
+    iconKey = 'ShieldAlert';
+    iconContainerClass = 'bg-rose-50 text-rose-600 ring-1 ring-rose-200/80';
   } else if (isWellness) {
     variant = 'wellness';
     iconKey = 'HeartHandshake';
@@ -262,6 +275,8 @@ export function resolveNotificationDisplay(
     badgeBgClass,
     isUnread,
     isContentBlocked: normalizedType === 'content_blocked',
+    isProactiveIntervention,
+    isCrisis,
     metadata: mergedMetadata,
     relativeTime: formatNotificationTime(notif.createdAt),
   };

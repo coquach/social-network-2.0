@@ -297,12 +297,19 @@ export const useUpdateProfile = () => {
       const {
         uploadAvatar: _uploadAvatar,
         uploadCover: _uploadCover,
+        privacySettings,
         ...optimisticFields
       } = updatedProfile;
 
       // Optimistically update current user
       queryClient.setQueryData<UserDTO>(queryKeys.user.current(), (old) =>
-        old ? { ...old, ...optimisticFields } : old,
+        old && {
+          ...old,
+          ...optimisticFields,
+          ...(privacySettings && {
+            privacySettings: { ...old.privacySettings, ...privacySettings },
+          }),
+        },
       );
 
       return context;

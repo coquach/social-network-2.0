@@ -73,7 +73,7 @@ export const getNotificationRoute = (
   }
 
   // 3. Chat / Message / Call / Proactive Intervention routing
-  if (type === 'proactive_intervention') {
+  if (type.toLowerCase() === 'proactive_intervention') {
     return platform === 'native' ? '/(main)/sentiment' : '/emotions';
   }
 

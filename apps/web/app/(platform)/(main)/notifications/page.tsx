@@ -16,6 +16,7 @@ import { AsyncList } from '@/components/ui/async-list';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { NotificationCardFull } from '@/components/notification-card-full';
 import { NotificationModerationDialog } from '@/components/notification-moderation-dialog';
+import { NotificationWellnessDialog } from '@/components/notification-wellness-dialog';
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll';
 
 type NotificationFilterKey =
@@ -42,6 +43,8 @@ const FILTER_TABS: FilterTab[] = [
 export default function NotificationsPage() {
   const [activeFilter, setActiveFilter] = useState<NotificationFilterKey>('all');
   const [moderationNotif, setModerationNotif] =
+    useState<NotificationDTO | null>(null);
+  const [wellnessNotif, setWellnessNotif] =
     useState<NotificationDTO | null>(null);
 
   const currentTab =
@@ -162,6 +165,7 @@ export default function NotificationsPage() {
               onMarkRead={(id) => markRead(id)}
               onDelete={(id) => deleteNotif(id)}
               onOpenModeration={(item) => setModerationNotif(item)}
+              onOpenWellness={(item) => setWellnessNotif(item)}
             />
           )}
           sentinelRef={sentinelRef}
@@ -182,6 +186,14 @@ export default function NotificationsPage() {
         open={Boolean(moderationNotif)}
         onOpenChange={(isOpen) => {
           if (!isOpen) setModerationNotif(null);
+        }}
+      />
+
+      <NotificationWellnessDialog
+        notif={wellnessNotif}
+        open={Boolean(wellnessNotif)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setWellnessNotif(null);
         }}
       />
     </QueryErrorBoundary>

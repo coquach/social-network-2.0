@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import {
   BookOpen,
   ExternalLink,
@@ -352,6 +353,10 @@ export function EmotionResourcesManager() {
             const mediaMeta =
               MEDIA_TYPE_META[item.mediaType] || MEDIA_TYPE_META.INFOGRAPHIC;
             const MediaIcon = mediaMeta.icon;
+            const previewImageUrl =
+              item.mediaType === 'IMAGE' || item.mediaType === 'INFOGRAPHIC'
+                ? item.mediaUrl || item.thumbnailUrl
+                : item.thumbnailUrl;
 
             return (
               <Card
@@ -359,6 +364,29 @@ export function EmotionResourcesManager() {
                 className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md"
               >
                 <div className="space-y-3">
+                  {/* Preview / Placeholder */}
+                  {previewImageUrl ? (
+                    <div className="relative h-36 w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
+                      <Image
+                        src={previewImageUrl}
+                        alt={item.title}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border ${mediaMeta.badgeClass}`}
+                    >
+                      <MediaIcon className="h-8 w-8 opacity-80" />
+                      <span className="text-xs font-semibold">
+                        {mediaMeta.label}
+                      </span>
+                    </div>
+                  )}
+
                   {/* Header Row */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">

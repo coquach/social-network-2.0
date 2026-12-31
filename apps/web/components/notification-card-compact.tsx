@@ -17,6 +17,7 @@ interface NotificationCardCompactProps {
   notif: NotificationDTO;
   onClick?: (id: string) => void;
   onOpenModeration?: (notif: NotificationDTO) => void;
+  onOpenWellness?: (notif: NotificationDTO) => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export const NotificationCardCompact = ({
   notif,
   onClick,
   onOpenModeration,
+  onOpenWellness,
 }: NotificationCardCompactProps) => {
   const display = resolveNotificationDisplay(notif);
   const href = getNotificationRoute(notif, 'web');
@@ -42,6 +44,12 @@ export const NotificationCardCompact = ({
       return;
     }
 
+    if (display.isProactiveIntervention && onOpenWellness) {
+      e.preventDefault();
+      onOpenWellness(notif);
+      return;
+    }
+
     const proactiveCtx = extractProactiveCheckinContext(notif);
     if (proactiveCtx) {
       e.preventDefault();
@@ -55,15 +63,26 @@ export const NotificationCardCompact = ({
       onClick={handleClick}
       className={cn(
         'flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.08] w-full min-w-0 overflow-hidden',
-        display.isUnread ? 'bg-sky-50/40 dark:bg-sky-500/10' : 'bg-white dark:bg-slate-950',
+        display.isCrisis
+          ? 'bg-rose-50/50 dark:bg-rose-500/10'
+          : display.isUnread
+            ? 'bg-sky-50/40 dark:bg-sky-500/10'
+            : 'bg-white dark:bg-slate-950',
       )}
     >
       <NotificationAvatar display={display} alt={display.displayTitle} />
 
       <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 leading-snug truncate">
-          {display.displayTitle}
-        </p>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 leading-snug truncate">
+            {display.displayTitle}
+          </p>
+          {display.isCrisis && (
+            <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-700">
+              Khẩn cấp
+            </span>
+          )}
+        </div>
         {display.displayMessage && (
           <NotificationMessage
             message={display.displayMessage}

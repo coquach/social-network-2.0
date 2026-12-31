@@ -20,6 +20,7 @@ interface NotificationCardFullProps {
   onMarkRead?: (id: string) => void;
   onDelete?: (id: string) => void;
   onOpenModeration?: (notif: NotificationDTO) => void;
+  onOpenWellness?: (notif: NotificationDTO) => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export const NotificationCardFull = ({
   onMarkRead,
   onDelete,
   onOpenModeration,
+  onOpenWellness,
 }: NotificationCardFullProps) => {
   const display = resolveNotificationDisplay(notif);
   const href = getNotificationRoute(notif, 'web');
@@ -48,6 +50,12 @@ export const NotificationCardFull = ({
       return;
     }
 
+    if (display.isProactiveIntervention && onOpenWellness) {
+      e.preventDefault();
+      onOpenWellness(notif);
+      return;
+    }
+
     const proactiveCtx = extractProactiveCheckinContext(notif);
     if (proactiveCtx) {
       e.preventDefault();
@@ -59,7 +67,11 @@ export const NotificationCardFull = ({
     <div
       className={cn(
         'group relative transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.08]',
-        display.isUnread ? 'bg-sky-50/40 dark:bg-sky-500/10' : 'bg-white dark:bg-card',
+        display.isCrisis
+          ? 'bg-rose-50/50 dark:bg-rose-500/10'
+          : display.isUnread
+            ? 'bg-sky-50/40 dark:bg-sky-500/10'
+            : 'bg-white dark:bg-card',
       )}
     >
       <Link
@@ -72,9 +84,16 @@ export const NotificationCardFull = ({
         <div className="flex-1 min-w-0">
           {/* Title + Timestamp row */}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900 truncate dark:text-foreground">
-              {display.displayTitle}
-            </p>
+            <div className="flex items-center gap-2 min-w-0">
+              <p className="text-sm font-semibold text-slate-900 truncate dark:text-foreground">
+                {display.displayTitle}
+              </p>
+              {display.isCrisis && (
+                <span className="shrink-0 rounded-full border border-rose-200 bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                  Khẩn cấp
+                </span>
+              )}
+            </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-slate-400 whitespace-nowrap">
