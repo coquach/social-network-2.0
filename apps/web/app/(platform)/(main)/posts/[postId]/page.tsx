@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { queryKeys } from '@repo/shared';
 import { getCachedPost } from '@/lib/cached-fetchers';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
@@ -31,10 +32,12 @@ export default async function PostDetailPage({
   }
   const qc = getQueryClient();
 
-  qc.prefetchQuery({
-    queryKey: ['post', postId],
-    queryFn: async () => getCachedPost(postId),
-  });
+  await qc
+    .query({
+      queryKey: queryKeys.posts.detail(postId),
+      queryFn: async () => getCachedPost(postId),
+    })
+    .catch(() => undefined);
 
   return (
     <HydrationBoundary state={dehydrate(qc)}>

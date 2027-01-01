@@ -3,13 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormInput } from './form-input';
 
 const mocks = vi.hoisted(() => ({
+  conversationId: 'conv-1',
   sendMessageMutate: vi.fn(),
   isPending: false,
   setReplyTo: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    error: mocks.toastError,
+  },
 }));
 
 vi.mock('@/hooks/use-conversation-id', () => ({
-  useConversationId: () => ({ conversationId: 'conv-1' }),
+  useConversationId: () => ({ conversationId: mocks.conversationId }),
 }));
 
 vi.mock('@/components/emoji-button', () => ({
@@ -24,16 +32,20 @@ vi.mock('@repo/shared', async (importOriginal) => {
       mutateAsync: mocks.sendMessageMutate,
       isPending: mocks.isPending,
     }),
-    useChatStore: () => ({
-      replyTo: null,
-      setReplyTo: mocks.setReplyTo,
-    }),
+    useChatStore: Object.assign(
+      () => ({
+        replyTo: null,
+        setReplyTo: mocks.setReplyTo,
+      }),
+      { getState: () => ({ replyTo: null }) },
+    ),
   };
 });
 
 describe('FormInput duplicate send guards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.conversationId = 'conv-1';
     mocks.isPending = false;
   });
 
@@ -96,5 +108,34 @@ describe('FormInput duplicate send guards', () => {
     await waitFor(() => {
       expect(textarea.value).toBe('Tin nhắn lỗi');
     });
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not leak failed draft into a newly opened conversation', async () => {
+    let rejectSend!: (err: Error) => void;
+    mocks.sendMessageMutate.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectSend = reject;
+        }),
+    );
+
+    const { rerender } = render(<FormInput />);
+    const textarea = screen.getByPlaceholderText(
+      'Nhập tin nhắn...',
+    ) as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, { target: { value: 'Draft hội thoại A' } });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    // Switch to conversation B before send fails
+    mocks.conversationId = 'conv-2';
+    rerender(<FormInput />);
+
+    rejectSend(new Error('network error'));
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    });
+    expect(textarea.value).toBe('');
   });
 });

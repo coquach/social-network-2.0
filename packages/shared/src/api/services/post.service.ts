@@ -19,6 +19,7 @@ import type {
   RemoveReactionInput,
   EditHistoryDTO,
   PostSnapshotDTO,
+  SharePostDTO,
 } from '../../types';
 
 /**
@@ -180,7 +181,7 @@ export const postService = {
   /**
    * Share post
    */
-  async sharePost(data: SharePostInput): Promise<PostDTO> {
+  async sharePost(data: SharePostInput): Promise<SharePostDTO> {
     return getApiClient().post('/shares', data);
   },
 

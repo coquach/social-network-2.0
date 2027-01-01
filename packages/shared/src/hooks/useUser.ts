@@ -123,19 +123,24 @@ export const useUserFriends = (userId: string, params?: QueryParams) => {
         cursor: pageParam as string | undefined,
       });
 
-      const users: (UserDTO | null)[] = [];
-      for (const friendId of (friendIdsPage.data ?? [])) {
-        try {
-          const user = await userService.getUser(friendId);
-          users.push(user);
-        } catch {
-          users.push(null);
+      const ids = friendIdsPage.data ?? [];
+      const users: UserDTO[] = [];
+      const concurrency = 5;
+      for (let i = 0; i < ids.length; i += concurrency) {
+        const chunk = ids.slice(i, i + concurrency);
+        const settled = await Promise.allSettled(
+          chunk.map((friendId) => userService.getUser(friendId)),
+        );
+        for (const result of settled) {
+          if (result.status === 'fulfilled' && result.value) {
+            users.push(result.value);
+          }
         }
       }
 
       return {
         ...friendIdsPage,
-        data: users.filter((item): item is UserDTO => item !== null),
+        data: users,
       };
     },
     getNextPageParam: (lastPage) =>

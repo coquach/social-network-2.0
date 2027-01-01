@@ -2,7 +2,7 @@
 import { EmojiButton } from '@/components/emoji-button';
 import { Button } from '@/components/ui/button';
 import { useConversationId } from '@/hooks/use-conversation-id';
-import { useSendMessage } from '@repo/shared';
+import { getErrorMessage, useSendMessage } from '@repo/shared';
 import { MediaItem } from '@/lib/types/media';
 import { CreateMessageInput, MessageDTO as LocalMessageDTO } from '@repo/shared';
 import { MediaType } from '@repo/shared';
@@ -31,6 +31,8 @@ export const FormInput = () => {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isSendingRef = useRef(false);
+  const activeConversationIdRef = useRef(conversationId);
+  activeConversationIdRef.current = conversationId;
 
   // ---- hook gửi tin nhắn (REST) ----
   const { mutateAsync: sendMessageMutate, isPending } = useSendMessage(conversationId);
@@ -121,6 +123,7 @@ export const FormInput = () => {
     const trimmedContent = content.trim();
     if (!trimmedContent && media.length === 0) return;
 
+    const draftConversationId = conversationId;
     const draftContent = content;
     const draftMedia = media;
     const draftReplyTo = replyTo;
@@ -136,17 +139,20 @@ export const FormInput = () => {
 
     try {
       await sendMessageMutate({
-        conversationId,
+        conversationId: draftConversationId,
         content: trimmedContent,
         replyTo: draftReplyTo?._id,
         uploadFiles: draftMedia,
       });
-    } catch {
-      // Restore draft if user has not typed a new message yet
-      setContent((current) => (current.length === 0 ? draftContent : current));
-      setMedia((current) => (current.length === 0 ? draftMedia : current));
-      if (draftReplyTo) {
-        setReplyTo(draftReplyTo);
+    } catch (err) {
+      toast.error(getErrorMessage(err) || 'Không thể gửi tin nhắn. Vui lòng thử lại.');
+      // Only restore draft if still on the same conversation and user has not typed a new message
+      if (activeConversationIdRef.current === draftConversationId) {
+        setContent((current) => (current.length === 0 ? draftContent : current));
+        setMedia((current) => (current.length === 0 ? draftMedia : current));
+        if (draftReplyTo && !useChatStore.getState().replyTo) {
+          setReplyTo(draftReplyTo);
+        }
       }
     } finally {
       isSendingRef.current = false;

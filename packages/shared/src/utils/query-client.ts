@@ -84,7 +84,17 @@ let browserQueryClient: QueryClient | undefined;
 
 export function getSharedQueryClient(config?: SharedQueryClientConfig) {
   if (!('window' in globalThis)) {
-    return createSharedQueryClient(config);
+    // Never retry during SSR so 5xx/timeouts don't stall HTML rendering
+    return createSharedQueryClient({
+      ...config,
+      defaultOptions: {
+        ...config?.defaultOptions,
+        queries: {
+          retry: false,
+          ...config?.defaultOptions?.queries,
+        },
+      },
+    });
   }
 
   if (!browserQueryClient) {

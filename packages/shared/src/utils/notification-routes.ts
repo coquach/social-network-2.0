@@ -27,6 +27,24 @@ export type NotificationData = Record<string, string | undefined> & {
   userId?: string;
 };
 
+const SAFE_INTERNAL_ORIGIN = 'https://sentimeta.internal';
+const ASCII_CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
+
+const isSafeInternalActionUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+    return false;
+  }
+  if (ASCII_CONTROL_CHARS_RE.test(value)) {
+    return false;
+  }
+  try {
+    return new URL(value, SAFE_INTERNAL_ORIGIN).origin === SAFE_INTERNAL_ORIGIN;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Maps incoming notification data to the correct route.
  * Fully dry and platform-aware, sharing single source of truth between Web & Native.
@@ -39,14 +57,11 @@ export const getNotificationRoute = (
     return '/notifications';
   }
 
-  // 0. Prefer backend actionUrl on web if it is a valid internal path (block // and /\ open redirects)
+  // 0. Prefer backend actionUrl on web if it is a valid internal path
   if (
     platform === 'web' &&
     'actionUrl' in data &&
-    typeof data.actionUrl === 'string' &&
-    data.actionUrl.startsWith('/') &&
-    !data.actionUrl.startsWith('//') &&
-    !data.actionUrl.startsWith('/\\')
+    isSafeInternalActionUrl(data.actionUrl)
   ) {
     return data.actionUrl;
   }

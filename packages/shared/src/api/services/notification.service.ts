@@ -63,8 +63,11 @@ export const notificationService = {
 
   /**
    * Update notification preferences
+   * Backend expects `{ settings: UserPreferenceSettingsDto }`
    */
-  async updatePreferences(data: any): Promise<any> {
+  async updatePreferences(data: {
+    settings: Record<string, unknown>;
+  }): Promise<any> {
     return getApiClient().patch('/notifications/preferences', data);
   },
 
@@ -86,7 +89,9 @@ export const notificationService = {
    * Remove device token
    */
   async removeDeviceToken(token: string): Promise<void> {
-    return getApiClient().delete(`/notifications/device-tokens/${token}`);
+    return getApiClient().delete(
+      `/notifications/device-tokens/${encodeURIComponent(token)}`,
+    );
   },
 
   /**
