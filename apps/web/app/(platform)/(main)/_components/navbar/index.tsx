@@ -56,7 +56,7 @@ export const Navbar = () => {
               <UserButton>
                 <UserButton.MenuItems>
                   <UserButton.Link
-                    label="Cài đặt hệ thống"
+                    label="Cài đặt cá nhân"
                     labelIcon={<Settings className="h-4 w-4" />}
                     href="/settings"
                   />

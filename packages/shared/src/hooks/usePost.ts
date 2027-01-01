@@ -416,7 +416,7 @@ export const useDeletePost = () => {
       // Optimistically remove from cache
       removeItemFromInfiniteCache(
         queryClient,
-        [...queryKeys.posts.all] as unknown[],
+        [...queryKeys.posts.lists()],
         (item: PostDTO) => item.id === postId,
       );
 
@@ -426,10 +426,17 @@ export const useDeletePost = () => {
       // Remove from detail cache
       queryClient.removeQueries({ queryKey: queryKeys.posts.detail(postId) });
 
+      removeItemFromInfiniteCache(
+        queryClient,
+        [...queryKeys.posts.groupLists()],
+        (item: PostDTO) => item.id === postId,
+      );
+
       // Invalidate lists
       invalidateQueries(queryClient, [
         [...queryKeys.feed.all] as unknown[],
         [...queryKeys.posts.lists()] as unknown[],
+        [...queryKeys.posts.groupLists()],
         [...queryKeys.user.current()] as unknown[],
       ]);
     },

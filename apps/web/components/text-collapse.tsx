@@ -8,6 +8,7 @@ type TextCollapseProps = {
 
   /** cắt theo ký tự */
   maxLength?: number;
+  truncateAtWordBoundary?: boolean;
 
   /** label nút */
   moreLabel?: string;
@@ -28,6 +29,7 @@ type TextCollapseProps = {
 export function TextCollapse({
   text,
   maxLength = 220,
+  truncateAtWordBoundary = false,
   moreLabel = 'Xem thêm',
   lessLabel = 'Thu gọn',
   className,
@@ -41,14 +43,26 @@ export function TextCollapse({
   const { hasContent, isLong, display } = useMemo(() => {
     const t = (text ?? '').toString();
     const has = t.trim().length > 0;
-    const long = t.length > maxLength;
+    const long = (truncateAtWordBoundary ? t.trimEnd().length : t.length) > maxLength;
+    let display = t;
+
+    if (!expanded && long) {
+      display = t.slice(0, maxLength);
+      if (truncateAtWordBoundary) {
+        if (!/\s/.test(t.charAt(maxLength))) {
+          const boundary = display.search(/\s+\S*$/);
+          display = display.slice(0, Math.max(0, boundary));
+        }
+        display = display.trimEnd();
+      }
+    }
 
     return {
       hasContent: has,
       isLong: long,
-      display: expanded || !long ? t : t.slice(0, maxLength),
+      display,
     };
-  }, [text, expanded, maxLength]);
+  }, [text, expanded, maxLength, truncateAtWordBoundary]);
 
   if (!hasContent) return null;
 
@@ -68,6 +82,7 @@ export function TextCollapse({
       {isLong && (
         <button
           type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           className={cn(
             'mt-1 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline underline-offset-2',

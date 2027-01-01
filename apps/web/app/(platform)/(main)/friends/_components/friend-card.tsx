@@ -1,5 +1,6 @@
 'use client';
 
+import { ProfileCoverPlaceholder } from '@/components/profile-cover-placeholder';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser as useGetUser } from '@repo/shared/hooks';
@@ -76,24 +77,28 @@ export const FriendCard = ({ userId, user, action }: FriendCardProps) => {
 
   if (!resolvedUser) return null;
 
+  const coverUrl = resolvedUser.coverImage?.url || resolvedUser.coverImageUrl;
+
   return (
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       <div
         className="relative h-24 w-full cursor-pointer overflow-hidden bg-slate-100"
         onClick={goToProfile}
       >
-        <Image
-          src={
-            resolvedUser.coverImage?.url ||
-            resolvedUser.coverImageUrl ||
-            '/images/placeholder-bg.png'
-          }
-          alt={`${resolvedUser.firstName} ${resolvedUser.lastName}`}
-          fill
-          loading="lazy"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-linear-to-t from-slate-900/40 via-slate-900/10 to-transparent" />
+        {coverUrl ? (
+          <>
+            <Image
+              src={coverUrl}
+              alt={`${resolvedUser.firstName} ${resolvedUser.lastName}`}
+              fill
+              loading="lazy"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-slate-900/40 via-slate-900/10 to-transparent" />
+          </>
+        ) : (
+          <ProfileCoverPlaceholder />
+        )}
       </div>
 
       <div className="relative flex flex-1 flex-col gap-3 px-4 pb-4">

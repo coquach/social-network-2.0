@@ -105,6 +105,29 @@ describe('chatbotService.streamRespond surface serialization', () => {
     });
   });
 
+  it.each(['web', 'XHR fallback'])('ignores the gateway thinking event on %s', async (transport) => {
+    const body = 'event: status\ndata: {"phase":"thinking"}\n\n' + SSE_BODY;
+    if (transport === 'web') {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(body, {
+        headers: { 'Content-Type': 'text/event-stream' },
+      })));
+    } else {
+      vi.stubGlobal('navigator', { product: 'ReactNative' });
+      vi.stubGlobal('XMLHttpRequest', class {
+        onreadystatechange?: () => void;
+        status = 200;
+        readyState = 4;
+        responseText = body;
+        open() {}
+        setRequestHeader() {}
+        send() { this.onreadystatechange?.(); }
+      });
+    }
+
+    const chunks = await collectStream({ message: 'hello' });
+    expect(chunks.map((chunk) => chunk.reply)).toEqual(['hi']);
+  });
+
   it('rejects stream error payloads instead of appending undefined to the reply', async () => {
     vi.stubGlobal(
       'fetch',

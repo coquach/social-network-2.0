@@ -85,7 +85,7 @@ function FeedHeaderComponent({
   return (
     <>
       <View
-        className="border-b border-app-border bg-app-background px-4 dark:border-app-border-dark dark:bg-app-background-dark"
+        className="border-b border-app-border bg-app-bg px-4 dark:border-app-border-dark dark:bg-app-bg-dark"
         style={{ paddingTop: 8, paddingBottom: 8 }}
       >
         <View className="flex-row items-center gap-2">

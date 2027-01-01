@@ -19,13 +19,11 @@ import { FeedList } from '~/components/newfeeds/feed/feed-list';
 import { PostCardFull } from '~/components/post/post-card-full';
 import { SharePost } from '~/components/post/share-post';
 import { ProfileActionButtons } from '~/components/profile/profile-action-buttons';
+import { ProfileCover } from '~/components/profile/profile-cover';
 import { AppCard } from '~/components/ui/app-card';
 
 const DEFAULT_AVATAR = Image.resolveAssetSource(
   require('~/assets/images/placeholder.png'),
-).uri;
-const DEFAULT_COVER = Image.resolveAssetSource(
-  require('~/assets/images/placeholder-bg.png'),
 ).uri;
 const DEFAULT_BIO = 'Chưa cập nhật tiểu sử.';
 
@@ -56,8 +54,7 @@ export default function OtherUserProfileScreen() {
   }, [user?.firstName, user?.lastName]);
 
   const profileAvatar = user?.avatarUrl || DEFAULT_AVATAR;
-  const coverImage =
-    user?.coverImage?.url || user?.coverImageUrl || DEFAULT_COVER;
+  const coverImage = user?.coverImage?.url || user?.coverImageUrl;
   const bioText = user?.bio?.trim() || DEFAULT_BIO;
 
   const userSnapshot = React.useMemo<UserSnapshotDTO | undefined>(() => {
@@ -97,14 +94,7 @@ export default function OtherUserProfileScreen() {
         >
           <Ionicons name="chevron-back" size={24} color="#ffffff" />
         </Pressable>
-        <View>
-          <Image
-            source={{ uri: coverImage }}
-            className="h-52 w-full"
-            resizeMode="cover"
-          />
-          <View className="absolute inset-0 bg-black/12 dark:bg-black/30" />
-        </View>
+        <ProfileCover uri={coverImage} />
 
         <View className="px-4">
           <View className="-mt-14">

@@ -155,7 +155,7 @@ export const NotificationCard = React.memo(function NotificationCard({
             <Text
               numberOfLines={isExpanded ? undefined : 2}
               onTextLayout={handleMessageLayout}
-              className="text-[13px] text-slate-600 dark:text-app-fg-muted-dark leading-5 mt-1"
+              className="text-[13px] text-slate-600 dark:text-app-muted-fg-dark leading-5 mt-1"
             >
               {display.displayMessage}
             </Text>
@@ -179,7 +179,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                   <Text className="text-[11px] font-semibold text-slate-500 dark:text-app-muted-fg-dark mb-0.5">
                     Nội dung liên quan
                   </Text>
-                  <Text className="text-xs text-slate-600 dark:text-app-fg-muted-dark leading-4">
+                  <Text className="text-xs text-slate-600 dark:text-app-muted-fg-dark leading-4">
                     {details.contentPreview}
                   </Text>
                 </View>

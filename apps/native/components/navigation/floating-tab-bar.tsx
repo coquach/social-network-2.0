@@ -1,7 +1,7 @@
 import { useUser } from '@clerk/expo';
 import type { NavigationHelpers, ParamListBase, TabNavigationState } from '@react-navigation/native';
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { useAppTheme } from '~/providers/theme-provider';
 
 import { CreatePostTabButton } from './create-post-tab-button';
 import { TabBarButton } from './tab-bar-button';
+import { getTabBarBottomOffset, TAB_BAR_HEIGHT } from './tab-bar-layout';
 import { useTabBarVisibility } from './tab-bar-visibility-context';
 import { useCreatePostModal } from '@repo/shared/store/useCreatePostModal';
 
@@ -41,6 +42,7 @@ type TabBarProps = {
 
 export function FloatingTabBar({ state, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const bottomOffset = getTabBarBottomOffset(insets.bottom);
   const { user } = useUser();
   const { resolvedTheme } = useAppTheme();
   const { tabBarVisibility } = useTabBarVisibility();
@@ -57,7 +59,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
       opacity: tabBarVisibility.value,
       transform: [
         {
-          translateY: (1 - tabBarVisibility.value) * 140,
+          translateY: (1 - tabBarVisibility.value) * (TAB_BAR_HEIGHT + bottomOffset + 16),
         },
       ],
     };
@@ -145,27 +147,27 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
         pointerEvents={isCreateSheetOpen ? 'none' : 'box-none'}
         className="absolute bottom-0 left-0 right-0"
         style={[
-          { paddingBottom: Math.max(insets.bottom, 10) },
+          { bottom: bottomOffset },
           animatedTabBarStyle,
         ]}
       >
         <View className="px-3">
           <View
-            className="flex-row items-end rounded-[36px] border border-app-border bg-app-surface px-2 pt-2 dark:border-app-border-dark dark:bg-app-surface-dark"
+            className="flex-row items-center rounded-full border border-app-border bg-app-surface px-2 dark:border-app-border-dark dark:bg-app-surface-dark"
             style={{
-              minHeight: 80,
-              paddingBottom: Platform.OS === 'ios' ? 10 : 9,
-              boxShadow: '0 -10px 30px rgba(15, 23, 42, 0.08)',
+              height: TAB_BAR_HEIGHT,
+              paddingVertical: 3,
+              boxShadow: '0 3px 16px rgba(15, 23, 42, 0.1)',
             }}
           >
-            <View className="flex-1 flex-row items-end gap-0.5 pr-1">
+            <View className="flex-1 flex-row self-stretch">
               {LEFT_TABS.map(renderTab)}
             </View>
             <CreatePostTabButton
               isActive={isCreateSheetOpen}
               onPress={openCreatePost}
             />
-            <View className="flex-1 flex-row items-end gap-0.5 pl-1">
+            <View className="flex-1 flex-row self-stretch">
               {RIGHT_TABS.map(renderTab)}
             </View>
           </View>

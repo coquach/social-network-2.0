@@ -13,7 +13,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Line,
   ReferenceArea,
   ResponsiveContainer,
   Tooltip,
@@ -153,7 +152,7 @@ export const EmotionTrendCard = () => {
 
   if (trendQuery.isLoading) {
     return (
-      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
         <CardHeader className="space-y-1">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-64" />
@@ -174,13 +173,13 @@ export const EmotionTrendCard = () => {
 
   if (trendQuery.isError) {
     return (
-      <Card className="rounded-[28px] border border-rose-200 bg-rose-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)]">
+      <Card className="rounded-[28px] border border-rose-200 bg-rose-50/70 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] dark:border-rose-900 dark:bg-rose-950/40">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-lg font-semibold text-rose-700">
+          <CardTitle className="text-lg font-semibold text-rose-700 dark:text-rose-300">
             Xu hướng cảm xúc
           </CardTitle>
 
-          <p className="text-sm text-rose-700/80">
+          <p className="text-sm text-rose-700/80 dark:text-rose-300/90">
             Không thể tải dữ liệu xu hướng ở thời điểm này.
           </p>
         </CardHeader>
@@ -188,7 +187,7 @@ export const EmotionTrendCard = () => {
         <CardContent>
           <Button
             variant="outline"
-            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100"
+            className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
             onClick={() => trendQuery.refetch()}
           >
             Tải lại
@@ -200,13 +199,13 @@ export const EmotionTrendCard = () => {
 
   if (!trendQuery.data || chartData.length === 0) {
     return (
-      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+      <Card className="rounded-[28px] border border-slate-200/80 bg-white/90 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.55)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-lg font-semibold text-slate-900">
+          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
             Xu hướng cảm xúc
           </CardTitle>
 
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Chưa có đủ dữ liệu cho mốc {formatWindowLabel(window)}.
           </p>
         </CardHeader>
@@ -328,13 +327,13 @@ export const EmotionTrendCard = () => {
               {trendSignal.label}
             </span>
 
-            <span className="text-sm text-slate-600">
+            <span className="text-sm text-slate-600 dark:text-slate-400">
               {trendSignal.description}
             </span>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-slate-700 shadow-sm">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200">
               <ComparisonIcon className="h-3.5 w-3.5" />
               Trung bình cá nhân:{' '}
               {formatPercentage(baseline, {
@@ -342,11 +341,13 @@ export const EmotionTrendCard = () => {
               })}
             </span>
 
-            <span className="text-slate-500">{baselineInsight}</span>
+            <span className="text-slate-500 dark:text-slate-400">
+              {baselineInsight}
+            </span>
           </div>
         </div>
 
-        <div className="h-[340px] w-full rounded-[24px] border border-slate-100 bg-white p-3">
+        <div className="h-[340px] w-full rounded-[24px] border border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-950">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
@@ -378,7 +379,7 @@ export const EmotionTrendCard = () => {
                 fillOpacity={0.05}
               />
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
 
               <XAxis
                 dataKey="timestamp"
@@ -386,7 +387,7 @@ export const EmotionTrendCard = () => {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                stroke="#64748b"
+                stroke="var(--muted-foreground)"
                 tickFormatter={(value) =>
                   format(new Date(value), window === '1d' ? 'HH:mm' : 'MMM d')
                 }
@@ -396,13 +397,20 @@ export const EmotionTrendCard = () => {
                 tickLine={false}
                 axisLine={false}
                 width={42}
-                stroke="#64748b"
+                stroke="var(--muted-foreground)"
                 tickFormatter={(value) => `${value}%`}
               />
 
               <Tooltip
+                contentStyle={{
+                  backgroundColor: 'var(--popover)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 12,
+                  color: 'var(--popover-foreground)',
+                }}
+                itemStyle={{ color: 'var(--popover-foreground)' }}
                 cursor={{
-                  stroke: '#bae6fd',
+                  stroke: 'var(--muted-foreground)',
                   strokeWidth: 1,
                 }}
                 labelFormatter={(value) =>
@@ -420,25 +428,19 @@ export const EmotionTrendCard = () => {
               <Area
                 type="monotone"
                 dataKey="negativeRatio"
-                fill={`url(#${gradientId}-trend)`}
-                stroke="none"
-              />
-
-              <Line
-                type="monotone"
-                dataKey="negativeRatio"
                 name="Mức tiêu cực"
+                fill={`url(#${gradientId}-trend)`}
                 stroke="#0ea5e9"
                 strokeWidth={3}
                 dot={{
                   r: 3,
                   strokeWidth: 2,
-                  fill: '#ffffff',
+                  fill: 'var(--popover)',
                 }}
                 activeDot={{
                   r: 5,
                   strokeWidth: 2,
-                  fill: '#ffffff',
+                  fill: 'var(--popover)',
                 }}
               />
             </AreaChart>

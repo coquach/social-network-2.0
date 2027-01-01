@@ -68,10 +68,9 @@ export const GroupPostList = ({ groupId }: { groupId: string }) => {
       )}
 
       {canViewPosts &&
-        allPosts.map((post) => {
-          const snapshotPost = { ...post, postId: post.id } as any;
-          return <PostCardFull key={post.id} data={snapshotPost} />;
-        })}
+        allPosts.map((post) => (
+          <PostCardFull key={post.id} data={{ ...post, postId: post.id }} />
+        ))}
       {canViewPosts && isFetchingNextPage && <PostCardFull.Skeleton />}
       <div ref={ref}></div>
     </div>

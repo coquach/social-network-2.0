@@ -4,17 +4,20 @@ import {
     Text,
     FlatList,
     ActivityIndicator,
-    Dimensions
+    ScrollView,
+    useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGroupPosts } from '@repo/shared/hooks';
 import { PostGroupStatus } from '@repo/shared/types';
+import { getTabBarContentPadding } from '~/components/navigation/tab-bar-layout';
 import { ModerationPostSlide } from './moderation-post-slide';
 
-const { width } = Dimensions.get('window');
-
 export const GroupAdminPostsSection = ({ groupId }: { groupId: string }) => {
+    const { width } = useWindowDimensions();
+    const { bottom } = useSafeAreaInsets();
     const {
         data,
         isLoading,
@@ -90,9 +93,14 @@ export const GroupAdminPostsSection = ({ groupId }: { groupId: string }) => {
                 onEndReached={() => hasNextPage && fetchNextPage()}
                 onEndReachedThreshold={0.5}
                 renderItem={({ item }) => (
-                    <View style={{ width: width }} className="p-4">
+                    <ScrollView
+                        style={{ width }}
+                        contentContainerStyle={{ padding: 16, paddingBottom: getTabBarContentPadding(bottom) }}
+                        nestedScrollEnabled
+                        directionalLockEnabled
+                    >
                         <ModerationPostSlide groupId={groupId} post={item} />
-                    </View>
+                    </ScrollView>
                 )}
                 ListEmptyComponent={
                     <View className="py-20 items-center px-10" style={{ width: width }}>

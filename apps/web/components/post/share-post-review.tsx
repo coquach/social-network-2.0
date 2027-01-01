@@ -3,7 +3,7 @@
 import { PostSnapshotDTO } from '@repo/shared';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
-import { TextCollapse } from '../text-collapse';
+import { PostContent } from './post-content';
 import PostHeader from './post-header';
 import PostMedia from './post-media';
 import { PostSupportBanner, PostWarningNotice } from './post-moderation';
@@ -45,12 +45,10 @@ const SharedPostPreview = ({ post }: SharedPostPreviewProps) => {
 
       <div className="space-y-3">
         {/* Nội dung bài viết */}
-        <TextCollapse
+        <PostContent
           text={post.content}
-          maxLength={100}
+          hasMedia={!!post.mediaPreviews?.length}
           className="min-w-0 text-[15px] leading-6 text-neutral-800"
-          textClassName="whitespace-pre-wrap"
-          buttonClassName="mt-1 text-sm"
         />
 
         {/* Media (nếu có) */}

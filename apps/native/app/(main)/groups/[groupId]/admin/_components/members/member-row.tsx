@@ -13,12 +13,19 @@ import {
     useChangeMemberRole,
     useChangeMemberPermission
 } from '@repo/shared/hooks';
+import { useGroupAdminUser } from '~/hooks/use-group-admin-user';
 import { ChangeRoleForm } from './change-role-form';
 import { ChangePermissionForm } from './change-permission-form';
 import { roleLabel } from './change-role-form';
 
 export const GroupAdminMemberRow = ({ member, groupId }: { member: GroupMemberDTO, groupId: string }) => {
     const [modalType, setModalType] = useState<'NONE' | 'ROLE' | 'PERM'>('NONE');
+    const { displayName, avatarSource } = useGroupAdminUser({
+        userId: member.userId,
+        name: member.userName,
+        avatarUrl: member.avatarUrl,
+    });
+    const displayMember = { ...member, userName: displayName };
 
     const { mutate: removeMember } = useRemoveMember();
     const { mutate: unbanMember } = useUnbanMember();
@@ -30,7 +37,7 @@ export const GroupAdminMemberRow = ({ member, groupId }: { member: GroupMemberDT
     const isOwner = member.role === GroupRole.OWNER;
 
     const handleKick = () => {
-        Alert.alert('Xóa thành viên', `Bạn có chắc muốn mời ${member.userName} rời nhóm?`, [
+        Alert.alert('Xóa thành viên', `Bạn có chắc muốn mời ${displayName} rời nhóm?`, [
             { text: 'Hủy', style: 'cancel' },
             { text: 'Xóa', style: 'destructive', onPress: () => removeMember({ groupId, memberId: member.userId }) }
         ]);
@@ -39,12 +46,12 @@ export const GroupAdminMemberRow = ({ member, groupId }: { member: GroupMemberDT
     return (
         <View className="bg-white dark:bg-slate-900 p-3 rounded-2xl flex-row items-center mb-2 border border-slate-50 dark:border-slate-800 shadow-sm">
             <Image
-                source={{ uri: member.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${member.userName}` }}
+                source={avatarSource}
                 className="w-10 h-10 rounded-full bg-slate-200"
             />
 
             <View className="ml-3 flex-1">
-                <Text className="text-sm font-bold text-slate-900 dark:text-white" numberOfLines={1}>{member.userName}</Text>
+                <Text className="text-sm font-bold text-slate-900 dark:text-white" numberOfLines={1}>{displayName}</Text>
                 <Text className="text-[10px] text-sky-600 font-medium">{roleLabel[member.role]}</Text>
             </View>
 
@@ -81,7 +88,7 @@ export const GroupAdminMemberRow = ({ member, groupId }: { member: GroupMemberDT
             <Modal visible={modalType !== 'NONE'} animationType="slide" presentationStyle="pageSheet">
                 {modalType === 'ROLE' && (
                     <ChangeRoleForm
-                        member={member}
+                        member={displayMember}
                         isSubmitting={isChangingRole} // Truyền trạng thái loading vào
                         onClose={() => setModalType('NONE')}
                         onSubmit={(newRole) => {
@@ -93,7 +100,7 @@ export const GroupAdminMemberRow = ({ member, groupId }: { member: GroupMemberDT
                 )}
                 {modalType === 'PERM' && (
                     <ChangePermissionForm
-                        member={member}
+                        member={displayMember}
                         isSubmitting={isChangingPerms} // Truyền trạng thái loading vào
                         onClose={() => setModalType('NONE')}
                         onSubmit={(perms: GroupPermission[]) => { // Định nghĩa rõ kiểu dữ liệu cho perms

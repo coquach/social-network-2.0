@@ -14,7 +14,7 @@ import { useImageViewerModal } from '@/store/use-image-viewer-modal';
 import { GroupPermission } from '@repo/shared/types/enums';
 import { GroupRole } from '@repo/shared/types/enums';
 import { format as formatDate } from 'date-fns';
-import { MembershipStatus, getGroupCategoryLabel } from '@repo/shared';
+import { MembershipStatus } from '@repo/shared';
 
 // shadcn ui
 import {
@@ -284,29 +284,6 @@ export const GroupHeader = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
-
-          <div className="mt-4 px-4 py-3 space-y-2.5">
-            <p className="text-sm leading-relaxed not-dark:text-slate-600 dark:text-muted-foreground">
-              {group.description || 'Chưa có mô tả'}
-            </p>
-            {(group.category || (group.tags && group.tags.length > 0)) && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {group.category && (
-                  <span className="inline-flex items-center rounded-full border not-dark:border-sky-200 not-dark:bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:border-sky-400/30 dark:text-sky-300">
-                    {getGroupCategoryLabel(group.category)}
-                  </span>
-                )}
-                {group.tags?.filter(Boolean).map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center rounded-full not-dark:bg-slate-100 px-2.5 py-0.5 text-xs font-medium not-dark:text-slate-600 dark:bg-muted dark:text-muted-foreground"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>

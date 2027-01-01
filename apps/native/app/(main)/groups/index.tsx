@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CreateGroupForm } from '~/components/groups/create-group-form';
 import { GroupCard } from '~/components/groups/group-card';
 import { InvitedGroupCard } from '~/components/groups/invited-group-card';
+import { getTabBarContentPadding } from '~/components/navigation/tab-bar-layout';
 import { AppHeader, AppHeaderIconButton } from '~/components/ui/app-header';
 
 enum GroupTab {
@@ -117,7 +118,7 @@ export default function GroupsScreen() {
         )}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom + 110, 130),
+          paddingBottom: getTabBarContentPadding(insets.bottom),
         }}
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.6}

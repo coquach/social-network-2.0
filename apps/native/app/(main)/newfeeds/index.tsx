@@ -13,6 +13,7 @@ import {
   NEWFEEDS_HEADER_BAR_HEIGHT,
   NewfeedsHeader,
 } from '~/components/navigation/newfeeds-header';
+import { getTabBarContentPadding } from '~/components/navigation/tab-bar-layout';
 import { useTabBarAutoHide } from '~/components/navigation/use-tab-bar-auto-hide';
 import { FeedHeader } from '~/components/newfeeds/feed-header';
 import { appThemeColors } from '~/constants/theme';
@@ -178,7 +179,7 @@ export default function NewfeedsScreen() {
   const contentContainerStyle = React.useMemo(
     () => ({
       paddingTop: totalHeaderHeight,
-      paddingBottom: Math.max(insets.bottom + 116, 132),
+      paddingBottom: getTabBarContentPadding(insets.bottom),
       paddingHorizontal: 16,
     }),
     [insets.bottom, totalHeaderHeight],

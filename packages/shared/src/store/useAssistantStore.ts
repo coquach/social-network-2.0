@@ -49,9 +49,15 @@ export const extractProactiveCheckinContext = (
     type?: string;
     message?: string;
     payload?: unknown;
+    metadata?: unknown;
+    meta?: unknown;
   } | null | undefined,
 ): ProactiveCheckinContext | null => {
-  if (!notification || notification.type !== 'proactive_intervention') {
+  if (
+    !notification ||
+    typeof notification.type !== 'string' ||
+    notification.type.toLowerCase() !== 'proactive_intervention'
+  ) {
     return null;
   }
 
@@ -59,8 +65,15 @@ export const extractProactiveCheckinContext = (
     notification.payload && typeof notification.payload === 'object'
       ? (notification.payload as Record<string, unknown>)
       : null;
+  const metadata =
+    notification.metadata && typeof notification.metadata === 'object'
+      ? (notification.metadata as Record<string, unknown>)
+      : notification.meta && typeof notification.meta === 'object'
+        ? (notification.meta as Record<string, unknown>)
+        : null;
 
   const promptContext =
+    (typeof metadata?.chatbotPromptContext === 'string' && metadata.chatbotPromptContext.trim()) ||
     (typeof payload?.chatbotPromptContext === 'string' && payload.chatbotPromptContext.trim()) ||
     (typeof notification.message === 'string' && notification.message.trim()) ||
     (typeof payload?.content === 'string' && payload.content.trim()) ||
@@ -71,7 +84,10 @@ export const extractProactiveCheckinContext = (
   }
 
   return {
-    interventionId: typeof notification._id === 'string' ? notification._id : undefined,
+    interventionId:
+      (typeof metadata?.interventionId === 'string' && metadata.interventionId.trim()) ||
+      (typeof payload?.interventionId === 'string' && payload.interventionId.trim()) ||
+      (typeof notification._id === 'string' ? notification._id : undefined),
     promptContext,
   };
 };

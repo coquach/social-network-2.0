@@ -40,6 +40,7 @@ vi.mock('../../api/services/friend.service', () => {
 });
 
 import { userService } from '../../api/services/user.service';
+import { AiAssistantPolicy } from '../../types/user.types';
 
 const createTestQueryClient = () =>
   new QueryClient({
@@ -104,6 +105,43 @@ describe('useUser hooks', () => {
   });
 
   describe('useUpdateProfile', () => {
+    it('keeps chatbot privacy during a proactive support update and restores the profile on failure', async () => {
+      const profile = {
+        id: 'user-1',
+        privacySettings: {
+          aiPolicy: AiAssistantPolicy.FULL,
+          allowProactiveIntervention: true,
+        },
+      };
+      vi.mocked(userService.getUser).mockResolvedValue(profile as any);
+      let rejectSave!: (error: Error) => void;
+      const pendingSave = new Promise<never>((_resolve, reject) => {
+        rejectSave = reject;
+      });
+      vi.mocked(userService.updateProfile).mockReturnValueOnce(pendingSave);
+
+      const { result } = renderHook(
+        () => ({ profile: useCurrentUser(), update: useUpdateProfile() }),
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(result.current.profile.isSuccess).toBe(true));
+
+      result.current.update.mutate({ privacySettings: { allowProactiveIntervention: false } });
+      await waitFor(() => {
+        expect(result.current.profile.data?.privacySettings).toEqual({
+          aiPolicy: AiAssistantPolicy.FULL,
+          allowProactiveIntervention: false,
+        });
+      });
+      expect(userService.updateProfile).toHaveBeenCalledWith({
+        privacySettings: { allowProactiveIntervention: false },
+      });
+
+      rejectSave(new Error('Save failed'));
+      await waitFor(() => expect(result.current.update.isError).toBe(true));
+      expect(result.current.profile.data).toEqual(profile);
+    });
+
     it('should call updateProfile API', async () => {
       const updatedProfile = { id: 'user-1', firstName: 'Jane' };
       vi.mocked(userService.updateProfile).mockResolvedValue(updatedProfile as any);

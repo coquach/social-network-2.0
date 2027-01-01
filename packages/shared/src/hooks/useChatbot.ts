@@ -856,11 +856,7 @@ export const useAssistantChatSession = (
     !historyQuery.isFetchingNextPage &&
     !historyQuery.isLoading;
 
-  const error =
-    lastError ??
-    historyQuery.error ??
-    clearMutation.error ??
-    null;
+  const error = lastError ?? clearMutation.error ?? historyQuery.error ?? null;
 
   return {
     messages: historyMessages,
@@ -877,7 +873,7 @@ export const useAssistantChatSession = (
     isResponding,
     isClearing: clearMutation.isPending,
     error,
-    isHistoryError: historyQuery.isError,
+    isHistoryError: historyQuery.isError && error === historyQuery.error,
     resetError,
     updateProposalStatus,
   };

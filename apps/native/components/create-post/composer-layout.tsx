@@ -27,7 +27,7 @@ export function ComposerLayout({ onClose }: ComposerLayoutProps) {
   const { view } = useCreatePostContext();
 
   return (
-    <View className="flex-1 bg-app-background dark:bg-app-background-dark">
+    <View className="flex-1 bg-app-bg dark:bg-app-bg-dark">
       <Header onClose={onClose} view={view} />
 
       {view === 'composer' ? (

@@ -16,21 +16,15 @@ function PostContentComponent({
 }: PostContentProps) {
   const [expanded, setExpanded] = React.useState(defaultExpanded);
   const [isTruncated, setIsTruncated] = React.useState(false);
-  const lastTruncatedRef = React.useRef(false);
   const handleTextLayout = React.useCallback(
     (
       e: Parameters<
         NonNullable<React.ComponentProps<typeof Text>['onTextLayout']>
       >[0],
     ) => {
-      if (expanded) return;
-      const nextTruncated = e.nativeEvent.lines.length > collapsedLines;
-      if (lastTruncatedRef.current !== nextTruncated) {
-        lastTruncatedRef.current = nextTruncated;
-        setIsTruncated(nextTruncated);
-      }
+      setIsTruncated(e.nativeEvent.lines.length > collapsedLines);
     },
-    [collapsedLines, expanded],
+    [collapsedLines],
   );
 
   const content = (text ?? '').toString();
@@ -38,31 +32,42 @@ function PostContentComponent({
 
   if (!hasContent) return null;
 
+  const textClassName = isShared
+    ? 'text-base leading-6 text-app-muted-fg dark:text-app-muted-fg-dark'
+    : 'text-base leading-6 text-app-fg dark:text-app-fg-dark';
+
   return (
     <View className="gap-1.5">
+      {collapsedLines > 0 && (
+        <Text
+          className={`absolute inset-x-0 top-0 opacity-0 ${textClassName}`}
+          style={{ includeFontPadding: false }}
+          numberOfLines={collapsedLines + 1}
+          onTextLayout={handleTextLayout}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {content}
+        </Text>
+      )}
       <Text
         numberOfLines={expanded ? undefined : collapsedLines}
-        // Avoid setState on every layout callback to reduce row rerenders.
-        onTextLayout={handleTextLayout}
-        className={
-          isShared
-            ? 'text-base leading-6 text-app-muted-fg dark:text-app-muted-fg-dark'
-            : 'text-base leading-6 text-app-fg dark:text-app-fg-dark'
-        }
+        className={textClassName}
         style={{ includeFontPadding: false }}
       >
         {content}
       </Text>
 
-      {isTruncated && (
+      {collapsedLines > 0 && isTruncated && (
         <Pressable
           accessibilityRole="button"
+          accessibilityState={{ expanded }}
           hitSlop={8}
           onPress={() => setExpanded((prev) => !prev)}
           className="self-start rounded-md px-1 py-0.5 active:opacity-70"
         >
           <Text className="text-xs font-semibold text-app-primary dark:text-sky-600">
-            {expanded ? 'Thu gon' : '... Xem them'}
+            {expanded ? 'Thu gọn' : 'Xem thêm'}
           </Text>
         </Pressable>
       )}

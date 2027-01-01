@@ -36,12 +36,12 @@ const GroupDetailsLayout = async ({ children, params }: Props) => {
     <HydrationBoundary state={dehydrate(queryClient)}>
       <GroupPermissionProvider groupId={groupId}>
         <div className="not-dark:bg-slate-50/70 dark:bg-background">
-          <div className="container mx-auto max-w-6xl space-y-6 px-4 pb-10 lg:px-8">
+          <div className="mx-auto max-w-[1320px] space-y-6 px-4 pb-10 sm:px-6 lg:px-8">
             <div className="overflow-hidden rounded-b-2xl border not-dark:border-slate-200 not-dark:bg-white shadow-sm dark:bg-card dark:border-border">
               <GroupHeader />
               <GroupTabs />
             </div>
-            <section className="px-4 py-4 pb-10  max-w-4xl mx-auto">
+            <section className="pt-4 pb-10">
               {children}
             </section>
           </div>

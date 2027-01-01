@@ -88,8 +88,6 @@ export const UserPosts = ({ userId }: { userId: string }) => {
             data={{
               ...post,
               user: post.user ?? userSnapshot,
-              mainEmotion: undefined,
-              secondaryEmotions: undefined,
             }}
           />
         )}

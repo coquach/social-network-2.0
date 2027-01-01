@@ -4,9 +4,9 @@ import { RootType, TargetType } from '@repo/shared';
 import { PostSnapshotDTO } from '@repo/shared';
 import { useRouter } from 'next/navigation';
 import React, { useCallback } from 'react';
-import { TextCollapse } from '../text-collapse';
 import { Skeleton } from '../ui/skeleton';
 import PostActions from './post-action';
+import { PostContent } from './post-content';
 import PostHeader from './post-header';
 import PostMedia from './post-media';
 import { PostSupportBanner, PostWarningNotice } from './post-moderation';
@@ -43,12 +43,10 @@ const PostCardFullComponent = ({ data }: PostCardFullProps) => {
       ) : null}
 
       <div className="space-y-4">
-        <TextCollapse
+        <PostContent
           text={data.content}
-          maxLength={100}
+          hasMedia={!!data.mediaPreviews?.length}
           className="min-w-0 text-[15px] leading-6 text-card-foreground"
-          textClassName="wrap-break-word"
-          buttonClassName="mt-1 text-sm"
         />
         <PostMedia media={data.mediaPreviews} onClick={goToPost} />
       </div>

@@ -1,32 +1,33 @@
 ﻿import { AntDesign } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
 import React from "react";
-import { Keyboard, Pressable, View, useWindowDimensions } from "react-native";
-import { usePathname } from "expo-router";
+import { Keyboard, Pressable, View } from "react-native";
+import { usePathname, useSegments } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
-  withSequence,
   withSpring,
-  withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAssistantStore } from "@repo/shared";
 import { AssistantChatModal } from "~/components/chatbot/assistant-chat-modal";
+import {
+  ASSISTANT_FAB_SIZE,
+  getAssistantFabBottomOffset,
+} from "~/components/navigation/tab-bar-layout";
+import { useTabBarVisibility } from "~/components/navigation/tab-bar-visibility-context";
 import { useAppTheme } from "~/providers/theme-provider";
 import { getItem, setItem } from "~/utils/storage";
 
-const BUBBLE_SIZE = 58;
 const BUBBLE_MARGIN = 12;
 const SNAP_SPRING = {
   damping: 17,
   stiffness: 220,
 };
-const BUBBLE_POSITION_STORAGE_KEY = "assistant-bubble-position:v1";
+const BUBBLE_POSITION_STORAGE_KEY = "assistant-bubble-position:v2";
 
 type SavedBubblePosition = {
   x: number;
@@ -57,9 +58,12 @@ const isAllowedPathname = (pathname: string): boolean => {
 export function AssistantOverlay() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const [routeGroup] = useSegments();
+  const hasTabBar = routeGroup === "(main)";
+  const { tabBarVisibility } = useTabBarVisibility();
   const { isLoaded, isSignedIn } = useAuth();
-  const { width, height } = useWindowDimensions();
   const { colors } = useAppTheme();
+  const [overlaySize, setOverlaySize] = React.useState({ width: 0, height: 0 });
   const [isKeyboardVisible, setIsKeyboardVisible] = React.useState(false);
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
@@ -81,18 +85,16 @@ export function AssistantOverlay() {
     }
   }, [isAuthenticated, hasPendingProactiveOpen, openRequestSeq]);
 
-  const minX = BUBBLE_MARGIN;
-  const maxX = Math.max(BUBBLE_MARGIN, width - BUBBLE_SIZE - BUBBLE_MARGIN);
-  const minY = Math.max(insets.top + 6, BUBBLE_MARGIN);
-  const maxY = Math.max(
-    minY,
-    height - BUBBLE_SIZE - Math.max(insets.bottom + 88, 104),
+  const bottomOffset = getAssistantFabBottomOffset(insets.bottom, hasTabBar);
+  const minX = Math.min(0, ASSISTANT_FAB_SIZE + BUBBLE_MARGIN * 2 - overlaySize.width);
+  const minY = Math.min(
+    0,
+    Math.max(insets.top + 6, BUBBLE_MARGIN) + ASSISTANT_FAB_SIZE + bottomOffset - overlaySize.height,
   );
 
-  const translateX = useSharedValue(maxX);
-  const translateY = useSharedValue(maxY);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
   const bubbleScale = useSharedValue(1);
-  const pulseScale = useSharedValue(1);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const gestureDistance = useSharedValue(0);
@@ -127,8 +129,8 @@ export function AssistantOverlay() {
           return;
         }
 
-        translateX.value = clamp(parsed.x, minX, maxX);
-        translateY.value = clamp(parsed.y, minY, maxY);
+        translateX.value = parsed.x < 0 ? minX : 0;
+        translateY.value = clamp(parsed.y, minY, 0);
       } catch (error) {
         console.error("[assistant] failed to parse bubble position:", error);
       }
@@ -139,28 +141,7 @@ export function AssistantOverlay() {
     return () => {
       isMounted = false;
     };
-  }, [maxX, maxY, minX, minY, translateX, translateY]);
-
-  React.useEffect(() => {
-    if (isSheetOpen) {
-      pulseScale.value = withTiming(1, { duration: 120 });
-      return;
-    }
-
-    pulseScale.value = withRepeat(
-      withSequence(
-        withTiming(1.03, { duration: 1200 }),
-        withTiming(1, { duration: 1200 }),
-      ),
-      -1,
-      false,
-    );
-  }, [isSheetOpen, pulseScale]);
-
-  React.useEffect(() => {
-    translateX.value = clamp(translateX.value, minX, maxX);
-    translateY.value = clamp(translateY.value, minY, maxY);
-  }, [maxX, maxY, minX, minY, translateX, translateY]);
+  }, [minX, minY, translateX, translateY]);
 
   const persistPosition = React.useCallback((x: number, y: number) => {
     const payload: SavedBubblePosition = { x, y };
@@ -178,16 +159,16 @@ export function AssistantOverlay() {
         startY.value = translateY.value;
         gestureDistance.value = 0;
         gestureStartedAt.value = Date.now();
-        bubbleScale.value = withSpring(1.08, SNAP_SPRING);
+        bubbleScale.value = withSpring(1.05, SNAP_SPRING);
       })
       .onUpdate((event) => {
         const nextX = Math.min(
           Math.max(startX.value + event.translationX, minX),
-          maxX,
+          0,
         );
         const nextY = Math.min(
           Math.max(startY.value + event.translationY, minY),
-          maxY,
+          0,
         );
 
         translateX.value = nextX;
@@ -204,9 +185,8 @@ export function AssistantOverlay() {
           return;
         }
 
-        const centerX = translateX.value + BUBBLE_SIZE / 2;
-        const targetX = centerX < width / 2 ? minX : maxX;
-        const targetY = Math.min(Math.max(translateY.value, minY), maxY);
+        const targetX = translateX.value < minX / 2 ? minX : 0;
+        const targetY = Math.min(Math.max(translateY.value, minY), 0);
 
         translateX.value = withSpring(targetX, SNAP_SPRING, (finished) => {
           if (finished) {
@@ -220,8 +200,6 @@ export function AssistantOverlay() {
     bubbleScale,
     gestureDistance,
     gestureStartedAt,
-    maxX,
-    maxY,
     minX,
     minY,
     openSheet,
@@ -230,15 +208,17 @@ export function AssistantOverlay() {
     startY,
     translateX,
     translateY,
-    width,
   ]);
 
   const bubbleStyle = useAnimatedStyle(() => {
+    const visibility = hasTabBar ? tabBarVisibility.value : 1;
     return {
+      opacity: visibility,
+      pointerEvents: visibility > 0.1 ? "auto" : "none",
       transform: [
         { translateX: translateX.value },
-        { translateY: translateY.value },
-        { scale: bubbleScale.value * pulseScale.value },
+        { translateY: translateY.value + (1 - visibility) * 24 },
+        { scale: bubbleScale.value },
       ],
     };
   });
@@ -250,25 +230,32 @@ export function AssistantOverlay() {
   return (
     <>
       {shouldShowBubble ? (
-        <View pointerEvents="box-none" className="absolute inset-0 z-[60]">
+        <View
+          pointerEvents="box-none"
+          className="absolute inset-0 z-[60]"
+          onLayout={({ nativeEvent: { layout } }) => setOverlaySize({
+            width: layout.width,
+            height: layout.height,
+          })}
+        >
           <GestureDetector gesture={panGesture}>
-            <Animated.View className="absolute" style={bubbleStyle}>
+            <Animated.View
+              className="absolute"
+              style={[{ right: BUBBLE_MARGIN, bottom: bottomOffset }, bubbleStyle]}
+            >
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Mở trợ lý AI"
+                onAccessibilityTap={openSheet}
                 className="items-center justify-center rounded-full"
                 style={{
-                  width: BUBBLE_SIZE,
-                  height: BUBBLE_SIZE,
+                  width: ASSISTANT_FAB_SIZE,
+                  height: ASSISTANT_FAB_SIZE,
                   backgroundColor: colors.primary,
-                  shadowColor: "#0f172a",
-                  shadowOffset: { width: 0, height: 8 },
-                  shadowOpacity: 0.24,
-                  shadowRadius: 14,
-                  elevation: 8,
+                  boxShadow: "0 3px 10px rgba(15, 23, 42, 0.16)",
                 }}
               >
-                <AntDesign name="robot" size={24} color="#ffffff" />
+                <AntDesign name="robot" size={22} color="#ffffff" />
               </Pressable>
             </Animated.View>
           </GestureDetector>

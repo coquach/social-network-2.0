@@ -6,7 +6,10 @@ import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MediaDTO, MediaType } from '@repo/shared';
 
-export function MediaCarousel({ media }: { media: MediaDTO[] }) {
+export function MediaCarousel({
+  media,
+  imageSizes = '(min-width: 1200px) 576px, (min-width: 1024px) 50vw, 100vw',
+}: { media: MediaDTO[]; imageSizes?: string }) {
   const items = useMemo(() => media ?? [], [media]);
   const [idx, setIdx] = useState(0);
 
@@ -24,23 +27,23 @@ export function MediaCarousel({ media }: { media: MediaDTO[] }) {
   const next = () => setIdx((i) => (i + 1) % items.length);
 
   return (
-    <div className="flex flex-col min-h-0 h-full">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col">
       {/* Viewer */}
       <div className="relative flex-1 min-h-0 bg-transparent">
         {/* main */}
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0">
           {current.type === MediaType.IMAGE ? (
             <Image
               src={current.url}
               alt="media"
-              width={1200}
-              height={1200}
-              className="max-h-full w-auto object-contain"
+              fill
+              sizes={imageSizes}
+              className="object-contain"
             />
           ) : (
             <video
               src={current.url}
-              className="max-h-full w-auto object-contain"
+              className="h-full w-full object-contain"
               controls
               playsInline
               preload="metadata"
@@ -71,39 +74,40 @@ export function MediaCarousel({ media }: { media: MediaDTO[] }) {
         )}
       </div>
 
-      {/* Thumb list */}
-      <div className="shrink-0 border-t bg-white p-2 overflow-x-auto">
-        <div className="flex gap-2">
-          {items.map((m, i) => (
-            <button
-              key={`${m.url}-${i}`}
-              type="button"
-              onClick={() => setIdx(i)}
-              className={cn(
-                'relative h-16 w-16 rounded-lg overflow-hidden border',
-                i === idx
-                  ? 'border-sky-500'
-                  : 'border-gray-200 hover:border-gray-300'
-              )}
-              aria-label={`Media ${i + 1}`}
-            >
-              {m.type === MediaType.IMAGE ? (
-                <Image
-                  src={m.url}
-                  alt="thumb"
-                  width={200}
-                  height={200}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="h-full w-full bg-black flex items-center justify-center">
-                  <Play className="text-white" size={18} />
-                </div>
-              )}
-            </button>
-          ))}
+      {items.length > 1 && (
+        <div className="shrink-0 overflow-x-auto border-t border-border bg-card p-2">
+          <div className="flex gap-2">
+            {items.map((m, i) => (
+              <button
+                key={`${m.url}-${i}`}
+                type="button"
+                onClick={() => setIdx(i)}
+                className={cn(
+                  'relative size-16 shrink-0 overflow-hidden rounded-lg border',
+                  i === idx
+                    ? 'border-sky-500'
+                    : 'border-border hover:border-muted-foreground'
+                )}
+                aria-label={`Media ${i + 1}`}
+              >
+                {m.type === MediaType.IMAGE ? (
+                  <Image
+                    src={m.url}
+                    alt="thumb"
+                    width={200}
+                    height={200}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-full w-full bg-black flex items-center justify-center">
+                    <Play className="text-white" size={18} />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

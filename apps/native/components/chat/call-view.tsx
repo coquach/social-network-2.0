@@ -3,11 +3,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Svg, { Circle } from 'react-native-svg';
 import {
+  AcceptCallButton,
   CallControls,
   CallingState,
   CallParticipantsList,
   IncomingCall,
   ParticipantView,
+  RejectCallButton,
   RingingCallContent,
   StreamCall,
   useCalls,
@@ -58,7 +60,7 @@ function CallViewInner() {
     if (autoAcceptCallId && storeIncomingCall) {
       if (storeIncomingCall.id === autoAcceptCallId || storeIncomingCall._id === autoAcceptCallId) {
         setAutoAcceptCallId(null);
-        void answerCall();
+        void answerCall(autoAcceptCallId);
       }
     }
   }, [autoAcceptCallId, storeIncomingCall, answerCall, setAutoAcceptCallId]);
@@ -155,8 +157,12 @@ function CallViewInner() {
           IncomingCall={(props) => (
             <IncomingCall
               {...props}
-              onAcceptCallHandler={answerCall}
-              onRejectCallHandler={rejectCall}
+              IncomingCallControls={() => (
+                <View className="flex-row items-center justify-evenly">
+                  <RejectCallButton onPressHandler={rejectCall} />
+                  <AcceptCallButton onPressHandler={() => void answerCall(storeIncomingCall.id)} />
+                </View>
+              )}
             />
           )}
         />
