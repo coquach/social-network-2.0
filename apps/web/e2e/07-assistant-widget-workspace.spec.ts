@@ -348,9 +348,23 @@ test.describe('Domain 7: Assistant Widget, Assistant Workspace & AI Policy Gate'
         timeout: 45_000,
       });
 
-      const thread1Id =
-        new URL(page.url()).searchParams.get('thread') || createdIds[0];
-      expect(thread1Id).toBeTruthy();
+      let thread1Id: string | null = null;
+      await expect
+        .poll(
+          async () => {
+            thread1Id =
+              new URL(page.url()).searchParams.get('thread') ||
+              createdIds[0] ||
+              (await page
+                .locator('[data-testid="assistant-thread-item"]')
+                .first()
+                .getAttribute('data-thread-id')
+                .catch(() => null));
+            return thread1Id;
+          },
+          { timeout: 15_000 }
+        )
+        .toBeTruthy();
       if (thread1Id && !createdIds.includes(thread1Id)) {
         createdIds.push(thread1Id);
         cleanup.trackAssistantThread(thread1Id, 'userA');
@@ -370,8 +384,26 @@ test.describe('Domain 7: Assistant Widget, Assistant Workspace & AI Policy Gate'
         timeout: 45_000,
       });
 
-      const thread2Id =
-        new URL(page.url()).searchParams.get('thread') || createdIds[1];
+      let thread2Id: string | null = null;
+      await expect
+        .poll(
+          async () => {
+            const urlThread = new URL(page.url()).searchParams.get('thread');
+            const firstId = await page
+              .locator('[data-testid="assistant-thread-item"]')
+              .first()
+              .getAttribute('data-thread-id')
+              .catch(() => null);
+            const candidate =
+              (urlThread && urlThread !== thread1Id ? urlThread : null) ||
+              createdIds.find((id) => id !== thread1Id) ||
+              (firstId && firstId !== thread1Id ? firstId : null);
+            thread2Id = candidate;
+            return thread2Id;
+          },
+          { timeout: 15_000 }
+        )
+        .toBeTruthy();
       if (thread2Id && !createdIds.includes(thread2Id)) {
         createdIds.push(thread2Id);
         cleanup.trackAssistantThread(thread2Id, 'userA');
@@ -582,6 +614,12 @@ test.describe('Domain 7: Assistant Widget, Assistant Workspace & AI Policy Gate'
     await page.goto('/assistant', { waitUntil: 'domcontentloaded' });
     const composer = page.getByPlaceholder('Hỏi trợ lý Sentimeta AI...');
     await expect(composer).toBeVisible({ timeout: 20_000 });
+    const newChatBtn = page
+      .getByRole('button', { name: 'Cuộc trò chuyện mới' })
+      .first();
+    if (await newChatBtn.isVisible().catch(() => false)) {
+      await newChatBtn.click();
+    }
 
     await composer.fill('Tóm tắt bài viết gần nhất của tôi');
     await page.getByRole('button', { name: 'Gửi tin nhắn' }).click();

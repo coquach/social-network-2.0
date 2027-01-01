@@ -68,6 +68,7 @@ export const GroupCoverImage = ({
       <Image
         source={{ uri: normalizedUri }}
         className={cn('h-full w-full', className)}
+        style={{ width: '100%', height: '100%' }}
         resizeMode="cover"
         onError={() => setHasError(true)}
       />
@@ -75,22 +76,24 @@ export const GroupCoverImage = ({
   }
 
   return (
-    <LinearGradient
-      colors={palette}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      className={cn('h-full w-full overflow-hidden', className)}
-    >
-      <View className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/15" />
-      <View className="absolute -bottom-8 left-8 h-20 w-20 rounded-full bg-white/10" />
-      <View className="flex-1 items-end justify-end p-3">
-        <Ionicons
-          name="people"
-          size={iconSize}
-          color="rgba(255, 255, 255, 0.25)"
-        />
-      </View>
-    </LinearGradient>
+    <View className={cn('h-full w-full overflow-hidden', className)}>
+      <LinearGradient
+        colors={palette}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ width: '100%', height: '100%' }}
+      >
+        <View className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/15" />
+        <View className="absolute -bottom-8 left-8 h-20 w-20 rounded-full bg-white/10" />
+        <View className="flex-1 items-end justify-end p-3">
+          <Ionicons
+            name="people"
+            size={iconSize}
+            color="rgba(255, 255, 255, 0.25)"
+          />
+        </View>
+      </LinearGradient>
+    </View>
   );
 };
 
@@ -133,6 +136,7 @@ export const GroupAvatarImage = ({
       <Image
         source={{ uri: normalizedUri }}
         className={cn('h-full w-full', className)}
+        style={{ width: '100%', height: '100%' }}
         resizeMode="cover"
         onError={() => setHasError(true)}
       />
@@ -140,19 +144,26 @@ export const GroupAvatarImage = ({
   }
 
   return (
-    <LinearGradient
-      colors={palette}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      className={cn('h-full w-full items-center justify-center', className)}
-    >
-      {initials ? (
-        <Text className={cn('font-bold text-white', textClassName)}>
-          {initials}
-        </Text>
-      ) : (
-        <Ionicons name="people" size={iconSize} color="#ffffff" />
-      )}
-    </LinearGradient>
+    <View className={cn('h-full w-full overflow-hidden', className)}>
+      <LinearGradient
+        colors={palette}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          width: '100%',
+          height: '100%',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {initials ? (
+          <Text className={cn('font-bold text-white', textClassName)}>
+            {initials}
+          </Text>
+        ) : (
+          <Ionicons name="people" size={iconSize} color="#ffffff" />
+        )}
+      </LinearGradient>
+    </View>
   );
 };

@@ -2,7 +2,6 @@
 
 import { useAuth } from '@clerk/nextjs';
 import {
-  StreamVideo,
   StreamVideoClient,
   User,
 } from '@stream-io/video-react-sdk';
@@ -91,17 +90,9 @@ export function CallProvider({ children }: CallProviderProps) {
     };
   }, [isLoaded, user, issueToken]);
 
-  if (!client) {
-    return (
-      <CallClientContext.Provider value={null}>
-        {children}
-      </CallClientContext.Provider>
-    );
-  }
-
   return (
     <CallClientContext.Provider value={client}>
-      <StreamVideo client={client}>{children}</StreamVideo>
+      {children}
     </CallClientContext.Provider>
   );
 }

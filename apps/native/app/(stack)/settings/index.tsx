@@ -113,6 +113,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
                 <Switch
+                  testID="settings-theme-switch"
                   isSelected={isDarkTheme}
                   onSelectedChange={(next: boolean) => {
                     setThemePreference(next ? 'dark' : 'light');
@@ -125,6 +126,7 @@ export default function SettingsScreen() {
             {settingsItems.map((item, index) => (
               <View key={item.id}>
                 <Pressable
+                  testID={`settings-item-${item.id}`}
                   className="flex-row items-center gap-3 rounded-2xl px-3 py-3 active:bg-sky-500/10 dark:active:bg-sky-400/15"
                   onPress={() => handleItemPress(item.id)}
                 >
@@ -154,6 +156,7 @@ export default function SettingsScreen() {
 
           <View className="mt-4">
             <Pressable
+              testID="settings-logout-button"
               onPress={openLogoutModal}
               className="h-12 items-center justify-center rounded-2xl bg-rose-500/12 active:bg-rose-500/20 dark:bg-rose-500/16 dark:active:bg-rose-500/28"
             >

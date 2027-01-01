@@ -22,13 +22,29 @@ const MESSAGE_BADGE_MAX = 99;
 type HeaderAction = {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
+  testID: string;
   href?: '/chat' | '/notifications' | '/(stack)/search';
 };
 
 const RIGHT_ACTIONS: HeaderAction[] = [
-  { icon: 'search-outline', label: 'Tim kiem', href: '/(stack)/search' },
-  { icon: 'notifications-outline', label: 'Thong bao', href: '/notifications' },
-  { icon: 'chatbubble-outline', label: 'Nhan tin', href: '/chat' },
+  {
+    icon: 'search-outline',
+    label: 'Tim kiem',
+    testID: 'header-search-button',
+    href: '/(stack)/search',
+  },
+  {
+    icon: 'notifications-outline',
+    label: 'Thong bao',
+    testID: 'header-notifications-button',
+    href: '/notifications',
+  },
+  {
+    icon: 'chatbubble-outline',
+    label: 'Nhan tin',
+    testID: 'header-chat-button',
+    href: '/chat',
+  },
 ];
 
 const formatBadgeCount = (value: number) =>
@@ -50,6 +66,8 @@ function HeaderActionButton({
   return (
     <View className="relative">
       <GhostButton
+        testID={action.testID}
+        accessibilityLabel={action.label}
         className="h-10 w-10 min-h-10 min-w-10 rounded-full px-0 items-center justify-center"
         onPress={onPress}
       >

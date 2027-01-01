@@ -80,7 +80,6 @@ export function PostSearchResult({ query, emotion, sortOrder }: Props) {
       onEndReached={handleEndReached}
       onEndReachedThreshold={0.6}
       drawDistance={600}
-      removeClippedSubviews
       showsVerticalScrollIndicator={false}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

@@ -244,6 +244,7 @@ export function AssistantOverlay() {
               style={[{ right: BUBBLE_MARGIN, bottom: bottomOffset }, bubbleStyle]}
             >
               <Pressable
+                testID="assistant-fab-button"
                 accessibilityRole="button"
                 accessibilityLabel="Mở trợ lý AI"
                 onAccessibilityTap={openSheet}

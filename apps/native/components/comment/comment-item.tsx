@@ -26,6 +26,7 @@ import {
   ReactionPicker,
   ReactionOption,
 } from '~/components/modals/reaction-picker';
+import { EmojiImage } from '~/components/ui/emoji-image';
 
 type CommentItemProps = {
   comment: CommentDTO;
@@ -281,6 +282,7 @@ function CommentItemComponent({ comment, rootId, rootType }: CommentItemProps) {
               </View>
 
               <Pressable
+                testID="comment-reply-button"
                 className="active:opacity-70"
                 onPress={() => {
                   setShowReplies(true);
@@ -301,9 +303,10 @@ function CommentItemComponent({ comment, rootId, rootType }: CommentItemProps) {
                     onPress={handleOpenReactionModal}
                     className="flex-row items-center gap-1 active:opacity-70"
                   >
-                    <Text className="text-[14px]">
-                      {commentStats.topReaction.emoji}
-                    </Text>
+                    <EmojiImage
+                      emoji={commentStats.topReaction.emoji}
+                      size={15}
+                    />
                     <Text className="text-[12px] font-medium text-app-muted-fg dark:text-app-muted-fg-dark">
                       {commentStats.reactions}
                     </Text>

@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-8
+---
+# Domain 8: Emotions, Notifications & Settings (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+# Emotions tab
+- tapOn:
+    id: "tab-sentiment"
+- extendedWaitUntil:
+    visible: "Cảm xúc"
+    timeout: 15000
+
+# Notifications from Newfeeds header
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-notifications-button"
+- extendedWaitUntil:
+    visible: "Thông báo"
+    timeout: 15000
+- tapOn:
+    id: "app-back-button"
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 10000
+
+# Settings via deep link
+- openLink: "${APP_SCHEME}://settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-theme-switch"
+    timeout: 15000
+- assertVisible:
+    id: "settings-logout-button"
+- tapOn:
+    id: "app-back-button"

@@ -8,6 +8,7 @@ import {
   SpeakerLayout,
   StreamCall,
   StreamTheme,
+  StreamVideo,
   useCallStateHooks,
   useCall,
 } from '@stream-io/video-react-sdk';
@@ -93,9 +94,11 @@ export default function CallPage() {
   }
 
   return (
-    <StreamCall call={call}>
-      <CallViewContent />
-    </StreamCall>
+    <StreamVideo client={client}>
+      <StreamCall call={call}>
+        <CallViewContent />
+      </StreamCall>
+    </StreamVideo>
   );
 }
 
@@ -184,11 +187,12 @@ function CallViewContent() {
     const handleCallAccepted = async (payload: any) => {
       const callIdParam = window.location.pathname.split('/').pop() || '';
       if (payload.callId === callIdParam || payload.id === callIdParam || payload._id === callIdParam) {
-        setIsAccepted(true);
         try {
           await ensureJoined();
         } catch (e) {
           console.error('Failed to join after accepted:', e);
+        } finally {
+          setIsAccepted(true);
         }
       }
     };
@@ -207,17 +211,30 @@ function CallViewContent() {
   useEffect(() => {
     if (!call || isAccepted) return;
 
-    const joinIfAccepted = async () => {
-      const otherParticipants = (call.state.participants || []).filter(
-        (p: any) => p.userId !== call.currentUserId,
-      );
-      if (otherParticipants.length > 0) {
+    const triggerJoin = async () => {
+      try {
+        await ensureJoined();
+      } catch (e) {
+        console.error('[CallPage] Stream auto-join error:', e);
+      } finally {
         setIsAccepted(true);
-        try {
-          await ensureJoined();
-        } catch (e) {
-          console.error('[CallPage] Stream auto-join error:', e);
-        }
+      }
+    };
+
+    const joinIfAccepted = async () => {
+      const otherActiveParticipants = (call.state.participants || []).filter(
+        (p: any) => p.userId && p.userId !== call.currentUserId,
+      );
+      const otherSessionParticipants = (
+        call.state.session?.participants || []
+      ).filter(
+        (p: any) => p.user?.id && p.user.id !== call.currentUserId,
+      );
+      if (
+        otherActiveParticipants.length > 0 ||
+        otherSessionParticipants.length > 0
+      ) {
+        await triggerJoin();
       }
     };
 
@@ -226,8 +243,13 @@ function CallViewContent() {
     const unsubStarted = call.on('call.session_started', () => {
       void joinIfAccepted();
     });
-    const unsubJoined = call.on('call.session_participant_joined', () => {
-      void joinIfAccepted();
+    const unsubJoined = call.on('call.session_participant_joined', (event: any) => {
+      const joinedUserId = event?.participant?.user?.id;
+      if (joinedUserId && joinedUserId !== call.currentUserId) {
+        void triggerJoin();
+      } else {
+        void joinIfAccepted();
+      }
     });
 
     return () => {

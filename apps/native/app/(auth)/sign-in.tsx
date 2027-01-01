@@ -246,6 +246,7 @@ export default function SignInScreen() {
         />
         <AuthDivider />
         <AuthField
+          testID="auth-email-input"
           label="Email"
           value={emailAddress}
           placeholder="ban@example.com"
@@ -257,6 +258,7 @@ export default function SignInScreen() {
         />
         <AuthField
           ref={passwordRef}
+          testID="auth-password-input"
           label="Mật khẩu"
           value={password}
           placeholder="Nhập mật khẩu"
@@ -274,6 +276,7 @@ export default function SignInScreen() {
         </View>
         <AuthAlert message={formError} />
         <AuthPrimaryButton
+          testID="auth-submit-button"
           label="Đăng nhập"
           onPress={() => void handleSubmit()}
           disabled={isPrimaryDisabled}

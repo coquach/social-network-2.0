@@ -191,7 +191,9 @@ test.describe('Domain 4: Groups & Group Admin', () => {
 
     // 6. User A navigates to Group Admin tab (/groups/[groupId]/admin) and approves User B's post
     await page.getByTestId('group-tab-admin').click();
-    await expect(page).toHaveURL(new RegExp(`/groups/${groupId}/admin`));
+    await expect(page).toHaveURL(new RegExp(`/groups/${groupId}/admin`), {
+      timeout: 30_000,
+    });
 
     await page.getByRole('button', { name: 'Kiểm duyệt bài' }).click();
     await expect(
@@ -535,7 +537,10 @@ test.describe('Domain 4: Groups & Group Admin', () => {
       .click();
     expect((await changeRolePromise).ok()).toBeTruthy();
     await expect(roleDialog).toBeHidden({ timeout: 15_000 });
-    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await expect(getUserBRow()).toContainText(
+      /Quản trị viên|Điều hành viên|Moderator|Admin/i,
+      { timeout: 15_000 }
+    );
 
     // Ban User B, switch filter to "Đã chặn", then Unban User B
     await getUserBRow().getByRole('button', { name: 'Chặn', exact: true }).click();

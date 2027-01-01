@@ -69,11 +69,7 @@ export function SharedProviders({ children }: SharedProvidersProps) {
         isAuthenticated,
       }}
     >
-      {isAuthenticated ? (
-        <CallProvider>{content}</CallProvider>
-      ) : (
-        content
-      )}
+      <CallProvider>{content}</CallProvider>
     </AuthProvider>
   );
 }

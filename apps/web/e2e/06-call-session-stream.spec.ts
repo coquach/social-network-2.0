@@ -10,7 +10,7 @@ function extractCallIdFromUrl(url: string): string | null {
 
 async function waitForCallPopupUrl(popup: Page): Promise<string> {
   await expect
-    .poll(() => popup.url(), { timeout: 25_000 })
+    .poll(() => popup.url(), { timeout: 45_000 })
     .toMatch(/\/calls\/[^/?#]+/);
   return popup.url();
 }

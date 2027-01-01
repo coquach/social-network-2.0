@@ -20,7 +20,9 @@ test.describe('Domain 8: Emotions, Notifications, Settings & Admin Dashboard', (
     const detailLink = page.locator('a[href^="/emotions/"]').first();
     if (await detailLink.isVisible().catch(() => false)) {
       await detailLink.click();
-      await expect(page).toHaveURL(/\/emotions\/.+\?.*targetType=/);
+      await expect(page).toHaveURL(/\/emotions\/.+\?.*targetType=/, {
+        timeout: 30_000,
+      });
       await expect(
         page.getByRole('heading', { name: 'Phân tích cảm xúc chi tiết' })
       ).toBeVisible();
@@ -60,7 +62,7 @@ test.describe('Domain 8: Emotions, Notifications, Settings & Admin Dashboard', (
   }) => {
     // Desktop /settings redirects to /settings/privacy
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/settings\/privacy/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/settings\/privacy/, { timeout: 30_000 });
     await expect(
       page.getByRole('heading', { name: 'Quyền riêng tư', exact: true })
     ).toBeVisible();

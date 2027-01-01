@@ -116,13 +116,21 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
         className="flex-row items-center justify-between border-b border-app-border px-5 pb-4 dark:border-app-border-dark"
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
-        <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity
+          testID="create-group-close-button"
+          onPress={onClose}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <Ionicons name="close" size={26} color="#64748b" />
         </TouchableOpacity>
 
         <Text className="text-lg font-bold text-app-fg dark:text-app-fg-dark">Tạo nhóm mới</Text>
 
-        <TouchableOpacity onPress={handleSubmit(onSubmit)} disabled={isPending}>
+        <TouchableOpacity
+          testID="create-group-submit-button"
+          onPress={handleSubmit(onSubmit)}
+          disabled={isPending}
+        >
           <Text className={`font-bold ${isPending ? 'text-app-muted-fg' : 'text-app-primary'}`}>Tạo</Text>
         </TouchableOpacity>
       </View>
@@ -184,6 +192,7 @@ export const CreateGroupForm = ({ onClose }: CreateGroupFormProps) => {
               name="name"
               render={({ field: { onChange, value } }) => (
                 <TextInput
+                  testID="create-group-name-input"
                   placeholder="Ví dụ: Lập trình .NET & NestJS Sentimeta"
                   placeholderTextColor="#94a3b8"
                   className="rounded-2xl border border-app-border bg-app-surface p-4 text-app-fg focus:border-app-primary dark:border-app-border-dark dark:bg-app-surface-dark dark:text-app-fg-dark dark:focus:border-app-primary-dark"

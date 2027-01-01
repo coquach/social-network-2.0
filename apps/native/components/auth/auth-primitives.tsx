@@ -20,6 +20,7 @@ type AuthFieldProps = {
   onSubmitEditing?: () => void;
   blurOnSubmit?: boolean;
   autoFocus?: boolean;
+  testID?: string;
 };
 
 export const AuthField = React.forwardRef<any, AuthFieldProps>(
@@ -37,6 +38,7 @@ export const AuthField = React.forwardRef<any, AuthFieldProps>(
       onSubmitEditing,
       blurOnSubmit,
       autoFocus,
+      testID,
     },
     ref,
   ) => {
@@ -54,6 +56,7 @@ export const AuthField = React.forwardRef<any, AuthFieldProps>(
         <View className="relative">
           <Input
             ref={ref}
+            testID={testID}
             variant="secondary"
             className={cn(
               'rounded-2xl border border-app-border bg-app-bg/70 px-4 py-3.5 text-base text-app-fg focus:border-app-primary dark:border-app-border-dark dark:bg-app-bg-dark/60 dark:text-app-fg-dark dark:focus:border-app-primary-dark',
@@ -144,6 +147,7 @@ type AuthPrimaryButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   className?: string;
+  testID?: string;
 };
 
 export function AuthPrimaryButton({
@@ -152,9 +156,11 @@ export function AuthPrimaryButton({
   disabled = false,
   loading = false,
   className = '',
+  testID,
 }: AuthPrimaryButtonProps) {
   return (
     <Pressable
+      testID={testID}
       className={`items-center rounded-2xl bg-app-primary px-6 py-3.5 active:opacity-80 disabled:opacity-50 dark:bg-app-primary-dark ${className}`}
       onPress={onPress}
       disabled={disabled}

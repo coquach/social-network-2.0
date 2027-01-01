@@ -3,13 +3,13 @@ import React from 'react';
 import {
   Modal,
   Pressable,
-  Text,
   View,
   type LayoutRectangle,
 } from 'react-native';
 
 import { FeedTabs } from './feed-tabs';
 import type { FeedEmotion, FeedTab } from './types';
+import { EmojiImage } from '~/components/ui/emoji-image';
 
 type FeedHeaderProps = {
   tab: FeedTab;
@@ -95,6 +95,7 @@ function FeedHeaderComponent({
 
           <Pressable
             ref={emotionButtonRef}
+            testID="feed-emotion-filter-button"
             accessibilityRole="button"
             accessibilityLabel="Open emotion filter"
             onPress={openPicker}
@@ -104,9 +105,7 @@ function FeedHeaderComponent({
                 : 'border-app-primary/40 bg-app-primary/10 dark:border-app-primary-dark/40 dark:bg-app-primary-dark/20'
             }`}
           >
-            <Text className="text-xl leading-6">
-              {selectedEmotionItem.emoji}
-            </Text>
+            <EmojiImage emoji={selectedEmotionItem.emoji} size={22} />
           </Pressable>
         </View>
 
@@ -116,7 +115,11 @@ function FeedHeaderComponent({
           animationType="fade"
           onRequestClose={closePicker}
         >
-          <Pressable className="flex-1 bg-black/5" onPress={closePicker}>
+          <Pressable
+            accessible={false}
+            className="flex-1 bg-black/5"
+            onPress={closePicker}
+          >
             <View
               className="absolute z-40 w-56 rounded-3xl border border-app-border bg-app-surface p-3 shadow-sm dark:border-app-border-dark dark:bg-app-surface-dark"
               style={pickerPositionStyle}
@@ -128,6 +131,7 @@ function FeedHeaderComponent({
                   return (
                     <Pressable
                       key={item.key}
+                      testID={`feed-emotion-option-${item.value}`}
                       onPress={() => {
                         onEmotionChange(item.value);
                         closePicker();
@@ -140,7 +144,7 @@ function FeedHeaderComponent({
                       accessibilityRole="button"
                       accessibilityLabel={item.label}
                     >
-                      <Text className="text-2xl leading-7">{item.emoji}</Text>
+                      <EmojiImage emoji={item.emoji} size={24} />
                     </Pressable>
                   );
                 })}

@@ -13,6 +13,8 @@ type ButtonProps = {
   className?: string;
   labelClassName?: string;
   hasShadow?: boolean;
+  testID?: string;
+  accessibilityLabel?: string;
 };
 
 const shadowStyle = {
@@ -34,12 +36,20 @@ function AppButtonBase({
   variant,
   spinnerColor,
   hasShadow = false,
+  testID,
+  accessibilityLabel,
 }: ButtonProps & {
   variant?: React.ComponentProps<typeof Button>['variant'];
   spinnerColor: string;
 }) {
   return (
-    <Button variant={variant} className={className} onPress={onPress} isDisabled={disabled || loading}
+    <Button
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      variant={variant}
+      className={className}
+      onPress={onPress}
+      isDisabled={disabled || loading}
       style={hasShadow ? shadowStyle : undefined}
     >
       {loading ? (

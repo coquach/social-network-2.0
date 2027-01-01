@@ -12,5 +12,6 @@
     "noUnusedParameters": true,
     "allowUnusedLabels": false
   },
-  "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts"]
+  "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts"],
+  "exclude": ["e2e"]
 }

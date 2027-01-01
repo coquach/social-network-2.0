@@ -15,6 +15,7 @@ import {
 import type { CreatePostInGroupResponse } from '../api/services/post.service';
 import { postService } from '../api/services/post.service';
 import type { CursorPageResponse } from '../types/common.types';
+import { getSafeNextCursor } from '../utils/pagination';
 import {
   Emotion,
   PostGroupStatus,
@@ -78,8 +79,8 @@ export const useMyPosts = (params?: { feeling?: Emotion }) => {
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     ...queryConfigs.standard,
   });
@@ -100,8 +101,8 @@ export const useUserPosts = (
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: !!userId,
     ...queryConfigs.standard,
@@ -126,8 +127,8 @@ export const useGroupPosts = (
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: options?.enabled !== false && !!groupId,
     ...queryConfigs.standard,

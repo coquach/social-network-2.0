@@ -208,12 +208,14 @@ export const CommentItem = ({
 
   //  local displayed content (so you never do comment.content = ...)
   const [localContent, setLocalContent] = useState(comment.content);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
 
   useEffect(() => {
-    // sync if comment content changes from server
+    // Only sync when server comment.content actually changes (not when toggling editing)
     setLocalContent(comment.content);
-    if (!editing) setDraftContent(comment.content);
-  }, [comment.content, editing]); // intentionally not include editing to avoid reset while typing
+    if (!editingRef.current) setDraftContent(comment.content);
+  }, [comment.content]);
 
   const { mutateAsync: updateComment, isPending } = useUpdateComment(comment.id);
 

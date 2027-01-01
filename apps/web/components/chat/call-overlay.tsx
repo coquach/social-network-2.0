@@ -1,6 +1,5 @@
 'use client';
 
-import { useCalls } from '@stream-io/video-react-sdk';
 import { useCallActions, openCallWindow } from '@/hooks/use-call-actions';
 import { useCallStore, useConversation, useUser, queryKeys, CallSessionStatus, CallType } from '@repo/shared';
 import { useEffect, useState } from 'react';
@@ -29,7 +28,6 @@ export function CallOverlay() {
 }
 
 function CallOverlayInner() {
-  const calls = useCalls();
   const queryClient = useQueryClient();
   const { chatSocket } = useSocket();
   const { userId } = useAuth();
@@ -172,11 +170,6 @@ function CallOverlayInner() {
       chatSocket.off('call.ended', handleCallEnded);
     };
   }, [chatSocket, userId, client, queryClient, setIncomingCall, setOutgoingCall, setActiveCall, reset]);
-
-  const targetCallId = storeActiveCall?.id || storeIncomingCall?.id;
-  const currentCall = targetCallId
-    ? calls.find((c) => c.id === targetCallId)
-    : undefined;
 
   const isCallActive =
     !!storeActiveCall || !!storeIncomingCall || !!storeOutgoingCall;

@@ -56,6 +56,7 @@ export function CreatePostTabButton({
       />
       <Animated.View style={buttonStyle}>
         <Pressable
+          testID="tab-create-post"
           accessibilityRole="button"
           accessibilityLabel="Tạo bài viết"
           onPress={onPress}

@@ -88,12 +88,6 @@ export default function OtherUserProfileScreen() {
   const header = React.useMemo(
     () => (
       <View>
-        <Pressable
-          onPress={() => router.back()}
-          className="absolute top-12 left-4 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/40 active:bg-black/60"
-        >
-          <Ionicons name="chevron-back" size={24} color="#ffffff" />
-        </Pressable>
         <ProfileCover uri={coverImage} />
 
         <View className="px-4">
@@ -378,7 +372,7 @@ export default function OtherUserProfileScreen() {
       return (userPostsData?.pages.flatMap((page) => page.data) ?? []).map(
         (post) => ({
           type: 'post' as const,
-          data: post,
+          data: toPostSnapshot(post),
         }),
       );
     }
@@ -394,16 +388,33 @@ export default function OtherUserProfileScreen() {
   const renderItem = React.useCallback(
     ({ item }: { item: ProfileFeedItem }) => {
       if (item.type === 'post') {
-        return (
-          <PostCardFull
-            data={toPostSnapshot(item.data)}
-            author={userSnapshot}
-          />
-        );
+        return <PostCardFull data={item.data} author={userSnapshot} />;
       }
       return <SharePost data={item.data} author={userSnapshot} />;
     },
     [userSnapshot],
+  );
+
+  const getItemType = React.useCallback(
+    (item: ProfileFeedItem) => item.type,
+    [],
+  );
+
+  const loadMoreFeed = React.useCallback(() => {
+    if (activePostTab === 'posts') {
+      void fetchNextPosts();
+      return;
+    }
+    void fetchNextShares();
+  }, [activePostTab, fetchNextPosts, fetchNextShares]);
+
+  const feedContentContainerStyle = React.useMemo(
+    () => ({
+      paddingBottom: Math.max(insets.bottom + 110, 130),
+      paddingHorizontal: 0,
+      paddingTop: insets.top + 8,
+    }),
+    [insets.bottom, insets.top],
   );
 
   const keyExtractor = React.useCallback((item: ProfileFeedItem) => {
@@ -423,10 +434,6 @@ export default function OtherUserProfileScreen() {
     activePostTab === 'posts' ? isFetchingNextPosts : isFetchingNextShares;
   const hasNextFeed =
     activePostTab === 'posts' ? !!hasNextPosts : !!hasNextShares;
-  const loadMoreFeed =
-    activePostTab === 'posts'
-      ? () => fetchNextPosts()
-      : () => fetchNextShares();
 
   if (isUserLoading) {
     return (
@@ -445,6 +452,23 @@ export default function OtherUserProfileScreen() {
       </View>
     );
   }
+
+  const backButton = (
+    <Pressable
+      testID="user-profile-back-button"
+      onPress={() => router.back()}
+      hitSlop={10}
+      style={{
+        position: 'absolute',
+        top: Math.max(insets.top + 8, 48),
+        left: 16,
+        zIndex: 50,
+      }}
+      className="h-10 w-10 items-center justify-center rounded-full bg-black/40 active:bg-black/60"
+    >
+      <Ionicons name="chevron-back" size={24} color="#ffffff" />
+    </Pressable>
+  );
 
   if (isLocked || isBlocked) {
     return (
@@ -466,6 +490,7 @@ export default function OtherUserProfileScreen() {
             paddingBottom: Math.max(insets.bottom + 80, 100),
           }}
         />
+        {backButton}
       </View>
     );
   }
@@ -483,20 +508,17 @@ export default function OtherUserProfileScreen() {
         hasNextPage={hasNextFeed}
         onLoadMore={loadMoreFeed}
         scrollEnabled={true}
-        contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom + 110, 130),
-          paddingHorizontal: 0,
-          paddingTop: insets.top + 8,
-        }}
+        contentContainerStyle={feedContentContainerStyle}
         emptyText={
           activePostTab === 'posts'
             ? 'Chưa có bài viết nào.'
             : 'Chưa có bài chia sẻ nào.'
         }
         estimatedItemSize={420}
-        getItemType={(item) => item.type}
+        getItemType={getItemType}
         bodyHorizontalPadding={16}
       />
+      {backButton}
     </View>
   );
 }

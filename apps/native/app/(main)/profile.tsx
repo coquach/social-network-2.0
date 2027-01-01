@@ -211,7 +211,10 @@ export default function ProfileScreen() {
 
   const feedItems = React.useMemo<ProfileFeedItem[]>(() => {
     if (activePostTab === 'posts') {
-      return myPostItems.map((post) => ({ type: 'post' as const, data: post }));
+      return myPostItems.map((post) => ({
+        type: 'post' as const,
+        data: toPostSnapshot(post),
+      }));
     }
 
     return myShareItems.map((share) => ({
@@ -261,17 +264,30 @@ export default function ProfileScreen() {
   const renderItem = React.useCallback(
     ({ item }: { item: ProfileFeedItem }) => {
       if (item.type === 'post') {
-        return (
-          <PostCardFull
-            data={toPostSnapshot(item.data)}
-            author={userSnapshot}
-          />
-        );
+        return <PostCardFull data={item.data} author={userSnapshot} />;
       }
 
       return <SharePost data={item.data} author={userSnapshot} />;
     },
     [userSnapshot],
+  );
+
+  const getItemType = React.useCallback(
+    (item: ProfileFeedItem) => item.type,
+    [],
+  );
+
+  const handleRefreshPress = React.useCallback(() => {
+    void handleRefresh();
+  }, [handleRefresh]);
+
+  const feedContentContainerStyle = React.useMemo(
+    () => ({
+      paddingBottom: getTabBarContentPadding(insets.bottom),
+      paddingHorizontal: 0,
+      paddingTop: insets.top + 8,
+    }),
+    [insets.bottom, insets.top],
   );
 
   const keyExtractor = React.useCallback((item: ProfileFeedItem) => {
@@ -328,6 +344,7 @@ export default function ProfileScreen() {
 
           <View className="mt-4 flex-row gap-2">
             <Pressable
+              testID="profile-edit-button"
               onPress={() => setIsEditModalOpen(true)}
               className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-primary active:opacity-85 dark:bg-app-primary-dark"
             >
@@ -580,21 +597,17 @@ export default function ProfileScreen() {
           hasNextPage={hasNextPage}
           onLoadMore={handleLoadMore}
           refreshing={refreshing}
-          onRefresh={() => void handleRefresh()}
+          onRefresh={handleRefreshPress}
           scrollEnabled
           listHeaderComponent={header}
-          contentContainerStyle={{
-            paddingBottom: getTabBarContentPadding(insets.bottom),
-            paddingHorizontal: 0,
-            paddingTop: insets.top + 8,
-          }}
+          contentContainerStyle={feedContentContainerStyle}
           emptyText={
             activePostTab === 'posts'
               ? 'Chưa có bài viết nào.'
               : 'Chưa có bài chia sẻ nào.'
           }
           estimatedItemSize={420}
-          getItemType={(item) => item.type}
+          getItemType={getItemType}
           bodyHorizontalPadding={16}
         />
       </View>

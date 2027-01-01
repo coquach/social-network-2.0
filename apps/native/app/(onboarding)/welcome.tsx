@@ -68,8 +68,16 @@ export default function WelcomeScreen() {
   
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View className="flex-row items-center justify-end px-6 pt-16">
-        <Pressable onPress={() => void finishOnboarding()}>
+      <View
+        className="flex-row items-center justify-end px-6"
+        style={{ paddingTop: Math.max(insets.top + 12, 64) }}
+      >
+        <Pressable
+          testID="onboarding-skip-button"
+          hitSlop={12}
+          className="px-3 py-2"
+          onPress={() => void finishOnboarding()}
+        >
           <Text className="text-sm font-medium" style={{ color: colors.mutedForeground }}>
             Bỏ qua
           </Text>
