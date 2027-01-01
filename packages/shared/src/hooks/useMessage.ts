@@ -485,17 +485,3 @@ export const useReactToMessage = (conversationId: string) => {
     },
   });
 };
-
-/**
- * Send typing indicator
- * Note: This should be throttled at the UI level (e.g., max once per 3 seconds)
- */
-export const useSendTypingIndicator = () => {
-  return useMutation<void, Error, { conversationId: string; isTyping: boolean }>({
-    mutationFn: async ({ conversationId, isTyping }) => {
-      // Token injection handled by API client interceptor
-      return messageService.sendTypingIndicator(conversationId, isTyping);
-    },
-    // No cache updates needed - this is typically handled via WebSocket on platform level
-  });
-};

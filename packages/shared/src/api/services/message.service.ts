@@ -96,16 +96,4 @@ export const messageService = {
   async removeReaction(messageId: string): Promise<void> {
     return getApiClient().delete(`/chats/messages/${messageId}/reactions`);
   },
-
-  /**
-   * Send typing indicator
-   */
-  async sendTypingIndicator(
-    conversationId: string,
-    isTyping: boolean
-  ): Promise<void> {
-    return getApiClient().post(`/conversations/${conversationId}/typing`, {
-      isTyping,
-    });
-  },
 };

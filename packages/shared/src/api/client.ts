@@ -169,12 +169,23 @@ export class ApiClient {
           console.error(`[API] ${method} ${requestUrl} -> 500 Server error`);
         }
 
-        console.error('[API] Request failed', {
-          method,
-          url: requestUrl,
-          status,
-          responseData: loggedResponseData,
-        });
+        const isProd =
+          typeof process !== 'undefined' && process.env?.NODE_ENV === 'production';
+
+        if (isProd) {
+          console.error('[API] Request failed', {
+            method,
+            url: requestUrl,
+            status,
+          });
+        } else {
+          console.error('[API] Request failed', {
+            method,
+            url: requestUrl,
+            status,
+            responseData: loggedResponseData,
+          });
+        }
 
         return Promise.reject(error);
       }

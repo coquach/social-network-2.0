@@ -13,7 +13,7 @@ const shouldRetryQuery = (failureCount: number, error: unknown) => {
   if (isAxiosError(error)) {
     const status = error.response?.status;
 
-    if (status === 401 || status === 403) {
+    if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
       return false;
     }
   }
@@ -34,7 +34,7 @@ export const sharedQueryClientDefaultOptions: DefaultOptions = {
     structuralSharing: true,
   },
   mutations: {
-    retry: 2,
+    retry: 0,
     retryDelay: DEFAULT_RETRY_DELAY,
     networkMode: 'online',
   },

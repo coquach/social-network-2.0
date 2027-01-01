@@ -13,13 +13,6 @@ import type {
 
 export const userService = {
   /**
-   * Get current authenticated user profile
-   */
-  async getCurrentUser(): Promise<UserProfile> {
-    return getApiClient().get('/users/current');
-  },
-
-  /**
    * Get user by ID
    */
   async getUser(userId: string): Promise<UserProfile> {
@@ -31,17 +24,6 @@ export const userService = {
    */
   async updateProfile(data: UpdateUserInput | FormData): Promise<UserDTO> {
     return getApiClient().patch('/users', data);
-  },
-
-  /**
-   * Search users
-   */
-  async searchUsers(params: {
-    query: string;
-    cursor?: string;
-    limit?: number;
-  }): Promise<CursorPageResponse<UserDTO>> {
-    return getApiClient().getCursorPage('/users/search', { params });
   },
 
   /**

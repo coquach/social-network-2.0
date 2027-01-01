@@ -120,7 +120,7 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Refresh config on activation
+// Claim existing clients immediately when the updated worker activates
 self.addEventListener('activate', (event) => {
-  event.waitUntil(initFirebase());
+  event.waitUntil(self.clients.claim());
 });

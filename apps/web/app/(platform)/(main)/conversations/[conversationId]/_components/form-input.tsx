@@ -30,6 +30,7 @@ export const FormInput = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const isSendingRef = useRef(false);
 
   // ---- hook gửi tin nhắn (REST) ----
   const { mutateAsync: sendMessageMutate, isPending } = useSendMessage(conversationId);
@@ -115,29 +116,53 @@ export const FormInput = () => {
 
   const handleSend = async () => {
     if (!conversationId) return;
-    if (isPending) return;
-    if (!content.trim() && media.length === 0) return;
+    if (isPending || isSendingRef.current) return;
 
-    await sendMessageMutate({
-      conversationId,
-      content: content.trim(),
-      replyTo: replyTo?._id,
-      uploadFiles: media,
-    });
+    const trimmedContent = content.trim();
+    if (!trimmedContent && media.length === 0) return;
 
+    const draftContent = content;
+    const draftMedia = media;
+    const draftReplyTo = replyTo;
+
+    isSendingRef.current = true;
+    // Clear draft immediately so rapid Enter/click cannot send duplicate messages
     setContent('');
     setMedia([]);
     setReplyTo(null);
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
+
+    try {
+      await sendMessageMutate({
+        conversationId,
+        content: trimmedContent,
+        replyTo: draftReplyTo?._id,
+        uploadFiles: draftMedia,
+      });
+    } catch {
+      // Restore draft if user has not typed a new message yet
+      setContent((current) => (current.length === 0 ? draftContent : current));
+      setMedia((current) => (current.length === 0 ? draftMedia : current));
+      if (draftReplyTo) {
+        setReplyTo(draftReplyTo);
+      }
+    } finally {
+      isSendingRef.current = false;
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) {
+      return;
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (
         !isPending &&
+        !isSendingRef.current &&
         conversationId &&
         (content.trim() || media.length > 0)
       ) {

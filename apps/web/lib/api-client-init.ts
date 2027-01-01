@@ -9,7 +9,7 @@ import { gatewayBaseUrl, initializeApiClient } from '@repo/shared';
  * @param getToken - Function to get Clerk auth token
  */
 export function initializeWebApiClient(getToken: () => Promise<string | null>) {
-  const baseURL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:3001';
+  const baseURL = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000';
   
   initializeApiClient({
     baseURL: gatewayBaseUrl(baseURL),

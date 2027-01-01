@@ -52,6 +52,6 @@ export const feedService = {
    * Track feed item views
    */
   async trackViews(feedItemIds: string[]): Promise<void> {
-    return getApiClient().post('/feeds/views', { feedItemIds });
+    return getApiClient().post('/feeds/views', feedItemIds);
   },
 };
