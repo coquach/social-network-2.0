@@ -205,6 +205,7 @@ export const FormInput = () => {
         <div className="flex items-center">
           <Button
             variant="ghost"
+            aria-label="Đính kèm tệp"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-300 bg-white shadow-sm hover:bg-neutral-100 transition dark:border-sky-700 dark:bg-slate-900 dark:hover:bg-slate-800"
           >
@@ -227,6 +228,8 @@ export const FormInput = () => {
           <div className="flex items-center gap-2">
             <MessageReply replyTo={replyTo as LocalMessageDTO} />
             <button
+              type="button"
+              aria-label="Hủy trả lời"
               onClick={() => setReplyTo(null)}
               className="text-gray-400 hover:text-gray-200 hover:bg-neutral-400 rounded-full p-1 dark:hover:bg-white/[0.08] dark:hover:text-foreground"
             >
@@ -289,6 +292,8 @@ export const FormInput = () => {
 
       {/* Nút send bên phải */}
       <Button
+        aria-label="Gửi tin nhắn"
+        data-testid="conversation-send-btn"
         onClick={handleSend}
         disabled={isDisabled}
         className="p-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white"

@@ -207,7 +207,10 @@ function CallOverlayInner() {
   // 4. Active Call Bar
   if (storeActiveCall) {
     return (
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-emerald-600/95 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-[0_10px_40px_rgba(16,185,129,0.3)] flex items-center gap-6 animate-in slide-in-from-bottom-8">
+      <div
+        data-testid="active-call-bar"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-emerald-600/95 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-[0_10px_40px_rgba(16,185,129,0.3)] flex items-center gap-6 animate-in slide-in-from-bottom-8"
+      >
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
             <div className="h-3 w-3 rounded-full bg-white animate-pulse" />
@@ -227,6 +230,8 @@ function CallOverlayInner() {
           </button>
           <button 
             onClick={() => endCall()}
+            aria-label="Kết thúc cuộc gọi"
+            data-testid="active-call-end-btn"
             className="h-10 w-10 bg-rose-500 rounded-full hover:bg-rose-600 transition flex items-center justify-center shadow-lg"
             title="Kết thúc cuộc gọi"
           >
@@ -264,7 +269,10 @@ function IncomingCallView({ onAccept, onReject, conversationId }: any) {
     : otherUser?.avatarUrl;
 
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-white min-h-[450px]">
+    <div
+      data-testid="incoming-call-view"
+      className="flex flex-col items-center justify-center p-12 text-white min-h-[450px]"
+    >
       <div className="relative mb-8">
         <div className="w-28 h-28 rounded-full border-2 border-sky-500/20 flex items-center justify-center overflow-hidden bg-neutral-900 shadow-2xl ring-8 ring-sky-500/5">
           {avatarUrl ? (
@@ -292,6 +300,9 @@ function IncomingCallView({ onAccept, onReject, conversationId }: any) {
       <div className="flex gap-16 w-full justify-center">
         <div className="flex flex-col items-center gap-3">
           <button
+            type="button"
+            aria-label="Từ chối cuộc gọi"
+            data-testid="incoming-call-reject"
             onClick={onReject}
             className="w-16 h-16 rounded-full bg-rose-600 flex items-center justify-center hover:bg-rose-700 transition shadow-[0_10px_30px_rgba(225,29,72,0.3)] active:scale-90 group"
           >
@@ -306,6 +317,9 @@ function IncomingCallView({ onAccept, onReject, conversationId }: any) {
         </div>
         <div className="flex flex-col items-center gap-3">
           <button
+            type="button"
+            aria-label="Chấp nhận cuộc gọi"
+            data-testid="incoming-call-accept"
             onClick={onAccept}
             className="w-16 h-16 rounded-full bg-emerald-600 flex items-center justify-center hover:bg-emerald-700 transition shadow-[0_10px_30px_rgba(16,185,129,0.3)] active:scale-90"
           >

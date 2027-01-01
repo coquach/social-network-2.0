@@ -247,12 +247,17 @@ export const CommentItem = ({
   // UI (unchanged)
   // =========================
   return (
-    <div className="flex flex-col gap-2">
+    <div data-testid="comment-item" data-comment-id={comment.id} className="flex flex-col gap-2">
       <>
         <div className="bg-gray-100 dark:bg-slate-800/80 px-3 py-2 rounded-2xl space-y-2 relative w-full min-w-0 overflow-hidden">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 dark:hover:bg-white/[0.08] transition z-10 cursor-pointer">
+              <button
+                type="button"
+                aria-label="Tuỳ chọn bình luận"
+                data-testid="comment-menu-trigger"
+                className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 dark:hover:bg-white/[0.08] transition z-10 cursor-pointer"
+              >
                 <MoreHorizontal size={18} className="text-gray-600 dark:text-slate-400" />
               </button>
             </DropdownMenuTrigger>
@@ -432,15 +437,17 @@ export const CommentItem = ({
         </div>
       </>
 
-      {replies.length > 0 && !showReplies && (
-        <Button
-          variant="ghost"
-          onClick={() => setShowReplies(true)}
-          className="text-xs text-sky-600 font-medium mt-1 ml-2"
-        >
-          Xem {replies.length} phản hồi
-        </Button>
-      )}
+      {((comment as { replyCount?: number }).replyCount ?? replies.length) > 0 &&
+        !showReplies && (
+          <Button
+            variant="ghost"
+            onClick={() => setShowReplies(true)}
+            className="text-xs text-sky-600 font-medium mt-1 ml-2"
+          >
+            Xem {(comment as { replyCount?: number }).replyCount ?? replies.length}{' '}
+            phản hồi
+          </Button>
+        )}
 
       {showReplies && (
         <div className="ml-12 mt-2 border-l-2 border-gray-200 pl-3 space-y-3">
@@ -467,6 +474,7 @@ export const CommentItem = ({
             parentId={comment.id}
             rootId={rootId}
             rootType={rootType}
+            onSuccess={() => setShowReplies(true)}
           />
         </div>
       )}

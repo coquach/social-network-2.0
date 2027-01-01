@@ -203,15 +203,15 @@ function CallViewContent() {
     };
   }, [chatSocket, ensureJoined]);
 
-  // Fallback: Check Stream call state & listen to call events in case socket event was missed
+  // Fallback: Check Stream joined participants (NOT invited members) in case socket event was missed
   useEffect(() => {
     if (!call || isAccepted) return;
 
     const joinIfAccepted = async () => {
-      const otherMembers = (call.state.members || []).filter(
-        (m: any) => m.user_id !== call.currentUserId,
+      const otherParticipants = (call.state.participants || []).filter(
+        (p: any) => p.userId !== call.currentUserId,
       );
-      if (otherMembers.length > 0) {
+      if (otherParticipants.length > 0) {
         setIsAccepted(true);
         try {
           await ensureJoined();
@@ -223,12 +223,16 @@ function CallViewContent() {
 
     void joinIfAccepted();
 
-    const unsubscribe = call.on('call.session_started', () => {
+    const unsubStarted = call.on('call.session_started', () => {
+      void joinIfAccepted();
+    });
+    const unsubJoined = call.on('call.session_participant_joined', () => {
       void joinIfAccepted();
     });
 
     return () => {
-      unsubscribe();
+      unsubStarted();
+      unsubJoined();
     };
   }, [call, isAccepted, ensureJoined]);
 
@@ -246,7 +250,10 @@ function CallViewContent() {
     <StreamTheme className="h-full flex flex-col relative group bg-neutral-950 select-none">
       {/* Messenger-style Immersive Header */}
       {!isDialingView && (
-        <div className="absolute top-0 left-0 right-0 z-30 p-8 flex justify-between items-start pointer-events-none group-hover:opacity-100 opacity-0 transition-opacity duration-500">
+        <div
+          data-testid="call-live-header"
+          className="absolute top-0 left-0 right-0 z-30 p-8 flex justify-between items-start pointer-events-none group-hover:opacity-100 opacity-0 transition-opacity duration-500"
+        >
           <div className="flex items-center gap-4 pointer-events-auto">
             <div className="bg-neutral-900/60 backdrop-blur-2xl border border-white/10 rounded-2xl px-5 py-2.5 shadow-2xl flex items-center gap-4 animate-in slide-in-from-top-2 duration-700">
                <div className="flex items-center gap-2.5 pr-4 border-r border-white/10">
@@ -262,7 +269,7 @@ function CallViewContent() {
                   <div className="h-3 w-[1px] bg-white/10" />
                   <div className="flex items-center gap-2 text-neutral-300">
                      <Users className="h-3.5 w-3.5" />
-                     <span className="text-[11px] font-bold tabular-nums leading-none">{uniqueParticipants.length}</span>
+                     <span data-testid="call-participant-count" className="text-[11px] font-bold tabular-nums leading-none">{uniqueParticipants.length}</span>
                   </div>
                </div>
             </div>
@@ -364,8 +371,13 @@ function CustomCallControls({ onLeave }: { onLeave: () => void }) {
   if (!call) return null;
 
   return (
-    <div className="flex items-center gap-6">
+    <div data-testid="call-controls" className="flex items-center gap-6">
       <button
+        type="button"
+        aria-label={isMicEnabled ? 'Tắt micro' : 'Bật micro'}
+        aria-pressed={isMicEnabled}
+        data-testid="call-toggle-mic"
+        data-enabled={String(isMicEnabled)}
         onClick={() => call.microphone.toggle()}
         className={cn(
           "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg",
@@ -378,6 +390,11 @@ function CustomCallControls({ onLeave }: { onLeave: () => void }) {
       </button>
 
       <button
+        type="button"
+        aria-label={isCamEnabled ? 'Tắt camera' : 'Bật camera'}
+        aria-pressed={isCamEnabled}
+        data-testid="call-toggle-cam"
+        data-enabled={String(isCamEnabled)}
         onClick={() => call.camera.toggle()}
         className={cn(
           "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg",
@@ -390,6 +407,10 @@ function CustomCallControls({ onLeave }: { onLeave: () => void }) {
       </button>
 
       <button
+        type="button"
+        aria-label="Chia sẻ màn hình"
+        aria-pressed={isScreenEnabled}
+        data-testid="call-toggle-screen"
         onClick={() => call.screenShare.toggle()}
         className={cn(
           "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg",
@@ -404,6 +425,9 @@ function CustomCallControls({ onLeave }: { onLeave: () => void }) {
       <div className="w-[1px] h-8 bg-white/10 mx-2" />
 
       <button
+        type="button"
+        aria-label="Kết thúc cuộc gọi"
+        data-testid="call-end-btn"
         onClick={onLeave}
         className="w-16 h-12 rounded-[1.5rem] bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-white transition-all duration-200 active:scale-95 shadow-lg shadow-rose-500/20"
       >
@@ -459,7 +483,10 @@ function PopupDialingView({
   const timeLeftSeconds = Math.ceil(progress * 30);
 
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-white h-full w-full bg-neutral-950">
+    <div
+      data-testid="call-ended-view"
+      className="flex flex-col items-center justify-center p-12 text-white h-full w-full bg-neutral-950"
+    >
       <div className="relative mb-12">
         <div className="w-44 h-44 rounded-full border-4 border-rose-500/10 flex items-center justify-center overflow-hidden bg-neutral-900 shadow-2xl ring-[12px] ring-neutral-900">
           {avatarUrl ? (
@@ -510,6 +537,9 @@ function PopupDialingView({
 
       <div className="flex flex-col items-center gap-4">
         <button
+          type="button"
+          aria-label="Hủy cuộc gọi"
+          data-testid="call-cancel-btn"
           onClick={onCancel}
           className="w-20 h-20 rounded-full bg-rose-600 flex items-center justify-center hover:bg-rose-700 transition-all shadow-[0_15px_40px_rgba(225,29,72,0.4)] active:scale-90 group"
         >
@@ -552,7 +582,10 @@ function CallEndedView() {
         : 'Cuộc gọi') || 'Cuộc gọi';
 
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-white h-full w-full bg-neutral-950">
+    <div
+      data-testid="call-ended-view"
+      className="flex flex-col items-center justify-center p-12 text-white h-full w-full bg-neutral-950"
+    >
       <div className="relative mb-10">
         <div className="w-32 h-32 rounded-full border border-white/10 flex items-center justify-center overflow-hidden bg-neutral-900 shadow-2xl">
           {avatarUrl ? (

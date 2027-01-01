@@ -110,6 +110,8 @@ export function AssistantSheet() {
   const router = useRouter();
   const pathname = usePathname();
   const isOnWorkspace = pathname?.startsWith('/assistant') ?? false;
+  const isOnConversations = pathname?.startsWith('/conversations') ?? false;
+  const hideFloatingWidget = isOnWorkspace || isOnConversations;
 
   const surface = useMemo(
     () => resolveSurfaceFromPathname(pathname || '/', 'web'),
@@ -144,10 +146,10 @@ export function AssistantSheet() {
     useState<string | null>(null);
 
   useEffect(() => {
-    if (isOnWorkspace && isOpen) {
+    if (hideFloatingWidget && isOpen) {
       setIsOpen(false);
     }
-  }, [isOnWorkspace, isOpen]);
+  }, [hideFloatingWidget, isOpen]);
 
   useEffect(() => {
     setGrantedFullPolicyForMessageId(null);
@@ -416,7 +418,7 @@ export function AssistantSheet() {
 
   const popupCoords = useMemo(() => getPopupCoords(buttonPos), [buttonPos]);
 
-  if (isOnWorkspace) {
+  if (hideFloatingWidget) {
     return null;
   }
 

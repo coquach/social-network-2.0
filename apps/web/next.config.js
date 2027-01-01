@@ -5,6 +5,15 @@ module.exports = {
   reactStrictMode: true,
   transpilePackages: ['@repo/shared', '@repo/ui'],
   output: 'standalone',
+  async redirects() {
+    return [
+      {
+        source: '/groups',
+        destination: '/groups/explore',
+        permanent: false,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },

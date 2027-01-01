@@ -80,7 +80,11 @@ export const FriendCard = ({ userId, user, action }: FriendCardProps) => {
   const coverUrl = resolvedUser.coverImage?.url || resolvedUser.coverImageUrl;
 
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+    <div
+      data-testid="friend-card"
+      data-user-id={userId}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+    >
       <div
         className="relative h-24 w-full cursor-pointer overflow-hidden bg-slate-100"
         onClick={goToProfile}

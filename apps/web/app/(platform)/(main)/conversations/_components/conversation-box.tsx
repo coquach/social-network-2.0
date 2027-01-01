@@ -112,6 +112,8 @@ export const ConversationBox = ({ data, selected }: ConversationBoxProps) => {
 
   return (
     <div
+      data-testid="conversation-item"
+      data-conversation-id={data._id}
       onClick={handleClick}
       className={clsx(
         "w-full relative flex flex-col rounded-lg transition p-2 cursor-pointer",

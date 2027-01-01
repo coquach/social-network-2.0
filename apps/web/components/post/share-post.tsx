@@ -23,6 +23,8 @@ export const ShareCard = ({
 }) => {
   return (
     <article
+      data-testid="share-card"
+      data-share-id={data.shareId}
       className={cn(
         'w-full rounded-2xl border border-gray-100 bg-white',
         compact ? 'p-4 space-y-3' : 'p-4 sm:p-6 space-y-4'

@@ -29,7 +29,11 @@ const PostCardFullComponent = ({ data }: PostCardFullProps) => {
   }, [router, data?.postId]);
 
   return (
-    <article className="w-full rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 transition-shadow duration-200 hover:shadow-md">
+    <article
+      data-testid="post-card"
+      data-post-id={data.postId}
+      className="w-full rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4 transition-shadow duration-200 hover:shadow-md"
+    >
       <PostHeader
         data={data}
         postId={data.postId}

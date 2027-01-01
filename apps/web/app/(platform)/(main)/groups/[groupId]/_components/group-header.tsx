@@ -251,7 +251,12 @@ export const GroupHeader = () => {
               {/* Settings dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    aria-label="Tuỳ chọn nhóm"
+                    data-testid="group-settings-menu-trigger"
+                  >
                     <IoMdSettings className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
