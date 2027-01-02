@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { queryKeys } from '@repo/shared';
 import { getCachedConversationById } from '@/lib/cached-fetchers';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
@@ -29,13 +30,15 @@ export default async function ConversationIdPage({
   const token = await getToken();
   const queryClient = getQueryClient();
 
-  await queryClient.fetchQuery({
-    queryKey: ['conversation', conversationId],
-    queryFn: async () => {
-      if (!token) throw new Error('Token is required');
-      return await getCachedConversationById(conversationId);
-    },
-  });
+  await queryClient
+    .query({
+      queryKey: queryKeys.conversations.detail(conversationId),
+      queryFn: async () => {
+        if (!token) throw new Error('Token is required');
+        return await getCachedConversationById(conversationId);
+      },
+    })
+    .catch(() => undefined);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

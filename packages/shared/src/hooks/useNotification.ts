@@ -90,7 +90,7 @@ export const useNotificationPreferences = () => {
 export const useUpdateNotificationPreferences = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<any, Error, any>({
+  return useMutation<any, Error, { settings: Record<string, unknown> }>({
     mutationFn: async (data) => {
       return notificationService.updatePreferences(data);
     },

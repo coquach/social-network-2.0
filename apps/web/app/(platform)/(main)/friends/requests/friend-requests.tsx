@@ -8,6 +8,7 @@ import {
 } from '@repo/shared';
 import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
+import { toast } from 'sonner';
 import { FriendCard } from '../_components/friend-card';
 import { Loader } from '@/components/loader-componnet';
 import { Check, X } from 'lucide-react';
@@ -31,11 +32,19 @@ export const FriendRequests = () => {
   const { mutateAsync: rejectRequest } = useRejectFriendRequest();
 
   const handleAccept = async (id: string) => {
-    await acceptRequest(id);
+    try {
+      await acceptRequest(id);
+    } catch {
+      toast.error('Không thể chấp nhận lời mời kết bạn. Lời mời có thể đã bị hủy.');
+    }
   };
 
   const handleReject = async (id: string) => {
-    await rejectRequest(id);
+    try {
+      await rejectRequest(id);
+    } catch {
+      toast.error('Không thể từ chối lời mời kết bạn. Vui lòng thử lại.');
+    }
   };
 
   const friendRequests = useMemo(

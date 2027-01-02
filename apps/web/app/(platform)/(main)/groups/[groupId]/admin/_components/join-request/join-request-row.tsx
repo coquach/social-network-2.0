@@ -55,9 +55,9 @@ export const JoinRequestRow = ({
   return (
     <>
       <div className="flex items-center justify-between rounded-lg border not-dark:bg-white px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow dark:bg-card">
-        {/* Người xin vào nhóm = invitee */}
+        {/* Người xin vào nhóm */}
         <div className="flex items-center gap-3 min-w-0">
-          <AvatarWithStatus userId={request.inviteeId} />
+          <AvatarWithStatus userId={request.userId || request.inviteeId || request.inviterId || ''} />
         </div>
 
         <div className="flex flex-col gap-1 ml-4 items-end">

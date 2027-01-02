@@ -40,6 +40,7 @@ export const CreatePostMediaUpload = () => {
       </button>
       <input
         ref={imageInputRef}
+        data-testid="post-image-input"
         type="file"
         accept="image/*"
         hidden
@@ -63,6 +64,7 @@ export const CreatePostMediaUpload = () => {
       </button>
       <input
         ref={videoInputRef}
+        data-testid="post-video-input"
         type="file"
         accept="video/*"
         hidden

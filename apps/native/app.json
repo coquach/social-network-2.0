@@ -20,9 +20,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.sentimeta.app",
       "googleServicesFile": "./GoogleService-Info.plist",
-      "entitlements": {
-        "aps-environment": "development"
-      },
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Sentimeta needs microphone access so you can record and send voice messages, and make calls.",
         "NSCameraUsageDescription": "Sentimeta needs camera access so you can take photos and make video calls.",
@@ -58,7 +55,6 @@
         "FOREGROUND_SERVICE_PHONE_CALL",
         "USE_FULL_SCREEN_INTENT"
       ],
-      "usesCleartextTraffic": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.sentimeta.app",
       "googleServicesFile": "./google-services.json"
@@ -117,7 +113,6 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true,
             "minSdkVersion": 24,
             "compileSdkVersion": 36,
             "targetSdkVersion": 34

@@ -131,10 +131,12 @@ export const getViolationStatusToneClassName = (hasViolations: boolean) =>
     : 'border-emerald-200/70 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300';
 
 export const getModerationTypeLabel = (item: ContentModerationDTO) =>
-  item.displayMessage || item.violations[0]?.category || 'Bản ghi kiểm duyệt';
+  item.displayMessage ||
+  normalizeViolations(item.violations)[0]?.category ||
+  'Bản ghi kiểm duyệt';
 
 export const getReasonLabel = (item: ContentModerationDTO) => {
-  const reasons = item.violations
+  const reasons = normalizeViolations(item.violations)
     .map((violation) => violation.reason)
     .filter(Boolean);
 

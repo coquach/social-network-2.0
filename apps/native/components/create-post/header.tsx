@@ -29,6 +29,7 @@ export function Header({ onClose, view }: HeaderProps) {
   return (
     <View className="min-h-14 flex-row items-center justify-between border-b border-app-border px-3 py-2.5 dark:border-app-border-dark">
       <Pressable
+        testID="create-post-close-button"
         onPress={view === 'audience' ? closeAudienceSelector : onClose}
         accessibilityRole="button"
         accessibilityLabel={
@@ -51,6 +52,7 @@ export function Header({ onClose, view }: HeaderProps) {
 
       {view === 'composer' ? (
         <Pressable
+          testID="create-post-submit-button"
           onPress={() => {
             void handleSubmit();
           }}

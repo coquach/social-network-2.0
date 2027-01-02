@@ -329,6 +329,7 @@ export function AssistantChatModal({
   return (
     <BottomSheetModal
       ref={bottomSheetRef}
+      accessible={false}
       index={0}
       snapPoints={snapPoints}
       enableDynamicSizing={false}
@@ -365,6 +366,7 @@ export function AssistantChatModal({
           {/* Compact 1-Row Header (ChatGPT Mobile style) */}
           <View className="shrink-0 flex-row items-center justify-between border-b border-app-border px-4 pb-3 pt-1 dark:border-app-border-dark">
             <TouchableOpacity
+              testID="assistant-history-button"
               onPress={() => setShowThreadsDrawer((prev) => !prev)}
               className="h-9 w-9 items-center justify-center rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark"
               accessibilityRole="button"
@@ -397,6 +399,7 @@ export function AssistantChatModal({
 
             <View className="flex-row items-center gap-1.5">
               <TouchableOpacity
+                testID="assistant-new-thread-button"
                 disabled={!canWrite}
                 onPress={() => {
                   setActiveProactiveContext(null);
@@ -410,6 +413,7 @@ export function AssistantChatModal({
                 <Ionicons name="create-outline" size={18} color={colors.primary} />
               </TouchableOpacity>
               <TouchableOpacity
+                testID="assistant-close-button"
                 onPress={() => bottomSheetRef.current?.dismiss()}
                 className="h-9 w-9 items-center justify-center rounded-full bg-app-surface-elevated dark:bg-app-surface-elevated-dark"
                 accessibilityRole="button"
@@ -615,6 +619,7 @@ export function AssistantChatModal({
                                   </Text>
                                 </View>
                                 <TouchableOpacity
+                                  testID="assistant-thread-delete-button"
                                   onPress={() => {
                                     void deleteThread(thread.id);
                                     if (activeThreadId === thread.id) {
@@ -640,6 +645,7 @@ export function AssistantChatModal({
 
                   <View className="mt-2 border-t border-[#F1F5F9] pt-2 dark:border-app-border-dark">
                     <TouchableOpacity
+                      testID="assistant-disclaimer-button"
                       accessibilityRole="button"
                       onPress={() => {
                         setShowThreadsDrawer(false);
@@ -730,6 +736,7 @@ export function AssistantChatModal({
               <View className="flex-row items-end gap-2">
                 <View className="flex-1 rounded-3xl border border-app-border bg-app-surface-elevated px-4 py-2 dark:border-app-border-dark dark:bg-app-surface-elevated-dark">
                   <BottomSheetTextInput
+                    testID="assistant-input"
                     multiline
                     value={input}
                     onChangeText={setInput}
@@ -751,6 +758,7 @@ export function AssistantChatModal({
                   />
                 </View>
                 <TouchableOpacity
+                  testID="assistant-send-button"
                   disabled={!input.trim() || isChatBusy}
                   onPress={() => {
                     void handleSend();

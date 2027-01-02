@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import { shareService } from '../api/services/share.service';
 import type { CursorPageResponse } from '../types/common.types';
+import { getSafeNextCursor } from '../utils/pagination';
 import type {
   CreateShareInput,
   GetShareQueryParams,
@@ -60,8 +61,8 @@ export const usePostShares = (postId: string, params?: GetShareQueryParams) => {
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? lastPage.nextCursor ?? undefined : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: !!postId,
     ...queryConfigs.standard,
@@ -80,8 +81,8 @@ export const useMyShares = (params?: GetShareQueryParams) => {
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? lastPage.nextCursor ?? undefined : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     ...queryConfigs.standard,
   });
@@ -99,8 +100,8 @@ export const useUserShares = (userId: string, params?: GetShareQueryParams) => {
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? lastPage.nextCursor ?? undefined : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: !!userId,
     ...queryConfigs.standard,

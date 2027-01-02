@@ -1,6 +1,7 @@
 import React, { useMemo, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
+import { EmojiImage } from '~/components/ui/emoji-image';
 
 import { ReactionType, RootType, TargetType } from '@repo/shared';
 import type {
@@ -110,15 +111,13 @@ export const PostStats = React.memo(function PostStats({
         className="flex-row items-center gap-2 rounded-full bg-app-surface-elevated/45 px-2.5 py-1.5 active:opacity-70 active:scale-[0.98]"
       >
         {topReacts.length > 0 ? (
-          <View className="flex-row -space-x-1">
+          <View className="flex-row items-center gap-0.5">
             {topReacts.map((r, i) => (
-              <Text key={i} className="text-[17px]">
-                {r.emoji}
-              </Text>
+              <EmojiImage key={i} emoji={r.emoji} size={18} />
             ))}
           </View>
         ) : (
-          <Text className="text-[17px]">👍</Text>
+          <EmojiImage emoji="👍" size={18} />
         )}
 
         <Text className="text-[13px] font-semibold text-app-fg">

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { queryKeys } from '@repo/shared';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
 import { auth } from '@clerk/nextjs/server';
@@ -31,10 +32,12 @@ export default async function ShareDetailPage({
   }
   const qc = getQueryClient();
 
-  qc.prefetchQuery({
-    queryKey: ['share', shareId],
-    queryFn: async () => getCachedShare(token, shareId),
-  });
+  await qc
+    .query({
+      queryKey: queryKeys.shares.detail(shareId),
+      queryFn: async () => getCachedShare(token, shareId),
+    })
+    .catch(() => undefined);
 
   return (
     <HydrationBoundary state={dehydrate(qc)}>

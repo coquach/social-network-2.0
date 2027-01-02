@@ -63,7 +63,7 @@ export function ConversationHeader({
   return (
     <AppHeader
       variant="bordered"
-      leading={<AppBackButton />}
+      leading={<AppBackButton testID="conversation-back-button" />}
       trailing={
         <View className="flex-row items-center gap-1">
           {conversation?.activeCallId ? (
@@ -84,12 +84,14 @@ export function ConversationHeader({
           ) : (
             <>
               <AppHeaderIconButton
+                testID="chat-audio-call-button"
                 icon="call-outline"
                 variant="ghost"
                 iconSize={20}
                 onPress={() => onStartCall?.(CallType.AUDIO)}
               />
               <AppHeaderIconButton
+                testID="chat-video-call-button"
                 icon="videocam-outline"
                 variant="ghost"
                 iconSize={22}

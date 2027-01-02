@@ -1,0 +1,71 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-7
+---
+# Domain 7: Assistant Sheet multi-thread SSE isolation, copy reply, disclaimer, and thread delete
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-fab-button"
+    timeout: 15000
+
+- tapOn:
+    id: "assistant-fab-button"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-input"
+    timeout: 15000
+
+# Thread 1: real SSE reply + Copy reply
+- tapOn:
+    id: "assistant-new-thread-button"
+- tapOn:
+    id: "assistant-input"
+- inputText: 'Trả lời đúng 1 chữ "ALPHA".'
+- tapOn:
+    id: "assistant-send-button"
+- extendedWaitUntil:
+    visible: ".*ALPHA.*"
+    timeout: 35000
+- tapOn:
+    text: "Sao chép"
+    optional: true
+
+# Thread 2: real SSE reply verifying multi-thread isolation
+- tapOn:
+    id: "assistant-new-thread-button"
+- tapOn:
+    id: "assistant-input"
+- inputText: 'Trả lời đúng 1 chữ "BETA".'
+- tapOn:
+    id: "assistant-send-button"
+- extendedWaitUntil:
+    visible: ".*BETA.*"
+    timeout: 35000
+
+# Open history drawer, delete top test thread, and close Assistant Sheet
+- tapOn:
+    id: "assistant-history-button"
+- extendedWaitUntil:
+    visible: "Lịch sử.*"
+    timeout: 10000
+- assertVisible:
+    id: "assistant-disclaimer-button"
+- tapOn:
+    id: "assistant-thread-delete-button"
+    index: 0
+
+- tapOn:
+    id: "assistant-close-button"
+- extendedWaitUntil:
+    notVisible:
+      id: "assistant-close-button"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "assistant-fab-button"
+    timeout: 10000

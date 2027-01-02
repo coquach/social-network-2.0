@@ -72,6 +72,7 @@ export default function NotificationSettingsScreen() {
                     iconColor="#0ea5e9"
                     title="Tin nhắn cá nhân"
                     description="Thông báo tin nhắn từ bạn bè"
+                    testID="notif-switch-pushMessages"
                     value={prefs?.settings?.pushMessages ?? true}
                     onValueChange={(val) => handleToggle('pushMessages', val)}
                     disabled={isPending}
@@ -235,7 +236,8 @@ function SettingItem({
   description,
   value,
   onValueChange,
-  disabled
+  disabled,
+  testID,
 }: {
   icon: any;
   iconColorClass: string;
@@ -245,6 +247,7 @@ function SettingItem({
   value: boolean;
   onValueChange: (val: boolean) => void;
   disabled?: boolean;
+  testID?: string;
 }) {
   return (
     <View className="flex-row items-center gap-3 rounded-2xl px-3 py-3">
@@ -260,6 +263,7 @@ function SettingItem({
         </Text>
       </View>
       <Switch
+        testID={testID}
         isSelected={value}
         onSelectedChange={onValueChange}
         isDisabled={disabled}

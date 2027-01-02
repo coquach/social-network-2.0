@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { usePolicySession } from '@repo/shared';
 import { expect, it, vi } from 'vitest';
@@ -30,12 +31,15 @@ vi.mock('@repo/shared', async (importOriginal) => ({
 it.each(['/admin', '/admin/dashboard', '/admin/moderations'])(
   'skips policy for %s and checks it when the same session opens social group administration',
   (pathname) => {
+    const queryClient = new QueryClient();
     navigation.pathname = pathname;
     vi.mocked(usePolicySession).mockClear();
     const { rerender } = render(
-      <PolicyProvider>
-        <p>Protected page</p>
-      </PolicyProvider>,
+      <QueryClientProvider client={queryClient}>
+        <PolicyProvider>
+          <p>Protected page</p>
+        </PolicyProvider>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByText('Protected page')).toBeTruthy();
@@ -43,9 +47,11 @@ it.each(['/admin', '/admin/dashboard', '/admin/moderations'])(
 
     navigation.pathname = '/groups/example/admin';
     rerender(
-      <PolicyProvider>
-        <p>Protected page</p>
-      </PolicyProvider>,
+      <QueryClientProvider client={queryClient}>
+        <PolicyProvider>
+          <p>Protected page</p>
+        </PolicyProvider>
+      </QueryClientProvider>,
     );
 
     expect(usePolicySession).toHaveBeenCalledWith('staff-session', true);

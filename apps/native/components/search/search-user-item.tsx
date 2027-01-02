@@ -41,7 +41,11 @@ function SearchUserItemComponent({ user, onPress }: Props) {
   }, [user.bio]);
 
   return (
-    <Pressable onPress={handlePress} className="active:opacity-80">
+    <Pressable
+      testID={`search-user-item-${user.email}`}
+      onPress={handlePress}
+      className="active:opacity-80"
+    >
       <View className="overflow-hidden rounded-[20px] border border-transparent bg-app-surface/90 px-3 py-3 dark:bg-app-surface-dark/90">
         <View className="flex-row items-start gap-3">
           <Avatar.Root

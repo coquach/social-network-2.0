@@ -3,7 +3,7 @@ import {
   RootType,
   SharePostSnapshotDTO,
   TargetType,
-} from '@repo/shared';
+} from '../types';
 import { create } from 'zustand';
 
 /* =========================
@@ -55,10 +55,17 @@ export const useCommentModal = create<CommentModalState>((set) => ({
   rootId: undefined,
   rootType: undefined,
 
-  openModal: ({ rootId, rootType }) => set({ isOpen: true, rootId, rootType }),
+  openModal: ({ rootId, rootType, userId, data }) =>
+    set({ isOpen: true, rootId, rootType, userId, data }),
 
   closeModal: () =>
-    set({ isOpen: false, rootId: undefined, rootType: undefined }),
+    set({
+      isOpen: false,
+      rootId: undefined,
+      rootType: undefined,
+      userId: undefined,
+      data: undefined,
+    }),
 }));
 
 /* =========================

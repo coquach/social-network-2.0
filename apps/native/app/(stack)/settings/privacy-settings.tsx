@@ -249,6 +249,7 @@ export default function PrivacySettingsScreen() {
                     Hỗ trợ chủ động từ AI
                   </Text>
                   <Switch
+                    testID="privacy-proactive-ai-switch"
                     accessibilityLabel="Hỗ trợ chủ động từ AI"
                     value={privacySettings.allowProactiveIntervention === true}
                     disabled={isSaveDisabled}

@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-3
+---
+# Domain 3: Social Graph, Search & Profile (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+# Open Search from Newfeeds header
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "app-back-button"
+    timeout: 10000
+- tapOn:
+    id: "app-back-button"
+
+# Open Profile tab
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 10000
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: "Bài viết"
+    timeout: 15000

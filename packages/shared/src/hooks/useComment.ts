@@ -243,9 +243,9 @@ export const useUpdateComment = (commentId: string) => {
         (item, updated) => item.id === updated.id,
       );
 
-      // Invalidate related queries
+      // Invalidate related queries (useComments keys start with ['comments', rootId, ...])
       invalidateQueries(queryClient, [
-        [...queryKeys.comments.lists()] as unknown[],
+        [...queryKeys.comments.all] as unknown[],
       ]);
     },
     onError: (_error, _variables, context) => {

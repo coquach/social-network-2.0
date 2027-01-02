@@ -160,6 +160,8 @@ export const SettingForm = ({ open }: SettingFormProps) => {
                     <form.Field name="requiredPostApproval">
                       {(field) => (
                         <Switch
+                          data-testid="setting-required-post-approval"
+                          aria-label="Yêu cầu phê duyệt bài đăng"
                           checked={!!field.state.value}
                           onCheckedChange={(checked) =>
                             field.handleChange(checked)
@@ -184,6 +186,8 @@ export const SettingForm = ({ open }: SettingFormProps) => {
                     <form.Field name="requireAdminApprovalToJoin">
                       {(field) => (
                         <Switch
+                          data-testid="setting-require-admin-approval-to-join"
+                          aria-label="Yêu cầu admin phê duyệt yêu cầu tham gia"
                           checked={!!field.state.value}
                           onCheckedChange={(checked) =>
                             field.handleChange(checked)
@@ -208,6 +212,8 @@ export const SettingForm = ({ open }: SettingFormProps) => {
                     <form.Field name="allowMemberInvite">
                       {(field) => (
                         <Switch
+                          data-testid="setting-allow-member-invite"
+                          aria-label="Cho phép thành viên mời người mới"
                           checked={!!field.state.value}
                           onCheckedChange={(checked) =>
                             field.handleChange(checked)
@@ -240,6 +246,8 @@ export const SettingForm = ({ open }: SettingFormProps) => {
                           <FieldTitle>Giới hạn số thành viên</FieldTitle>
                           <InputGroup className="rounded-xl">
                             <InputGroupInput
+                              data-testid="setting-max-members"
+                              aria-label="Giới hạn số thành viên"
                               type="number"
                               min={1}
                               value={field.state.value ?? 1}

@@ -39,6 +39,7 @@ export function MediaUpload() {
   return (
     <View className="flex-row items-center gap-3">
       <Pressable
+        testID="create-post-image-button"
         onPress={() => {
           void pickAssets('images');
         }}
@@ -51,6 +52,7 @@ export function MediaUpload() {
       </Pressable>
 
       <Pressable
+        testID="create-post-video-button"
         onPress={() => {
           void pickAssets('videos');
         }}

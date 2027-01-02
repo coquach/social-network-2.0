@@ -130,16 +130,10 @@ export function FeedList<TItem>({
     });
   }, [items, keyExtractorAdapter]);
 
-  const extraData = React.useMemo(
-    () => [isFetchingNextPage, isLoading, items.length],
-    [isFetchingNextPage, isLoading, items.length],
-  );
-
   return (
     <AnimatedFlashList
       style={{ flex: 1 }}
       data={uniqueItems as unknown[]}
-      extraData={extraData}
       keyExtractor={keyExtractorAdapter}
       renderItem={renderItemAdapter}
       ListHeaderComponent={listHeaderComponent ?? null}
@@ -156,7 +150,6 @@ export function FeedList<TItem>({
       scrollEnabled={scrollEnabled}
       showsVerticalScrollIndicator={false}
       drawDistance={estimatedItemSize * 2}
-      removeClippedSubviews
       getItemType={getItemTypeAdapter}
     />
   );

@@ -42,6 +42,7 @@ interface CommentInputProps {
   placeholder?: string;
   /** max height của vùng text+media */
   maxContentHeight?: number; // px
+  onSuccess?: () => void;
 }
 
 const MAX_COMMENT = 100; // bạn đổi theo schema nếu cần
@@ -52,6 +53,7 @@ export const CommentInput = ({
   parentId,
   placeholder = 'Viết bình luận...',
   maxContentHeight = 150,
+  onSuccess,
 }: CommentInputProps) => {
   const uid = useId();
   const textareaId = `comment-content-${uid}`;
@@ -90,6 +92,9 @@ export const CommentInput = ({
 
     validators: {
       onSubmit: ({ value }) => {
+        if ((value.content ?? '').trim().length > MAX_COMMENT) {
+          return [`Bình luận không được vượt quá ${MAX_COMMENT} ký tự.`];
+        }
         const result = CommentSchema.safeParse(value);
         if (result.success) return undefined;
         return result.error.issues.map((i) => i.message);
@@ -117,6 +122,7 @@ export const CommentInput = ({
 
             if (imgInputRef.current) imgInputRef.current.value = '';
             if (videoInputRef.current) videoInputRef.current.value = '';
+            onSuccess?.();
           },
         }
       );

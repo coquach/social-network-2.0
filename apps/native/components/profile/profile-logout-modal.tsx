@@ -31,6 +31,7 @@ export function ProfileLogoutModal({
       footer={
         <View className="gap-2">
           <Pressable
+            testID="logout-confirm-button"
             onPress={onConfirm}
             disabled={isSigningOut}
             className="min-h-11 items-center justify-center rounded-xl bg-rose-500 active:opacity-90 disabled:opacity-60 dark:bg-rose-500"

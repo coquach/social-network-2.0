@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-2
+---
+# Domain 2: Feed, Posts & Composer (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- assertVisible: "Sentimeta"
+
+# Open create-post composer from floating tab bar center button
+- tapOn:
+    id: "tab-create-post"
+- extendedWaitUntil:
+    visible:
+      id: "create-post-submit-button"
+    timeout: 15000
+- assertVisible:
+    id: "create-post-close-button"
+- tapOn:
+    id: "create-post-close-button"
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 10000

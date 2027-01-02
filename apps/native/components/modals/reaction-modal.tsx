@@ -23,6 +23,7 @@ import {
 } from '@gorhom/bottom-sheet';
 
 import { ReactionType, TargetType } from '@repo/shared';
+import { EmojiImage } from '~/components/ui/emoji-image';
 import { useReactionModal, useReactions } from '@repo/shared';
 import { Avatar } from '~/components/avatar';
 import { appThemeColors } from '~/constants/theme';
@@ -200,13 +201,14 @@ export function ReactionModal() {
       </Avatar>
 
       {/* RIGHT (optional nếu muốn tách emoji riêng) */}
-      <Text className="text-2xl">{reactionEmojiMap[item.reactionType]}</Text>
+      <EmojiImage emoji={reactionEmojiMap[item.reactionType]} size={24} />
     </Pressable>
   );
 
   return (
     <BottomSheetModal
       ref={bottomSheetRef}
+      accessible={false}
       snapPoints={snapPoints}
       onDismiss={handleClose}
       enablePanDownToClose
@@ -242,15 +244,19 @@ export function ReactionModal() {
                     onPress={() => setSelectedTab(tab.key)}
                     className="mr-5 items-center px-2"
                   >
-                    <Text
-                      className={`text-lg ${
-                        active
-                          ? 'text-app-primary font-semibold'
-                          : 'text-app-muted-fg dark:text-app-muted-fg-dark'
-                      }`}
-                    >
-                      {tab.label}
-                    </Text>
+                    {tab.key === 'ALL' ? (
+                      <Text
+                        className={`text-base ${
+                          active
+                            ? 'text-app-primary font-semibold'
+                            : 'text-app-muted-fg dark:text-app-muted-fg-dark'
+                        }`}
+                      >
+                        {tab.label}
+                      </Text>
+                    ) : (
+                      <EmojiImage emoji={tab.label} size={22} />
+                    )}
 
                     <View
                       className={`mt-1 h-0.5 w-full ${

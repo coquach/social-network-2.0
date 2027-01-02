@@ -117,6 +117,7 @@ export function AppBottomSheet({
   return (
     <BottomSheetModal
       ref={bottomSheetRef}
+      accessible={false}
       index={0}
       enableDynamicSizing={true}
       maxDynamicContentSize={Math.round(windowHeight * 0.92)}

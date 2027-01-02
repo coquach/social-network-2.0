@@ -29,7 +29,9 @@ if (isNativePlatform) {
 
   if (messagingInstance) {
     setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
-      console.log('[notifications] Message handled in the background!', remoteMessage);
+      if (__DEV__) {
+        console.log('[notifications] Message handled in the background!', remoteMessage);
+      }
       try {
         const notificationData = remoteMessage.data as NotificationData | undefined;
 

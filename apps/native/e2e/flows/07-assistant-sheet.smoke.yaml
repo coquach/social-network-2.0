@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-7
+---
+# Domain 7: Assistant Sheet (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-fab-button"
+    timeout: 15000
+
+- tapOn:
+    id: "assistant-fab-button"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-close-button"
+    timeout: 15000
+- tapOn:
+    id: "assistant-close-button"
+- extendedWaitUntil:
+    notVisible:
+      id: "assistant-close-button"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "assistant-fab-button"
+    timeout: 10000

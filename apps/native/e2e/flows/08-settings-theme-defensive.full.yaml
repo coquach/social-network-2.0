@@ -1,0 +1,107 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-8
+  - domain-10
+---
+# Domain 8 & 10: Settings routes, notification toggle, privacy #proactive-ai, Theme persistence, and Feed scroll
+- runFlow: subflows/_ensure-signed-in.yaml
+
+# Open Settings via deep link
+- openLink: "${APP_SCHEME}://settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-theme-switch"
+    timeout: 15000
+
+# Visit Notification Settings and toggle + restore pushMessages
+- tapOn:
+    id: "settings-item-notifications"
+- extendedWaitUntil:
+    visible:
+      id: "notif-switch-pushMessages"
+    timeout: 15000
+- tapOn:
+    id: "notif-switch-pushMessages"
+- tapOn:
+    id: "notif-switch-pushMessages"
+- tapOn:
+    id: "app-back-button"
+
+# Visit Privacy Settings and toggle + restore #proactive-ai
+- extendedWaitUntil:
+    visible:
+      id: "settings-item-privacy"
+    timeout: 10000
+- tapOn:
+    id: "settings-item-privacy"
+- extendedWaitUntil:
+    visible:
+      id: "privacy-proactive-ai-switch"
+    timeout: 15000
+- tapOn:
+    id: "privacy-proactive-ai-switch"
+- tapOn:
+    id: "privacy-proactive-ai-switch"
+- tapOn:
+    id: "app-back-button"
+
+# Visit Activity and Moderation History routes
+- extendedWaitUntil:
+    visible:
+      id: "settings-item-activity"
+    timeout: 10000
+- tapOn:
+    id: "settings-item-activity"
+- extendedWaitUntil:
+    visible:
+      id: "app-back-button"
+    timeout: 10000
+- tapOn:
+    id: "app-back-button"
+
+- extendedWaitUntil:
+    visible:
+      id: "settings-item-moderation-history"
+    timeout: 10000
+- tapOn:
+    id: "settings-item-moderation-history"
+- extendedWaitUntil:
+    visible:
+      id: "app-back-button"
+    timeout: 10000
+- tapOn:
+    id: "app-back-button"
+
+# Toggle Theme (Light -> Dark), restart app, then restore (Dark -> Light)
+- extendedWaitUntil:
+    visible:
+      id: "settings-theme-switch"
+    timeout: 10000
+- tapOn:
+    id: "settings-theme-switch"
+
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 25000
+
+- openLink: "${APP_SCHEME}://settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-theme-switch"
+    timeout: 15000
+- tapOn:
+    id: "settings-theme-switch"
+- tapOn:
+    id: "app-back-button"
+
+# Verify Home Feed scroll stability
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 10000
+- scroll
+- assertVisible: "Sentimeta"

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { queryKeys } from '@repo/shared';
 import { getCachedRecommendedGroups } from '@/lib/cached-fetchers';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
@@ -20,12 +21,19 @@ export default async function GroupExplorePage() {
     redirect('/sign-in');
   }
   const queryClient = getQueryClient();
-  queryClient.prefetchQuery({
-    queryKey: ['my-groups'],
-    queryFn: async () => {
-      return await getCachedRecommendedGroups({ limit: 10 });
-    },
-  });
+  await queryClient
+    .infiniteQuery({
+      queryKey: queryKeys.groups.recommended(),
+      queryFn: async ({ pageParam }) => {
+        return await getCachedRecommendedGroups({
+          limit: 20,
+          cursor: pageParam as string | undefined,
+        });
+      },
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    })
+    .catch(() => undefined);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <QueryErrorBoundary>

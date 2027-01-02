@@ -6,7 +6,6 @@
 import { getToken, onMessage } from 'firebase/messaging';
 import { getFirebaseMessaging } from './firebase-config';
 import { notificationService } from '@repo/shared';
-import { toast } from 'sonner';
 
 /**
  * Request notification permission from the user
@@ -146,9 +145,11 @@ export const registerFCMToken = async (): Promise<boolean> => {
 /**
  * Unregister FCM token from backend
  */
-export const unregisterFCMToken = async (): Promise<void> => {
+export const unregisterFCMToken = async (
+  cachedToken?: string | null,
+): Promise<void> => {
   try {
-    const token = await getFCMToken();
+    const token = cachedToken ?? (await getFCMToken());
     if (token) {
       await notificationService.removeDeviceToken(token);
       console.log('✅ FCM token unregistered successfully');
@@ -166,21 +167,28 @@ export const setupForegroundMessageListener = (
 ): (() => void) | void => {
   if (typeof window === 'undefined') return;
 
-  getFirebaseMessaging().then((messaging) => {
-    if (!messaging) return;
+  let isDisposed = false;
+  let unsubscribeFromMessaging: (() => void) | undefined;
 
-    return onMessage(messaging, (payload) => {
-      console.log('📩 Foreground message received:', payload);
+  void getFirebaseMessaging().then((messaging) => {
+    if (!messaging || isDisposed) return;
 
-      console.log('📩 Foreground message received:', payload);
+    unsubscribeFromMessaging = onMessage(messaging, (payload) => {
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('📩 Foreground message received:', payload);
+      }
 
       // We delegate the UI rendering to the callback (FCMProvider)
       // so it can use custom React components and Next.js router.
-
-      // Call custom callback for UI updates (e.g., updating notification store)
       if (callback) callback(payload);
     });
   });
+
+  return () => {
+    isDisposed = true;
+    unsubscribeFromMessaging?.();
+    unsubscribeFromMessaging = undefined;
+  };
 };
 
 /**

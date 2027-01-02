@@ -2,7 +2,7 @@
 import { EmojiButton } from '@/components/emoji-button';
 import { Button } from '@/components/ui/button';
 import { useConversationId } from '@/hooks/use-conversation-id';
-import { useSendMessage } from '@repo/shared';
+import { getErrorMessage, useSendMessage } from '@repo/shared';
 import { MediaItem } from '@/lib/types/media';
 import { CreateMessageInput, MessageDTO as LocalMessageDTO } from '@repo/shared';
 import { MediaType } from '@repo/shared';
@@ -30,6 +30,9 @@ export const FormInput = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const isSendingRef = useRef(false);
+  const activeConversationIdRef = useRef(conversationId);
+  activeConversationIdRef.current = conversationId;
 
   // ---- hook gửi tin nhắn (REST) ----
   const { mutateAsync: sendMessageMutate, isPending } = useSendMessage(conversationId);
@@ -115,29 +118,57 @@ export const FormInput = () => {
 
   const handleSend = async () => {
     if (!conversationId) return;
-    if (isPending) return;
-    if (!content.trim() && media.length === 0) return;
+    if (isPending || isSendingRef.current) return;
 
-    await sendMessageMutate({
-      conversationId,
-      content: content.trim(),
-      replyTo: replyTo?._id,
-      uploadFiles: media,
-    });
+    const trimmedContent = content.trim();
+    if (!trimmedContent && media.length === 0) return;
 
+    const draftConversationId = conversationId;
+    const draftContent = content;
+    const draftMedia = media;
+    const draftReplyTo = replyTo;
+
+    isSendingRef.current = true;
+    // Clear draft immediately so rapid Enter/click cannot send duplicate messages
     setContent('');
     setMedia([]);
     setReplyTo(null);
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
+
+    try {
+      await sendMessageMutate({
+        conversationId: draftConversationId,
+        content: trimmedContent,
+        replyTo: draftReplyTo?._id,
+        uploadFiles: draftMedia,
+      });
+    } catch (err) {
+      toast.error(getErrorMessage(err) || 'Không thể gửi tin nhắn. Vui lòng thử lại.');
+      // Only restore draft if still on the same conversation and user has not typed a new message
+      if (activeConversationIdRef.current === draftConversationId) {
+        setContent((current) => (current.length === 0 ? draftContent : current));
+        setMedia((current) => (current.length === 0 ? draftMedia : current));
+        if (draftReplyTo && !useChatStore.getState().replyTo) {
+          setReplyTo(draftReplyTo);
+        }
+      }
+    } finally {
+      isSendingRef.current = false;
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) {
+      return;
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (
         !isPending &&
+        !isSendingRef.current &&
         conversationId &&
         (content.trim() || media.length > 0)
       ) {
@@ -174,6 +205,7 @@ export const FormInput = () => {
         <div className="flex items-center">
           <Button
             variant="ghost"
+            aria-label="Đính kèm tệp"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-300 bg-white shadow-sm hover:bg-neutral-100 transition dark:border-sky-700 dark:bg-slate-900 dark:hover:bg-slate-800"
           >
@@ -196,6 +228,8 @@ export const FormInput = () => {
           <div className="flex items-center gap-2">
             <MessageReply replyTo={replyTo as LocalMessageDTO} />
             <button
+              type="button"
+              aria-label="Hủy trả lời"
               onClick={() => setReplyTo(null)}
               className="text-gray-400 hover:text-gray-200 hover:bg-neutral-400 rounded-full p-1 dark:hover:bg-white/[0.08] dark:hover:text-foreground"
             >
@@ -258,6 +292,8 @@ export const FormInput = () => {
 
       {/* Nút send bên phải */}
       <Button
+        aria-label="Gửi tin nhắn"
+        data-testid="conversation-send-btn"
         onClick={handleSend}
         disabled={isDisabled}
         className="p-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white"

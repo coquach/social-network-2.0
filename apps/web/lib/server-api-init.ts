@@ -11,7 +11,7 @@ import { gatewayBaseUrl, initializeApiClient, isApiClientInitialized } from '@re
 export const initServerApi = () => {
   if (!isApiClientInitialized()) {
     initializeApiClient({
-      baseURL: gatewayBaseUrl(process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:3001'),
+      baseURL: gatewayBaseUrl(process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://localhost:4000'),
       getAuthToken: async () => {
         try {
           const { getToken } = await auth();

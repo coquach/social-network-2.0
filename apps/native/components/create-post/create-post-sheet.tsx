@@ -72,6 +72,7 @@ export function CreatePostSheet() {
   return (
     <BottomSheetModal
       ref={createPostRef}
+      accessible={false}
       index={0}
       snapPoints={snapPoints}
       onDismiss={() => {

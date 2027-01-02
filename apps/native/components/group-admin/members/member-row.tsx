@@ -61,6 +61,7 @@ export function GroupAdminMemberRow({ member, groupId }: { member: GroupMemberDT
       {!isOwner ? (
         <View className="flex-row gap-1">
           <TouchableOpacity
+            testID="group-member-role-button"
             disabled={isBusy}
             onPress={() => setModalType('ROLE')}
             className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 disabled:opacity-60"
@@ -77,6 +78,7 @@ export function GroupAdminMemberRow({ member, groupId }: { member: GroupMemberDT
           </TouchableOpacity>
 
           <TouchableOpacity
+            testID="group-member-kick-button"
             disabled={isBusy}
             onPress={
               member.status === GroupMemberStatus.BANNED

@@ -37,6 +37,7 @@ export function SearchInput({
         <Ionicons name="search" size={18} color="#64748b" />
 
         <TextInput
+          testID="search-input"
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}

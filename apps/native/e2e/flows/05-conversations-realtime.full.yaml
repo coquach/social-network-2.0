@@ -1,0 +1,82 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-5
+  - domain-10
+---
+# Domain 5 & 10: Hybrid 2-user Conversation (User B API peer -> User A Simulator) + XSS-safe reply
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-chat-button"
+
+- extendedWaitUntil:
+    visible: ".*${E2E_USER_B_NAME}.*"
+    timeout: 15000
+- tapOn: ".*${E2E_USER_B_NAME}.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-message-input"
+    timeout: 15000
+
+# Verify Hybrid User B's real message arrived in the Conversation
+- extendedWaitUntil:
+    visible: ".*${E2E_USER_B_MESSAGE}.*"
+    timeout: 20000
+
+# Verify whitespace guard does not send empty message
+- tapOn:
+    id: "chat-message-input"
+- inputText: "   "
+- tapOn:
+    id: "chat-send-button"
+- eraseText: 5
+
+# Send tagged XSS-safe message from User A on Simulator
+- inputText: "${E2E_RUN_TAG} <script>alert(1)</script>"
+- tapOn:
+    id: "chat-send-button"
+
+# Verify message renders safely as text inside the Conversation
+- extendedWaitUntil:
+    visible: ".*${E2E_RUN_TAG} <script>.*"
+    timeout: 20000
+
+# Dismiss keyboard on first tap, then long-press message -> Reply in thread
+- tapOn: ".*${E2E_RUN_TAG} <script>.*"
+- longPressOn: ".*${E2E_RUN_TAG} <script>.*"
+- extendedWaitUntil:
+    visible:
+      id: "message-action-reply"
+    timeout: 10000
+- tapOn:
+    id: "message-action-reply"
+- tapOn:
+    id: "chat-message-input"
+- inputText: "${E2E_RUN_TAG}-reply"
+- tapOn:
+    id: "chat-send-button"
+- extendedWaitUntil:
+    visible: ".*${E2E_RUN_TAG}-reply.*"
+    timeout: 20000
+
+# Dismiss keyboard on first tap, then long-press own message -> Delete message
+- tapOn: ".*${E2E_RUN_TAG} <script>.*"
+- waitForAnimationToEnd
+- longPressOn: ".*${E2E_RUN_TAG} <script>.*"
+- extendedWaitUntil:
+    visible:
+      id: "message-action-delete"
+    timeout: 10000
+- tapOn:
+    id: "message-action-delete"
+- extendedWaitUntil:
+    visible: "Xác nhận xóa tin nhắn"
+    timeout: 10000
+- tapOn: "Xóa tin nhắn"
+- extendedWaitUntil:
+    visible: ".*Tin nhắn đã bị xóa.*"
+    timeout: 15000

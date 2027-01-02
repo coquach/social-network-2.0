@@ -83,19 +83,28 @@ export default function GroupSettingsScreen() {
           <View className="flex-1 pr-3">
             <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">Thành viên được mời người khác</Text>
           </View>
-          <Switch isSelected={allowMemberInvite} onSelectedChange={setAllowMemberInvite} />
+          <Switch
+            testID="group-settings-invite-switch"
+            isSelected={allowMemberInvite}
+            onSelectedChange={setAllowMemberInvite}
+          />
         </View>
 
         <View className={rowClass}>
           <View className="flex-1 pr-3">
             <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">Bài viết cần duyệt</Text>
           </View>
-          <Switch isSelected={requiredPostApproval} onSelectedChange={setRequiredPostApproval} />
+          <Switch
+            testID="group-settings-approval-switch"
+            isSelected={requiredPostApproval}
+            onSelectedChange={setRequiredPostApproval}
+          />
         </View>
 
 
 
         <TouchableOpacity
+          testID="group-settings-save-button"
           disabled={isPending}
           onPress={() => void onSave()}
           className="mt-4 items-center rounded-2xl bg-app-primary py-3 disabled:opacity-60"

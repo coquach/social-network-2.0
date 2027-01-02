@@ -35,25 +35,30 @@ type FriendQueryOptions = {
   enabled?: boolean;
 };
 
+const USER_HYDRATION_CONCURRENCY = 5;
+
 const hydrateUserIdsPage = async (
   page: CursorPageResponse<string>,
 ): Promise<CursorPageResponse<UserDTO>> => {
-  const users: (UserDTO | null)[] = [];
-  
-  // Fetch users one by one to avoid thundering herd on user-service
-  // especially helpful when Redis cache is empty
-  for (const userId of (page.data ?? [])) {
-    try {
-      const user = await userService.getUser(userId);
-      users.push(user);
-    } catch {
-      users.push(null);
+  const ids = page.data ?? [];
+  const users: UserDTO[] = [];
+
+  // Bounded concurrency: faster than serial N+1 while avoiding thundering herd on user-service
+  for (let i = 0; i < ids.length; i += USER_HYDRATION_CONCURRENCY) {
+    const chunk = ids.slice(i, i + USER_HYDRATION_CONCURRENCY);
+    const settled = await Promise.allSettled(
+      chunk.map((userId) => userService.getUser(userId)),
+    );
+    for (const result of settled) {
+      if (result.status === 'fulfilled' && result.value) {
+        users.push(result.value);
+      }
     }
   }
 
   return {
     ...page,
-    data: users.filter((item): item is UserDTO => item !== null),
+    data: users,
   };
 };
 

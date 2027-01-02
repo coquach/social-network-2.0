@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-1
+---
+# Domain 1: Auth, Onboarding & Policy Gate (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- assertVisible: "Sentimeta"
+- assertVisible:
+    id: "tab-newfeeds"
+- assertVisible:
+    id: "tab-groups"
+- assertVisible:
+    id: "tab-sentiment"
+- assertVisible:
+    id: "tab-profile"

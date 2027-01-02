@@ -19,6 +19,7 @@ import {
 } from '@repo/shared';
 
 import { ReactionPicker, ReactionOption } from '../modals/reaction-picker';
+import { EmojiImage } from '~/components/ui/emoji-image';
 import { appThemeColors } from '~/constants/theme';
 import { useAppTheme } from '~/providers/theme-provider';
 import { useRouter } from 'expo-router';
@@ -183,12 +184,13 @@ export const PostAction = React.memo(function PostAction({
       <View ref={actionRowRef} className="flex-row items-stretch gap-1">
         {/* LIKE */}
         <Pressable
+          testID="post-react-button"
           className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
           onPress={handleQuickReact}
           onLongPress={openReactionPicker}
         >
           {selected ? (
-            <Text className="text-[16px]">{selected.emoji}</Text>
+            <EmojiImage emoji={selected.emoji} size={18} />
           ) : (
             <Ionicons
               name="thumbs-up-outline"
@@ -211,6 +213,7 @@ export const PostAction = React.memo(function PostAction({
 
         {/* COMMENT */}
         <Pressable
+          testID="post-comment-button"
           className="min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-transparent px-1 py-2 active:opacity-70 active:scale-[0.98]"
           onPress={handleCommentPress}
         >

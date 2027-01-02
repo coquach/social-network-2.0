@@ -89,6 +89,7 @@ export const GroupTabs = () => {
               return (
                 <li
                   key={tab.id}
+                  data-testid={`group-tab-${tab.id}`}
                   onClick={() => handleTabClick(tab)}
                   className={[
                     'py-3 md:py-4 text-sm md:text-base cursor-pointer border-b-2 transition-colors whitespace-nowrap',

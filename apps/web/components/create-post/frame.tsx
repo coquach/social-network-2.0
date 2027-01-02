@@ -14,6 +14,7 @@ export const CreatePostFrame = ({ className, children }: CreatePostComponentProp
 
   return (
     <form
+      data-testid="post-composer"
       onSubmit={(e) => {
         e.preventDefault();
         e.stopPropagation();

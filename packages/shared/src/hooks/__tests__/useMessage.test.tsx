@@ -13,7 +13,6 @@ import {
   useDeleteMessage,
   useMarkMessageAsRead,
   useReactToMessage,
-  useSendTypingIndicator,
 } from '../useMessage';
 
 // Mock contexts
@@ -34,7 +33,6 @@ vi.mock('../../api/services/message.service', () => {
       deleteMessage: vi.fn(),
       markAsRead: vi.fn(),
       reactToMessage: vi.fn(),
-      sendTypingIndicator: vi.fn(),
     },
   };
 });
@@ -292,22 +290,6 @@ describe('useMessage hooks', () => {
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
       expect(messageService.reactToMessage).toHaveBeenCalledWith('msg-1', ReactionType.LIKE);
-    });
-  });
-
-  describe('useSendTypingIndicator', () => {
-    it('should call sendTypingIndicator API', async () => {
-      vi.mocked(messageService.sendTypingIndicator).mockResolvedValue(undefined as any);
-
-      const { result } = renderHook(() => useSendTypingIndicator(), {
-        wrapper: createWrapper(),
-      });
-
-      result.current.mutate({ conversationId: 'conv-1', isTyping: true });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-      expect(messageService.sendTypingIndicator).toHaveBeenCalledWith('conv-1', true);
     });
   });
 });

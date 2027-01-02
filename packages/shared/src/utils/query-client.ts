@@ -13,7 +13,7 @@ const shouldRetryQuery = (failureCount: number, error: unknown) => {
   if (isAxiosError(error)) {
     const status = error.response?.status;
 
-    if (status === 401 || status === 403) {
+    if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
       return false;
     }
   }
@@ -34,7 +34,7 @@ export const sharedQueryClientDefaultOptions: DefaultOptions = {
     structuralSharing: true,
   },
   mutations: {
-    retry: 2,
+    retry: 0,
     retryDelay: DEFAULT_RETRY_DELAY,
     networkMode: 'online',
   },
@@ -84,7 +84,17 @@ let browserQueryClient: QueryClient | undefined;
 
 export function getSharedQueryClient(config?: SharedQueryClientConfig) {
   if (!('window' in globalThis)) {
-    return createSharedQueryClient(config);
+    // Never retry during SSR so 5xx/timeouts don't stall HTML rendering
+    return createSharedQueryClient({
+      ...config,
+      defaultOptions: {
+        ...config?.defaultOptions,
+        queries: {
+          retry: false,
+          ...config?.defaultOptions?.queries,
+        },
+      },
+    });
   }
 
   if (!browserQueryClient) {

@@ -3,6 +3,7 @@ import {
   MessagePrivacy,
   RelationStatus,
   useAcceptFriendRequest,
+  useCancelFriendRequest,
   useRejectFriendRequest,
   useRemoveFriend,
   useSendFriendRequest,
@@ -38,6 +39,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
   );
 
   const sendFriendRequest = useSendFriendRequest();
+  const cancelFriendRequest = useCancelFriendRequest();
   const removeFriend = useRemoveFriend();
   const acceptFriendRequest = useAcceptFriendRequest();
   const rejectFriendRequest = useRejectFriendRequest();
@@ -77,6 +79,15 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
       showToast('Thành công', 'Đã gửi lời mời kết bạn', 'success');
     } catch (e) {
       showToast('Lỗi', 'Không thể gửi lời mời kết bạn', 'error');
+    }
+  };
+
+  const handleCancelFriendRequest = async () => {
+    try {
+      await cancelFriendRequest.mutateAsync(user.id);
+      showToast('Thành công', 'Đã huỷ lời mời kết bạn', 'success');
+    } catch (e) {
+      showToast('Lỗi', 'Không thể huỷ lời mời kết bạn', 'error');
     }
   };
 
@@ -124,6 +135,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
         {/* Dynamic Relation Button */}
         {relationStatus === RelationStatus.NONE && (
           <Pressable
+            testID="profile-add-friend-button"
             onPress={handleAddFriend}
             disabled={sendFriendRequest.isPending}
             className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-primary px-3 active:opacity-85 dark:bg-app-primary-dark"
@@ -142,8 +154,9 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
         {(relationStatus === RelationStatus.PENDING ||
           relationStatus === 'REQUESTED_OUT') && (
           <Pressable
-            onPress={handleRemoveFriend}
-            disabled={removeFriend.isPending}
+            testID="profile-cancel-friend-button"
+            onPress={handleCancelFriendRequest}
+            disabled={cancelFriendRequest.isPending}
             className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-rose-500 px-3 active:opacity-85"
           >
             <Ionicons name="close-circle-outline" size={18} color="#ffffff" />
@@ -160,6 +173,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
         {relationStatus === 'REQUESTED_IN' && (
           <View className="flex-row gap-2 w-full">
             <Pressable
+              testID="profile-accept-friend-button"
               onPress={handleAcceptFriend}
               disabled={acceptFriendRequest.isPending}
               className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-app-primary px-3 active:opacity-85 dark:bg-app-primary-dark"
@@ -174,6 +188,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
               </Text>
             </Pressable>
             <Pressable
+              testID="profile-reject-friend-button"
               onPress={handleRejectFriend}
               disabled={rejectFriendRequest.isPending}
               className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-3 active:opacity-85"
@@ -192,6 +207,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
 
         {relationStatus === RelationStatus.FRIEND && (
           <Pressable
+            testID="profile-friend-status-button"
             onPress={() => setIsOptionsVisible(true)}
             className="min-h-10 h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-surface-elevated px-3 active:opacity-85 dark:bg-app-surface-elevated-dark"
           >
@@ -247,6 +263,7 @@ export function ProfileActionButtons({ user }: ProfileActionButtonsProps) {
       >
         <View className="gap-2 pb-6">
           <Pressable
+            testID="profile-unfriend-button"
             onPress={() => {
               setIsOptionsVisible(false);
               void handleRemoveFriend();

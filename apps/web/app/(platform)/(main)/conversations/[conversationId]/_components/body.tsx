@@ -92,8 +92,24 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
     setRealtimeMessages((prev) => {
       const map = new Map<string, MessageDTO>();
       const previousById = new Map(prev.map((message) => [message._id, message]));
+      const confirmedTempIds = new Set<string>();
 
       fetched.forEach((message) => {
+        if (!message._id.startsWith('temp:') && message.clientTempId) {
+          confirmedTempIds.add(message.clientTempId);
+        }
+      });
+
+      prev.forEach((message) => {
+        if (!message._id.startsWith('temp:') && message.clientTempId) {
+          confirmedTempIds.add(message.clientTempId);
+        }
+      });
+
+      fetched.forEach((message) => {
+        if (message._id.startsWith('temp:') && confirmedTempIds.has(message._id)) {
+          return;
+        }
         const clientTempId = message.clientTempId ?? previousById.get(message._id)?.clientTempId;
         map.set(message._id, clientTempId ? { ...message, clientTempId } : message);
       });
@@ -101,6 +117,7 @@ export const Body = ({ lastSeenMap }: BodyProps) => {
       prev.forEach((m) => {
         if (map.has(m._id)) return;
         if (m.clientStatus === 'sending') return;
+        if (m._id.startsWith('temp:') && confirmedTempIds.has(m._id)) return;
         map.set(m._id, m);
       });
 

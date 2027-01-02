@@ -17,6 +17,7 @@ type TabBarButtonProps = {
   isFocused: boolean;
   onPress: () => void;
   onLongPress?: () => void;
+  testID?: string;
 };
 
 export function TabBarButton({
@@ -28,6 +29,7 @@ export function TabBarButton({
   isFocused,
   onPress,
   onLongPress,
+  testID,
 }: TabBarButtonProps) {
   const progress = useSharedValue(isFocused ? 1 : 0);
 
@@ -51,6 +53,7 @@ export function TabBarButton({
   }));
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}

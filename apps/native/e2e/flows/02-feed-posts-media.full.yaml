@@ -1,0 +1,157 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-2
+  - domain-10
+---
+# Domain 2 & 10: Create ONLY_ME post with XSS-safe text, react, and comment CRUD
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+
+# Verify Home Feed Emotion Filter toggle & reset
+- extendedWaitUntil:
+    visible:
+      id: "feed-emotion-filter-button"
+    timeout: 15000
+- tapOn:
+    id: "feed-emotion-filter-button"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "feed-emotion-option-joy"
+    timeout: 10000
+- tapOn:
+    id: "feed-emotion-option-joy"
+- tapOn:
+    id: "feed-emotion-filter-button"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "feed-emotion-option-all"
+    timeout: 10000
+- tapOn:
+    id: "feed-emotion-option-all"
+
+- tapOn:
+    id: "tab-create-post"
+
+- extendedWaitUntil:
+    visible:
+      id: "create-post-content-input"
+    timeout: 15000
+
+# Select ONLY_ME audience so E2E post never pollutes public feeds
+- tapOn:
+    id: "create-post-audience-button"
+- extendedWaitUntil:
+    visible:
+      id: "audience-option-ONLY_ME"
+    timeout: 10000
+- tapOn:
+    id: "audience-option-ONLY_ME"
+
+- extendedWaitUntil:
+    visible:
+      id: "create-post-content-input"
+    timeout: 10000
+- tapOn:
+    id: "create-post-content-input"
+- inputText: "${E2E_RUN_TAG} <script>alert(1)</script>"
+
+- tapOn:
+    id: "create-post-submit-button"
+
+# Wait for composer to close cleanly after publish
+- extendedWaitUntil:
+    notVisible:
+      id: "create-post-submit-button"
+    timeout: 20000
+
+# Verify created post renders safely on Profile, react, and add a comment
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: "Bài viết"
+    timeout: 15000
+- scrollUntilVisible:
+    element: ".*${E2E_RUN_TAG}.*"
+    direction: DOWN
+    timeout: 25000
+
+# Quick react on the first visible post
+- scrollUntilVisible:
+    element:
+      id: "post-react-button"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "post-react-button"
+    index: 0
+
+# Open comment view, verify whitespace guard, submit comment, and reply in thread
+- tapOn:
+    id: "post-comment-button"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "comment-input"
+    timeout: 15000
+- tapOn:
+    id: "comment-input"
+- inputText: "   "
+- tapOn:
+    id: "comment-submit-button"
+- eraseText: 5
+- inputText: "${E2E_RUN_TAG}-cmt"
+- tapOn:
+    id: "comment-submit-button"
+- extendedWaitUntil:
+    visible: ".*${E2E_RUN_TAG}-cmt.*"
+    timeout: 15000
+
+# Reply to the comment and verify threaded reply renders
+- extendedWaitUntil:
+    visible:
+      id: "comment-reply-button"
+    timeout: 10000
+- tapOn:
+    id: "comment-reply-button"
+    index: 0
+- extendedWaitUntil:
+    visible: "Viết phản hồi..."
+    timeout: 10000
+- tapOn: "Viết phản hồi..."
+- inputText: "${E2E_RUN_TAG}-reply"
+- tapOn:
+    id: "comment-submit-button"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*${E2E_RUN_TAG}-reply.*"
+    timeout: 15000
+
+- tapOn:
+    id: "app-back-button"
+    optional: true
+
+# Open Post Options menu and delete the E2E post via UI
+- extendedWaitUntil:
+    visible:
+      id: "post-menu-button"
+    timeout: 15000
+- tapOn:
+    id: "post-menu-button"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Tùy chọn bài viết.*"
+    timeout: 10000
+- assertVisible: ".*Lịch sử chỉnh sửa.*"
+- tapOn: ".*Xoá bài viết.*"
+- extendedWaitUntil:
+    visible: ".*Xóa bài viết.*"
+    timeout: 10000
+- tapOn: "Xóa"
+- extendedWaitUntil:
+    notVisible: ".*Xóa bài viết.*"
+    timeout: 15000

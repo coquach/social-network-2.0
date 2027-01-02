@@ -27,35 +27,51 @@ export function CallProvider({ children }: CallProviderProps) {
   const { data: currentUser } = useCurrentUser({ enabled: appReady });
   const { mutateAsync: issueToken } = useIssueUserMediaToken();
   const [client, setClient] = useState<StreamVideoClient | null>(null);
+  const clientRef = useRef<StreamVideoClient | null>(null);
   // Track previous userId so we can force-disconnect on identity change
   const prevUserIdRef = useRef<string | null>(null);
 
+  const hasCurrentUser = Boolean(currentUser);
+  const firstName = currentUser?.firstName;
+  const lastName = currentUser?.lastName;
+  const avatarUrl = currentUser?.avatarUrl;
+
   const user = useMemo<User | null>(() => {
-    if (!appReady || !userId || !currentUser) return null;
+    if (!appReady || !userId || !hasCurrentUser) return null;
     return {
       id: userId,
       type: 'authenticated',
-      name: `${currentUser.firstName} ${currentUser.lastName}`.trim() || userId,
-      image: currentUser.avatarUrl ?? undefined,
+      name: `${firstName ?? ''} ${lastName ?? ''}`.trim() || userId,
+      image: avatarUrl ?? undefined,
     };
-  }, [appReady, userId, currentUser]);
+  }, [appReady, userId, hasCurrentUser, firstName, lastName, avatarUrl]);
 
   useEffect(() => {
     let active = true;
 
     async function initClient() {
+      const activeClient = clientRef.current;
+
       if (!isLoaded || !user) {
-        if (client) {
-          await client.disconnectUser();
+        prevUserIdRef.current = null;
+        if (activeClient) {
+          clientRef.current = null;
+          await activeClient.disconnectUser().catch(() => {});
           if (active) setClient(null);
         }
-        prevUserIdRef.current = null;
+        return;
+      }
+
+      // Already connected for the same user
+      if (prevUserIdRef.current === user.id && activeClient) {
         return;
       }
 
       // Force-disconnect if the identity changed (logout → different login)
-      if (prevUserIdRef.current && prevUserIdRef.current !== user.id && client) {
-        await client.disconnectUser();
+      if (prevUserIdRef.current && prevUserIdRef.current !== user.id && activeClient) {
+        prevUserIdRef.current = null;
+        clientRef.current = null;
+        await activeClient.disconnectUser().catch(() => {});
         if (active) setClient(null);
       }
 
@@ -75,6 +91,7 @@ export function CallProvider({ children }: CallProviderProps) {
           tokenProvider,
         });
 
+        clientRef.current = streamClient;
         prevUserIdRef.current = user.id ?? null;
         setClient(streamClient);
       } catch (error) {
@@ -82,12 +99,22 @@ export function CallProvider({ children }: CallProviderProps) {
       }
     }
 
-    initClient();
+    void initClient();
 
     return () => {
       active = false;
     };
   }, [isLoaded, user, issueToken]);
+
+  useEffect(() => {
+    return () => {
+      const activeClient = clientRef.current;
+      clientRef.current = null;
+      if (activeClient) {
+        void activeClient.disconnectUser().catch(() => {});
+      }
+    };
+  }, []);
 
   if (!isLoaded) {
     return <AppLoadingOverlay visible label="Đang tải..." />;

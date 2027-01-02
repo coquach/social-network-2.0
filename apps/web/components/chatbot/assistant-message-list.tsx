@@ -75,16 +75,21 @@ export function AssistantMessageList({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const isWorkspace = variant === 'workspace';
 
-  const handleCopy = (id: string, text: string) => {
-    void navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-    toast.success('Đã sao chép phản hồi');
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+      toast.success('Đã sao chép phản hồi');
+    } catch {
+      toast.error('Không thể sao chép phản hồi');
+    }
   };
 
   return (
     <div
       ref={scrollRef}
+      data-testid="assistant-message-list"
       className={`flex-1 overflow-y-auto app-scroll ${
         isWorkspace ? 'px-4 py-6 sm:px-6' : 'px-5 py-4'
       }`}
@@ -178,6 +183,8 @@ export function AssistantMessageList({
           return (
             <div
               key={msg.id}
+              data-testid="assistant-message-item"
+              data-role={msg.role}
               className={`flex items-start gap-3 ${
                 isUser ? 'justify-end' : 'justify-start'
               }`}
@@ -293,7 +300,12 @@ export function AssistantMessageList({
 
         {/* Responding indicator */}
         {isResponding && (
-          <div className="flex items-start justify-start gap-3">
+          <div
+            data-testid="assistant-responding"
+            role="status"
+            aria-label="Trợ lý đang trả lời"
+            className="flex items-start justify-start gap-3"
+          >
             <div
               className={`mt-0.5 flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${
                 isWorkspace ? 'h-8 w-8' : 'h-7 w-7'

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Dimensions, Modal, Pressable, Text, View } from 'react-native';
+import { Dimensions, Modal, Pressable, View } from 'react-native';
 
 import { ReactionType } from '@repo/shared';
+import { EmojiImage } from '~/components/ui/emoji-image';
 
 export type ReactionOption = {
   type: ReactionType;
@@ -75,7 +76,7 @@ export function ReactionPicker({
                 marginHorizontal: 8,
               })}
             >
-              <Text style={{ fontSize: 28 }}>{o.emoji}</Text>
+              <EmojiImage emoji={o.emoji} size={30} />
             </Pressable>
           ))}
         </View>

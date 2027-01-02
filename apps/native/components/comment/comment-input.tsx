@@ -124,6 +124,7 @@ export const CommentInput = React.forwardRef<
         {/* TEXT INPUT */}
         <TextInput
           ref={inputRef}
+          testID="comment-input"
           value={value}
           onChangeText={setValue}
           placeholder={placeholder}
@@ -135,6 +136,7 @@ export const CommentInput = React.forwardRef<
 
         {/* SEND BUTTON */}
         <Pressable
+          testID="comment-submit-button"
           accessibilityRole="button"
           onPress={() => {
             void onSubmit();
