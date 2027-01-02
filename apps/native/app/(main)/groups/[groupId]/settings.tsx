@@ -1,6 +1,8 @@
+import { getErrorMessage } from '@repo/shared';
 import { useGroupSettings, useUpdateGroupSettings, useGroup, useGroupPermission } from '@repo/shared/hooks';
 import { useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native/switch';
+import { useToast } from 'heroui-native/toast';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
@@ -8,9 +10,11 @@ import { GroupPermission } from '@repo/shared/types';
 import { AppHeader } from '~/components/ui/app-header';
 import { AppLoadingBlock } from '~/components/ui/app-loading';
 import { AppTitle } from '~/components/ui/app-text';
+import { AppToast } from '~/components/ui/app-toast';
 
 export default function GroupSettingsScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const { toast } = useToast();
   const { data: group, isLoading: isGroupLoading } = useGroup(groupId ?? '');
   const { can } = useGroupPermission(group);
 
@@ -19,23 +23,60 @@ export default function GroupSettingsScreen() {
 
   const [allowMemberInvite, setAllowMemberInvite] = React.useState(false);
   const [requiredPostApproval, setRequiredPostApproval] = React.useState(false);
+  const [requireAdminApprovalToJoin, setRequireAdminApprovalToJoin] = React.useState(false);
 
   React.useEffect(() => {
     if (!data) return;
     setAllowMemberInvite(data.allowMemberInvite);
     setRequiredPostApproval(data.requiredPostApproval);
+    setRequireAdminApprovalToJoin(Boolean(data.requireAdminApprovalToJoin));
   }, [data]);
 
   const onSave = React.useCallback(async () => {
     if (!groupId) return;
-    await updateSettings({
-      groupId,
-      input: {
-        allowMemberInvite,
-        requiredPostApproval,
-      },
-    });
-  }, [allowMemberInvite, groupId, requiredPostApproval, updateSettings]);
+    try {
+      await updateSettings({
+        groupId,
+        input: {
+          allowMemberInvite,
+          requiredPostApproval,
+          requireAdminApprovalToJoin,
+        },
+      });
+      toast.show({
+        component: (toastProps) => (
+          <AppToast
+            toast={{
+              title: 'Đã lưu cài đặt',
+              message: 'Cài đặt nhóm đã được cập nhật.',
+              variant: 'success',
+            }}
+            toastProps={toastProps}
+          />
+        ),
+      });
+    } catch (err) {
+      toast.show({
+        component: (toastProps) => (
+          <AppToast
+            toast={{
+              title: 'Lưu cài đặt thất bại',
+              message: getErrorMessage(err) || 'Không thể cập nhật cài đặt nhóm.',
+              variant: 'error',
+            }}
+            toastProps={toastProps}
+          />
+        ),
+      });
+    }
+  }, [
+    allowMemberInvite,
+    groupId,
+    requireAdminApprovalToJoin,
+    requiredPostApproval,
+    toast,
+    updateSettings,
+  ]);
 
   if (isGroupLoading || isLoading) {
     return (
@@ -98,6 +139,19 @@ export default function GroupSettingsScreen() {
             testID="group-settings-approval-switch"
             isSelected={requiredPostApproval}
             onSelectedChange={setRequiredPostApproval}
+          />
+        </View>
+
+        <View className={rowClass}>
+          <View className="flex-1 pr-3">
+            <Text className="text-sm font-semibold text-app-fg dark:text-app-fg-dark">
+              Yêu cầu admin duyệt khi tham gia
+            </Text>
+          </View>
+          <Switch
+            testID="group-settings-join-approval-switch"
+            isSelected={requireAdminApprovalToJoin}
+            onSelectedChange={setRequireAdminApprovalToJoin}
           />
         </View>
 
