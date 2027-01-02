@@ -98,8 +98,10 @@ export function ProfileEditModal({
   });
 
   const [prevVisible, setPrevVisible] = React.useState(visible);
+  const [formSessionKey, setFormSessionKey] = React.useState(0);
 
   if (visible && !prevVisible) {
+    setFormSessionKey((k) => k + 1);
     setFirstName(defaultFirstName || '');
     setLastName(defaultLastName || '');
     setBio(defaultBio || '');
@@ -354,9 +356,10 @@ export function ProfileEditModal({
               Tiểu sử
             </Text>
             <TextInput
+              key={`bio-${formSessionKey}`}
               ref={bioRef}
               testID="profile-edit-bio-input"
-              value={bio}
+              defaultValue={bio}
               onChangeText={setBio}
               placeholder="Giới thiệu ngắn về bạn"
               multiline

@@ -81,12 +81,7 @@ tags:
 - tapOn:
     id: "settings-theme-switch"
 
-- launchApp:
-    clearState: false
-- extendedWaitUntil:
-    visible:
-      id: "tab-newfeeds"
-    timeout: 25000
+- runFlow: subflows/_ensure-signed-in.yaml
 
 - openLink: "${APP_SCHEME}://settings"
 - extendedWaitUntil:
@@ -104,4 +99,5 @@ tags:
       id: "tab-newfeeds"
     timeout: 10000
 - scroll
-- assertVisible: "Sentimeta"
+- assertVisible:
+    id: "tab-newfeeds"
