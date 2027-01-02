@@ -120,6 +120,7 @@ export function usePolicySession(sessionId: string | null, enabled = true) {
       useAssistantStore.setState({
         activeThreadId: null,
         pendingProactiveContext: null,
+        pendingNudge: null,
         openRequestSeq: 0,
       });
     };

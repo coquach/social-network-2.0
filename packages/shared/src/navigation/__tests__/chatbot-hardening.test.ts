@@ -127,7 +127,11 @@ describe('Chatbot hardening shared helpers', () => {
 
 describe('Proactive check-in store & notification routing', () => {
   beforeEach(() => {
-    useAssistantStore.setState({ pendingProactiveContext: null, openRequestSeq: 0 });
+    useAssistantStore.setState({
+      pendingProactiveContext: null,
+      pendingNudge: null,
+      openRequestSeq: 0,
+    });
   });
 
   it('extracts proactive check-in context and updates assistant store', () => {
@@ -143,14 +147,37 @@ describe('Proactive check-in store & notification routing', () => {
       promptContext: 'Hôm nay bạn cảm thấy thế nào?',
     });
 
+    const crisisCtx = extractProactiveCheckinContext({
+      _id: 'notif-crisis',
+      type: 'proactive_intervention',
+      metadata: {
+        interventionId: 'int-99',
+        riskLevel: 'crisis',
+        chatbotPromptContext: 'Mình luôn ở đây lắng nghe bạn.',
+      },
+    });
+    expect(crisisCtx).toEqual({
+      interventionId: 'int-99',
+      promptContext: 'Mình luôn ở đây lắng nghe bạn.',
+      riskLevel: 'CRISIS',
+    });
+
     expect(extractProactiveCheckinContext({ _id: 'n-2', type: 'reaction' })).toBeNull();
+
+    useAssistantStore.getState().setPendingNudge(crisisCtx!);
+    expect(useAssistantStore.getState().pendingNudge).toEqual(crisisCtx);
 
     useAssistantStore.getState().openWithProactiveContext(ctx!);
     expect(useAssistantStore.getState().pendingProactiveContext).toEqual(ctx);
+    expect(useAssistantStore.getState().pendingNudge).toBeNull();
     expect(useAssistantStore.getState().openRequestSeq).toBe(1);
 
     useAssistantStore.getState().consumeProactiveContext();
     expect(useAssistantStore.getState().pendingProactiveContext).toBeNull();
+
+    useAssistantStore.getState().setPendingNudge(ctx!);
+    useAssistantStore.getState().clearPendingNudge();
+    expect(useAssistantStore.getState().pendingNudge).toBeNull();
   });
 
   it('routes proactive_intervention notifications for web and native', () => {

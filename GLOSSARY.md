@@ -22,6 +22,10 @@ _Avoid_: Session, AI conversation, thread
 The compact floating Assistant panel on Web that overlays other pages for quick, context-aware help.
 _Avoid_: Popup, sheet, overlay
 
+**Assistant Nudge**:
+A gentle contextual note shown beside the Assistant Widget button when a Safe Space Intervention is active, inviting the user to talk without calling the AI until they choose to engage.
+_Avoid_: Chatbot tooltip, crisis popup, alert bubble
+
 **Assistant Sheet**:
 The bottom-sheet Assistant interface on Native, opened from the floating superbutton.
 _Avoid_: Modal, dialog, popup

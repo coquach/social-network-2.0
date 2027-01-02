@@ -34,8 +34,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { AssistantPolicyDialog } from '@/components/policies/assistant-policy-dialog';
 import { AssistantComposer } from './assistant-composer';
 import { AssistantDialogs, ProactiveSwitchModal } from './assistant-dialogs';
+import { AssistantInlineNudgeBanner } from './assistant-inline-nudge-banner';
 import { AssistantMessageList } from './assistant-message-list';
 import { AssistantThreadList } from './assistant-thread-list';
+import { useWebAssistantNudge } from './use-assistant-nudge';
 
 export function AssistantWorkspace() {
   const policyGate = useAssistantPolicyGate(true);
@@ -106,11 +108,28 @@ export function AssistantWorkspace() {
     setGrantedFullPolicyForMessageId(null);
   }, [activeThreadId]);
 
+  const allowProactiveIntervention =
+    user?.privacySettings?.allowProactiveIntervention !== false;
+
+  const { activeNudge, dismissNudge } = useWebAssistantNudge({
+    userId,
+    enabled: true,
+    allowProactiveIntervention,
+  });
+
   const {
     conversations: threads,
     deleteConversation: deleteThread,
     isDeleting,
+    isLoading: isLoadingThreads,
   } = useAssistantConversations(userId ?? '', 20, Boolean(userId));
+
+  const isOnEmptyNewThread =
+    !isLoadingThreads &&
+    (threads.length === 0 || activeThreadId === 'new');
+
+  const effectiveProactiveContext =
+    activeProactiveContext ?? (isOnEmptyNewThread ? activeNudge : null);
 
   // Auto-select latest thread if none selected and no URL param / proactive context
   useEffect(() => {
@@ -140,15 +159,15 @@ export function AssistantWorkspace() {
   );
 
   const effectiveSurface = useMemo(() => {
-    if (!activeProactiveContext) return surface;
+    if (!effectiveProactiveContext) return surface;
     return {
       ...surface,
       metadata: {
-        chatbotPromptContext: activeProactiveContext.promptContext,
-        interventionId: activeProactiveContext.interventionId,
+        chatbotPromptContext: effectiveProactiveContext.promptContext,
+        interventionId: effectiveProactiveContext.interventionId,
       },
     };
-  }, [surface, activeProactiveContext]);
+  }, [surface, effectiveProactiveContext]);
 
   const {
     messages: historyMessages,
@@ -214,9 +233,10 @@ export function AssistantWorkspace() {
   // Handle proactive check-in directly inside Workspace when user is already on /assistant
   useEffect(() => {
     if (openRequestSeq > 0 && pendingProactiveContext) {
+      dismissNudge(pendingProactiveContext);
       const isChatting =
         historyMessages.length > 0 || input.trim().length > 0 || isResponding;
-      if (isChatting) {
+      if (isChatting && !pendingProactiveContext.skipSwitchConfirm) {
         setPendingCrisisContext(pendingProactiveContext);
         setShowCrisisConfirm(true);
         consumeProactiveContext();
@@ -231,6 +251,7 @@ export function AssistantWorkspace() {
     openRequestSeq,
     pendingProactiveContext,
     consumeProactiveContext,
+    dismissNudge,
     historyMessages.length,
     input,
     isResponding,
@@ -258,9 +279,49 @@ export function AssistantWorkspace() {
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
+      if (activeNudge && !activeProactiveContext && isOnEmptyNewThread) {
+        dismissNudge();
+      }
       setActiveProactiveContext(null);
     }
-  }, [canWrite, input, isChatBusy, sendMessage]);
+  }, [
+    activeNudge,
+    activeProactiveContext,
+    canWrite,
+    dismissNudge,
+    input,
+    isChatBusy,
+    isOnEmptyNewThread,
+    sendMessage,
+  ]);
+
+  const handleAcceptNudge = useCallback(() => {
+    if (!activeNudge) return;
+    if (userId) {
+      queryClient.removeQueries({
+        queryKey: queryKeys.chatbot.history(userId, 30, 'new'),
+      });
+    }
+    dismissNudge(activeNudge);
+    setActiveProactiveContext(activeNudge);
+    setActiveThreadId('new');
+    updateThreadUrl(null);
+    setMobileSidebarOpen(false);
+  }, [
+    activeNudge,
+    dismissNudge,
+    queryClient,
+    setActiveThreadId,
+    updateThreadUrl,
+    userId,
+  ]);
+
+  const showInlineActiveThreadNudge = Boolean(
+    activeNudge &&
+      !activeProactiveContext &&
+      !isLoadingThreads &&
+      !isOnEmptyNewThread,
+  );
 
   const handleProposalExecuted = useCallback(
     (result: { actionName: string }) => {
@@ -587,6 +648,16 @@ export function AssistantWorkspace() {
           </div>
         )}
 
+        {/* Inline Active-Thread Nudge Banner */}
+        {showInlineActiveThreadNudge && activeNudge && (
+          <AssistantInlineNudgeBanner
+            variant="workspace"
+            isCrisis={activeNudge.riskLevel === 'CRISIS'}
+            onAccept={handleAcceptNudge}
+            onDismiss={() => dismissNudge()}
+          />
+        )}
+
         {/* Messages */}
         <AssistantMessageList
           proposalsDisabled={!canWrite}
@@ -597,7 +668,7 @@ export function AssistantWorkspace() {
           isFetchingNextPage={isFetchingNextPage}
           onFetchNextPage={() => void fetchNextPage()}
           activeThreadId={activeThreadId}
-          activeProactiveContext={activeProactiveContext}
+          activeProactiveContext={effectiveProactiveContext}
           userAiPolicy={user?.privacySettings?.aiPolicy}
           isUpdatingProfile={isUpdatingProfile}
           grantedFullPolicyForMessageId={grantedFullPolicyForMessageId}

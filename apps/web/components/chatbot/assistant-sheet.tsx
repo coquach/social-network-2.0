@@ -38,10 +38,17 @@ import { AssistantDialogs, ProactiveSwitchModal } from './assistant-dialogs';
 import {
   BUTTON_SIZE,
   AssistantFloatingButton,
+  type AssistantNudgeBannerProps,
   type FloatingPosition,
 } from './assistant-floating-button';
+import { AssistantInlineNudgeBanner } from './assistant-inline-nudge-banner';
 import { AssistantMessageList } from './assistant-message-list';
+import {
+  ASSISTANT_NUDGE_COPY,
+  resolveAssistantNudgeVariant,
+} from './assistant-nudge-utils';
 import { AssistantThreadList } from './assistant-thread-list';
+import { useWebAssistantNudge } from './use-assistant-nudge';
 
 const POPUP_WIDTH = 460;
 const POPUP_HEIGHT = 660;
@@ -130,6 +137,9 @@ export function AssistantSheet() {
   const consumeProactiveContext = useAssistantStore(
     (s) => s.consumeProactiveContext,
   );
+  const openWithProactiveContext = useAssistantStore(
+    (s) => s.openWithProactiveContext,
+  );
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -167,17 +177,6 @@ export function AssistantSheet() {
     setInput('');
   }, [queryClient, setActiveThreadId, userId]);
 
-  const effectiveSurface = useMemo(() => {
-    if (!activeProactiveContext) return surface;
-    return {
-      ...surface,
-      metadata: {
-        chatbotPromptContext: activeProactiveContext.promptContext,
-        interventionId: activeProactiveContext.interventionId,
-      },
-    };
-  }, [surface, activeProactiveContext]);
-
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -187,11 +186,43 @@ export function AssistantSheet() {
   const policyGate = useAssistantPolicyGate(widgetEnabled);
   const { canWrite } = policyGate;
 
+  const allowProactiveIntervention =
+    user?.privacySettings?.allowProactiveIntervention !== false;
+
+  const { activeNudge, dismissNudge } = useWebAssistantNudge({
+    userId,
+    enabled: !hideFloatingWidget,
+    allowProactiveIntervention,
+  });
+
   const {
     conversations: threads,
     deleteConversation: deleteThread,
     isDeleting,
-  } = useAssistantConversations(userId ?? '', 20, widgetEnabled);
+    isLoading: isLoadingThreads,
+  } = useAssistantConversations(
+    userId ?? '',
+    20,
+    widgetEnabled || Boolean(activeNudge),
+  );
+
+  const isOnEmptyNewThread =
+    !isLoadingThreads &&
+    (threads.length === 0 || activeThreadId === 'new');
+
+  const effectiveProactiveContext =
+    activeProactiveContext ?? (isOnEmptyNewThread ? activeNudge : null);
+
+  const effectiveSurface = useMemo(() => {
+    if (!effectiveProactiveContext) return surface;
+    return {
+      ...surface,
+      metadata: {
+        chatbotPromptContext: effectiveProactiveContext.promptContext,
+        interventionId: effectiveProactiveContext.interventionId,
+      },
+    };
+  }, [surface, effectiveProactiveContext]);
 
   useEffect(() => {
     if (
@@ -267,9 +298,11 @@ export function AssistantSheet() {
   useEffect(() => {
     if (isOnWorkspace) return;
     if (openRequestSeq > 0 && pendingProactiveContext) {
+      if (pendingProactiveContext.target === 'workspace') return;
+      dismissNudge(pendingProactiveContext);
       const isChatting =
         historyMessages.length > 0 || input.trim().length > 0 || isResponding;
-      if (isOpen && isChatting) {
+      if (isOpen && isChatting && !pendingProactiveContext.skipSwitchConfirm) {
         setPendingCrisisContext(pendingProactiveContext);
         setShowCrisisConfirm(true);
         consumeProactiveContext();
@@ -286,6 +319,7 @@ export function AssistantSheet() {
     openRequestSeq,
     pendingProactiveContext,
     consumeProactiveContext,
+    dismissNudge,
     isOpen,
     historyMessages.length,
     input,
@@ -333,6 +367,10 @@ export function AssistantSheet() {
 
   const isChatBusy = isResponding || isSyncingHistory;
 
+  const handleDismissNudge = useCallback(() => {
+    dismissNudge();
+  }, [dismissNudge]);
+
   const handleSend = useCallback(async () => {
     const text = input.trim();
     if (!text || isChatBusy || !canWrite) return;
@@ -342,9 +380,21 @@ export function AssistantSheet() {
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
+      if (activeNudge && !activeProactiveContext && isOnEmptyNewThread) {
+        handleDismissNudge();
+      }
       setActiveProactiveContext(null);
     }
-  }, [canWrite, input, isChatBusy, sendMessage]);
+  }, [
+    activeNudge,
+    activeProactiveContext,
+    canWrite,
+    handleDismissNudge,
+    input,
+    isChatBusy,
+    isOnEmptyNewThread,
+    sendMessage,
+  ]);
 
   const handleToggleFullPolicy = useCallback(
     async (messageId: string, enabled: boolean) => {
@@ -409,12 +459,70 @@ export function AssistantSheet() {
 
   const handleExpandToWorkspace = () => {
     setIsOpen(false);
+    if (effectiveProactiveContext) {
+      openWithProactiveContext({
+        ...effectiveProactiveContext,
+        skipSwitchConfirm: true,
+        target: 'workspace',
+      });
+      router.push('/assistant');
+      return;
+    }
     const href =
       activeThreadId && activeThreadId !== 'new'
         ? `/assistant?thread=${encodeURIComponent(activeThreadId)}`
         : '/assistant';
     router.push(href);
   };
+
+  const handleAcceptNudge = useCallback(() => {
+    if (!activeNudge) return;
+    if (userId) {
+      queryClient.removeQueries({
+        queryKey: queryKeys.chatbot.history(userId, 30, 'new'),
+      });
+    }
+    dismissNudge(activeNudge);
+    setActiveProactiveContext(activeNudge);
+    setActiveThreadId('new');
+    setShowThreadsDrawer(false);
+    setIsOpen(true);
+  }, [activeNudge, dismissNudge, queryClient, setActiveThreadId, userId]);
+
+  const handleToggleFloatingButton = useCallback(() => {
+    setIsOpen((prev) => !prev);
+  }, []);
+
+  const showInlineActiveThreadNudge = Boolean(
+    isOpen &&
+      activeNudge &&
+      !activeProactiveContext &&
+      !isLoadingThreads &&
+      !isOnEmptyNewThread,
+  );
+
+  const floatingNudge = useMemo<AssistantNudgeBannerProps | null>(() => {
+    if (!activeNudge || isLoadingThreads) return null;
+    const variant = resolveAssistantNudgeVariant({
+      hasExistingThreads: threads.length > 0,
+      activeThreadId,
+      historyMessageCount: historyMessages.length,
+    });
+    return {
+      message: ASSISTANT_NUDGE_COPY[variant],
+      isCrisis: activeNudge.riskLevel === 'CRISIS',
+      onAccept: handleAcceptNudge,
+      onDismiss: handleDismissNudge,
+    };
+  }, [
+    activeNudge,
+    isLoadingThreads,
+    threads.length,
+    activeThreadId,
+    historyMessages.length,
+    handleAcceptNudge,
+    handleDismissNudge,
+  ]);
 
   const popupCoords = useMemo(() => getPopupCoords(buttonPos), [buttonPos]);
 
@@ -426,9 +534,10 @@ export function AssistantSheet() {
     <>
       <AssistantFloatingButton
         isOpen={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggleFloatingButton}
         onPositionChange={setButtonPos}
         containerRef={floatingButtonContainerRef}
+        nudge={floatingNudge}
       />
 
       <AnimatePresence>
@@ -657,6 +766,16 @@ export function AssistantSheet() {
               </div>
             )}
 
+            {/* Inline Active-Thread Nudge Banner */}
+            {showInlineActiveThreadNudge && activeNudge && (
+              <AssistantInlineNudgeBanner
+                variant="widget"
+                isCrisis={activeNudge.riskLevel === 'CRISIS'}
+                onAccept={handleAcceptNudge}
+                onDismiss={handleDismissNudge}
+              />
+            )}
+
             {/* Messages */}
             <AssistantMessageList
               proposalsDisabled={!canWrite}
@@ -667,7 +786,7 @@ export function AssistantSheet() {
               isFetchingNextPage={isFetchingNextPage}
               onFetchNextPage={() => void fetchNextPage()}
               activeThreadId={activeThreadId}
-              activeProactiveContext={activeProactiveContext}
+              activeProactiveContext={effectiveProactiveContext}
               userAiPolicy={user?.privacySettings?.aiPolicy}
               isUpdatingProfile={isUpdatingProfile}
               grantedFullPolicyForMessageId={grantedFullPolicyForMessageId}

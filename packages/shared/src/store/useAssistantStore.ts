@@ -9,16 +9,23 @@ import type { ProactiveCheckinContext } from '../types/chatbot.types';
 interface AssistantStoreState {
   activeThreadId: string | null;
   pendingProactiveContext: ProactiveCheckinContext | null;
+  pendingNudge: ProactiveCheckinContext | null;
+  nudgeDismissVersion: number;
   openRequestSeq: number;
   setActiveThreadId: (threadId: string | null) => void;
   startNewThread: () => void;
   openWithProactiveContext: (context: ProactiveCheckinContext) => void;
   consumeProactiveContext: () => void;
+  setPendingNudge: (context: ProactiveCheckinContext | null) => void;
+  clearPendingNudge: () => void;
+  bumpNudgeDismissVersion: () => void;
 }
 
 export const useAssistantStore = create<AssistantStoreState>((set) => ({
   activeThreadId: null,
   pendingProactiveContext: null,
+  pendingNudge: null,
+  nudgeDismissVersion: 0,
   openRequestSeq: 0,
   setActiveThreadId: (threadId) =>
     set({
@@ -31,12 +38,25 @@ export const useAssistantStore = create<AssistantStoreState>((set) => ({
   openWithProactiveContext: (context) =>
     set((state) => ({
       pendingProactiveContext: context,
+      pendingNudge: null,
       openRequestSeq: state.openRequestSeq + 1,
     })),
   consumeProactiveContext: () =>
     set({
       pendingProactiveContext: null,
     }),
+  setPendingNudge: (context) =>
+    set({
+      pendingNudge: context,
+    }),
+  clearPendingNudge: () =>
+    set({
+      pendingNudge: null,
+    }),
+  bumpNudgeDismissVersion: () =>
+    set((state) => ({
+      nudgeDismissVersion: state.nudgeDismissVersion + 1,
+    })),
 }));
 
 /**
@@ -83,11 +103,17 @@ export const extractProactiveCheckinContext = (
     return null;
   }
 
+  const rawRiskLevel =
+    (typeof metadata?.riskLevel === 'string' && metadata.riskLevel.trim()) ||
+    (typeof payload?.riskLevel === 'string' && payload.riskLevel.trim()) ||
+    undefined;
+
   return {
     interventionId:
       (typeof metadata?.interventionId === 'string' && metadata.interventionId.trim()) ||
       (typeof payload?.interventionId === 'string' && payload.interventionId.trim()) ||
       (typeof notification._id === 'string' ? notification._id : undefined),
     promptContext,
+    ...(rawRiskLevel ? { riskLevel: rawRiskLevel.toUpperCase() } : {}),
   };
 };
