@@ -122,7 +122,10 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
                 <span className="text-lg font-semibold text-neutral-800 dark:text-slate-100 truncate">
                   {title}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate">
+                <span
+                  data-testid="conversation-presence"
+                  className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate"
+                >
                   {subtitle /* số thành viên */}
                 </span>
               </div>
@@ -134,7 +137,10 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
                 <span className="text-lg font-semibold text-neutral-800 dark:text-slate-100 truncate">
                   {title}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate">
+                <span
+                  data-testid="conversation-presence"
+                  className="text-sm font-medium text-neutral-500 dark:text-slate-400 truncate"
+                >
                   <span
                     className={`
       inline-block w-2.5 h-2.5 rounded-full mr-0.5
@@ -176,6 +182,7 @@ export const Header = ({ conversation }: { conversation: ConversationDTO }) => {
           <Search size={24} className="cursor-pointer hover:text-sky-600" />
           <Ellipsis
             size={32}
+            data-testid="conversation-drawer-trigger"
             className="cursor-pointer hover:text-sky-600"
             onClick={() => {
               setDrawerOpen(true);

@@ -120,6 +120,7 @@ export function FloatingTabBar({ state, navigation }: TabBarProps) {
       return (
         <TabBarButton
           key={route.key}
+          testID={`tab-${name}`}
           label={meta.label}
           icon={meta.icon}
           avatarUrl={name === 'profile' ? (user?.imageUrl ?? null) : null}

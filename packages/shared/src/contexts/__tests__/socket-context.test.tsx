@@ -10,12 +10,19 @@ import { mutationKeys, queryKeys } from '../../hooks/query-keys';
 
 // Mock socket.io-client
 const mockSocketOn = vi.fn();
+const mockSocketConnect = vi.fn();
 const mockSocketDisconnect = vi.fn();
+let mockConnected = false;
 vi.mock('socket.io-client', () => {
   return {
     io: vi.fn(() => ({
+      get connected() {
+        return mockConnected;
+      },
       on: mockSocketOn,
       off: vi.fn(),
+      emit: vi.fn(),
+      connect: mockSocketConnect,
       disconnect: mockSocketDisconnect,
     })),
   };
@@ -34,6 +41,7 @@ const createWrapper = (queryClient = new QueryClient()) => {
 describe('SocketContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockConnected = false;
   });
 
   it('initializes socket and provides connection state', async () => {
@@ -74,5 +82,32 @@ describe('SocketContext', () => {
     await send;
     handleNew({ _id: 'confirmed', conversationId: 'sending' });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.messages.list('sending') });
+  });
+
+  it('reconnects after auth.expired followed by server disconnect', () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useSocket(), { wrapper: createWrapper() });
+      const handleAuthExpired = mockSocketOn.mock.calls.find(
+        ([event]) => event === 'auth.expired',
+      )?.[1];
+      const handleDisconnect = mockSocketOn.mock.calls.find(
+        ([event]) => event === 'disconnect',
+      )?.[1];
+
+      expect(handleAuthExpired).toBeTypeOf('function');
+      expect(handleDisconnect).toBeTypeOf('function');
+
+      // Server emits auth.expired while socket is still connected, then disconnects
+      mockConnected = true;
+      handleAuthExpired();
+      mockConnected = false;
+      handleDisconnect('io server disconnect');
+
+      vi.advanceTimersByTime(1_600);
+      expect(mockSocketConnect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

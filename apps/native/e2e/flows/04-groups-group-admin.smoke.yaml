@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-4
+---
+# Domain 4: Groups & Group Admin Discovery (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-groups"
+- extendedWaitUntil:
+    visible:
+      id: "groups-tab-MY_GROUPS"
+    timeout: 15000
+
+- tapOn:
+    id: "groups-tab-RECOMMENDED"
+- assertVisible: "Gợi ý"
+
+- tapOn:
+    id: "groups-tab-INVITATIONS"
+- assertVisible: "Lời mời"
+
+- tapOn:
+    id: "groups-tab-MY_GROUPS"
+- assertVisible: "Của tôi"

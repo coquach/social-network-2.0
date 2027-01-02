@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { groupService } from '@repo/shared';
+import { groupService, queryKeys } from '@repo/shared';
 import { QueryErrorBoundary } from '@/components/query-error-boundary';
 import { getQueryClient } from '@/lib/query-client';
 import { initServerApi } from '@/lib/server-api-init';
@@ -22,10 +22,18 @@ export default async function MyGroupsPage() {
   }
   initServerApi();
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: ['my-groups'],
-    queryFn: () => groupService.getMyGroups({ limit: 10 }),
-  });
+  await queryClient
+    .infiniteQuery({
+      queryKey: queryKeys.groups.myGroups(),
+      queryFn: ({ pageParam }) =>
+        groupService.getMyGroups({
+          limit: 20,
+          cursor: pageParam as string | undefined,
+        }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    })
+    .catch(() => undefined);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <QueryErrorBoundary>

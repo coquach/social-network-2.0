@@ -25,7 +25,7 @@ export const DeletePostModal = () => {
 
 
   const handleDelete = async () => {
-    if (!postId) {
+    if (isShare ? !shareId : !postId) {
       toast.error('Không xác định được bài viết cần xóa');
       return;
     }

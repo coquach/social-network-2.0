@@ -208,6 +208,7 @@ export function ProfileEditModal({
       footer={
         <View className="gap-2">
           <PrimaryButton
+            testID="profile-edit-save-button"
             label="Lưu thay đổi"
             className="min-h-11 rounded-xl"
             onPress={handleSave}
@@ -354,14 +355,16 @@ export function ProfileEditModal({
             </Text>
             <TextInput
               ref={bioRef}
+              testID="profile-edit-bio-input"
               value={bio}
               onChangeText={setBio}
               placeholder="Giới thiệu ngắn về bạn"
               multiline
-              numberOfLines={4}
+              numberOfLines={5}
               textAlignVertical="top"
               maxLength={240}
-              className="min-h-24 rounded-xl border border-app-border bg-app-surface px-3 py-2 text-[15px] text-app-fg focus:border-app-primary dark:border-app-border-dark dark:bg-app-surface-dark dark:text-app-fg-dark dark:focus:border-app-primary-dark"
+              style={{ minHeight: 128 }}
+              className="min-h-32 rounded-xl border border-app-border bg-app-surface px-3.5 py-3 text-[15px] leading-5 text-app-fg focus:border-app-primary dark:border-app-border-dark dark:bg-app-surface-dark dark:text-app-fg-dark dark:focus:border-app-primary-dark"
               returnKeyType="done"
               onSubmitEditing={handleSave}
             />

@@ -90,10 +90,15 @@ type ClerkTokenGetter = (
   },
 ) => Promise<string | null>;
 
-export const getFreshClerkToken = async (getToken: ClerkTokenGetter) => {
+export const getFreshClerkToken = async (
+  getToken: ClerkTokenGetter,
+  options?: {
+    skipCache?: boolean;
+  },
+) => {
   try {
-    return await getToken();
+    return await getToken(options);
   } catch {
-    return getToken();
+    return getToken(options?.skipCache ? undefined : { skipCache: true });
   }
 };

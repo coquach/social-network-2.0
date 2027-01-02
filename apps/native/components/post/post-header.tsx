@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { EmojiImage } from '~/components/ui/emoji-image';
 import { useAuth } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -287,17 +288,19 @@ function PostHeaderComponent({
 
               <Text className="text-[12px] text-app-muted-fg">•</Text>
 
-              {mainEmotion && (
-                <Text className="text-[12px] text-app-muted-fg">
-                  {mainEmotion}
-                </Text>
-              )}
+              {mainEmotion && <EmojiImage emoji={mainEmotion} size={14} />}
 
               {visibleSecondaryEmotions.length > 0 && (
-                <Text className="text-[11px] text-app-muted-fg">
-                  {visibleSecondaryEmotions.join(' ')}
-                  {extraEmotionCount > 0 ? ` +${extraEmotionCount}` : ''}
-                </Text>
+                <View className="flex-row items-center gap-0.5">
+                  {visibleSecondaryEmotions.map((emo, idx) => (
+                    <EmojiImage key={idx} emoji={emo} size={13} />
+                  ))}
+                  {extraEmotionCount > 0 ? (
+                    <Text className="text-[11px] text-app-muted-fg">
+                      +{extraEmotionCount}
+                    </Text>
+                  ) : null}
+                </View>
               )}
             </View>
           </View>
@@ -306,6 +309,7 @@ function PostHeaderComponent({
         {/* Menu Button */}
         {showSettings && (
           <Pressable
+            testID="post-menu-button"
             onPress={handleMenuPress}
             className="h-9 w-9 items-center justify-center rounded-full bg-app-surface/70 active:opacity-70"
           >

@@ -18,6 +18,7 @@ type MessageActionSheetProps = {
 };
 
 type MessageActionRowProps = {
+  testID?: string;
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   disabled?: boolean;
@@ -26,6 +27,7 @@ type MessageActionRowProps = {
 };
 
 function MessageActionRow({
+  testID,
   icon,
   label,
   disabled = false,
@@ -34,6 +36,7 @@ function MessageActionRow({
 }: MessageActionRowProps) {
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
@@ -127,12 +130,14 @@ export function MessageActionSheet({
           </View>
 
           <MessageActionRow
+            testID="message-action-copy"
             icon="copy-outline"
             label="Sao chép"
             disabled={!message.content?.trim()}
             onPress={onCopy}
           />
           <MessageActionRow
+            testID="message-action-reply"
             icon="arrow-undo-outline"
             label="Trả lời"
             disabled={message.isDeleted}
@@ -140,6 +145,7 @@ export function MessageActionSheet({
           />
           {isOwn ? (
             <MessageActionRow
+              testID="message-action-delete"
               icon="trash-outline"
               label="Xóa tin nhắn"
               destructive

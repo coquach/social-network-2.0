@@ -1,0 +1,96 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-4
+---
+# Domain 4: Groups Discovery, Create Group Modal & Group Admin (Settings, Members, Requests, Logs)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-groups"
+- extendedWaitUntil:
+    visible:
+      id: "groups-create-button"
+    timeout: 15000
+
+# Verify Create Group modal opens, renders form fields, and closes cleanly
+- tapOn:
+    id: "groups-create-button"
+- extendedWaitUntil:
+    visible: "Tạo nhóm mới"
+    timeout: 10000
+- assertVisible:
+    id: "create-group-name-input"
+- assertVisible:
+    id: "create-group-submit-button"
+- tapOn:
+    id: "create-group-close-button"
+
+# Cycle through all 3 group discovery tabs
+- extendedWaitUntil:
+    visible:
+      id: "groups-tab-RECOMMENDED"
+    timeout: 15000
+- tapOn:
+    id: "groups-tab-RECOMMENDED"
+- tapOn:
+    id: "groups-tab-INVITATIONS"
+- tapOn:
+    id: "groups-tab-MY_GROUPS"
+
+# Open the real E2E test group created by Hybrid Peer and verify Group Admin routes
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}"
+- extendedWaitUntil:
+    visible: ".*${E2E_GROUP_NAME}.*"
+    timeout: 20000
+
+# Group Admin: Settings toggle & save
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}/settings"
+- extendedWaitUntil:
+    visible:
+      id: "group-settings-approval-switch"
+    timeout: 15000
+- tapOn:
+    id: "group-settings-approval-switch"
+- tapOn:
+    id: "group-settings-save-button"
+
+# Group Admin: Approve User B's real join request (verifies real requester name, not ID/NA)
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}/requests"
+- extendedWaitUntil:
+    visible: ".*${E2E_USER_B_NAME}.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "group-request-approve-button"
+    timeout: 10000
+- tapOn:
+    id: "group-request-approve-button"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "group-request-confirm-button"
+    timeout: 10000
+- tapOn:
+    id: "group-request-confirm-button"
+- extendedWaitUntil:
+    notVisible:
+      id: "group-request-confirm-button"
+    timeout: 15000
+
+# Group Admin: Verify User B appears in Members list after approval
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}/members"
+- extendedWaitUntil:
+    visible: ".*${E2E_USER_B_NAME}.*"
+    timeout: 20000
+
+# Group Admin: Admin Dashboard & Audit Logs render cleanly
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}/admin"
+- extendedWaitUntil:
+    visible: ".*Quản trị.*"
+    timeout: 15000
+
+- openLink: "${APP_SCHEME}://groups/${E2E_GROUP_ID}/logs"
+- extendedWaitUntil:
+    visible: ".*Nhật ký.*"
+    timeout: 15000

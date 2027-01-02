@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-6
+---
+# Domain 6: Stream Audio Call Session dialing & caller cancel flow
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-chat-button"
+
+- extendedWaitUntil:
+    visible: ".*${E2E_USER_B_NAME}.*"
+    timeout: 15000
+- tapOn: ".*${E2E_USER_B_NAME}.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-audio-call-button"
+    timeout: 15000
+
+# Initiate real Stream Audio Call Session and verify dialing screen
+- tapOn:
+    id: "chat-audio-call-button"
+- extendedWaitUntil:
+    visible:
+      id: "call-cancel-button"
+    timeout: 20000
+- assertVisible: "Đang đổ chuông..."
+
+# Caller cancels dialing before callee accepts -> returns cleanly to Conversation
+- tapOn:
+    id: "call-cancel-button"
+- extendedWaitUntil:
+    visible:
+      id: "chat-message-input"
+    timeout: 15000
+
+- tapOn:
+    id: "app-back-button"
+- extendedWaitUntil:
+    visible: "Trò chuyện"
+    timeout: 10000
+- tapOn:
+    id: "app-back-button"

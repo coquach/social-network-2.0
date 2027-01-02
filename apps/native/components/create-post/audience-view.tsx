@@ -36,6 +36,7 @@ export function AudienceView() {
           return (
             <Pressable
               key={option.value}
+              testID={`audience-option-${option.value}`}
               onPress={() => {
                 setAudience(option.value);
                 closeAudienceSelector();

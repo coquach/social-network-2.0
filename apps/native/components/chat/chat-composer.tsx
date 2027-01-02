@@ -351,6 +351,7 @@ export function ChatComposer({
         >
           <TextInput
             ref={inputRef}
+            testID="chat-message-input"
             multiline
             maxLength={1500}
             placeholder="Nhập tin nhắn..."
@@ -401,6 +402,7 @@ export function ChatComposer({
 
         <View className="items-center justify-end pb-0.5">
           <Button
+            testID="chat-send-button"
             className={cn(
               'h-10 w-10 min-w-10 min-h-10 rounded-full px-0',
               isSendDisabled ? 'bg-app-border dark:bg-app-border-dark opacity-70' : 'bg-app-primary dark:bg-app-primary-dark',

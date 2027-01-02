@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-5
+---
+# Domain 5: Conversations Inbox (@smoke)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-chat-button"
+- extendedWaitUntil:
+    visible: "Trò chuyện"
+    timeout: 15000
+- tapOn:
+    id: "app-back-button"
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 10000

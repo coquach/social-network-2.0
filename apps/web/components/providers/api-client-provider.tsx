@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@clerk/nextjs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { initializeWebApiClient } from '@/lib/api-client-init';
 
 /**
@@ -11,20 +11,20 @@ import { initializeWebApiClient } from '@/lib/api-client-init';
 export function ApiClientProvider({ children }: { children: React.ReactNode }) {
   const { getToken } = useAuth();
   const getTokenRef = useRef(getToken);
-  const [isReady, setIsReady] = useState(false);
+  const initializedRef = useRef(false);
+
+  getTokenRef.current = getToken;
+
+  // Initialize synchronously on the first client render so SSR HTML is never
+  // blocked and child queries/effects immediately see a ready API client.
+  if (typeof window !== 'undefined' && !initializedRef.current) {
+    initializeWebApiClient(() => getTokenRef.current());
+    initializedRef.current = true;
+  }
 
   useEffect(() => {
     getTokenRef.current = getToken;
   }, [getToken]);
-
-  useEffect(() => {
-    initializeWebApiClient(() => getTokenRef.current());
-    setIsReady(true);
-  }, []);
-
-  if (!isReady) {
-    return null;
-  }
 
   return <>{children}</>;
 }

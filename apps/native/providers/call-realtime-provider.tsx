@@ -29,6 +29,55 @@ export function CallRealtimeProvider({
 
   // Guard so caller only calls joinCallSession once per accepted call
   const joinedCallIds = useRef<Set<string>>(new Set());
+  // If call.accepted arrives before Stream client finishes initializing, join once client is ready
+  const pendingStreamJoinRef = useRef<{ callId: string; type: string } | null>(null);
+
+  useEffect(() => {
+    if (!isSignedIn || !userId) {
+      pendingStreamJoinRef.current = null;
+      joinedCallIds.current.clear();
+      return;
+    }
+
+    const pending = pendingStreamJoinRef.current;
+    if (!client || !pending) return;
+
+    pendingStreamJoinRef.current = null;
+    const { callId, type } = pending;
+
+    // Only join if the call is still active in local state
+    const currentActiveCall = useCallStore.getState().activeCall;
+    if (currentActiveCall?.id !== callId && currentActiveCall?._id !== callId) {
+      return;
+    }
+
+    let cancelled = false;
+    const call = client.call('default', callId);
+    call
+      .join()
+      .then(() => {
+        const stillActive = useCallStore.getState().activeCall;
+        if (
+          cancelled ||
+          (stillActive?.id !== callId && stillActive?._id !== callId)
+        ) {
+          return call.leave().catch(() => {});
+        }
+        return (type === 'audio' ? call.camera.disable() : call.camera.enable()).then(
+          () => call.microphone.enable(),
+        );
+      })
+      .catch((e) =>
+        console.error(
+          '[CallRealtimeProvider] Failed to join deferred call once Stream client initialized:',
+          e,
+        ),
+      );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [client, isSignedIn, userId]);
 
   useEffect(() => {
     if (!chatSocket || !isSignedIn || !userId) {
@@ -145,6 +194,8 @@ export function CallRealtimeProvider({
                   e,
                 ),
               );
+          } else {
+            pendingStreamJoinRef.current = { callId, type };
           }
       }
 
@@ -167,6 +218,9 @@ export function CallRealtimeProvider({
         queryKey: queryKeys.calls.detail(callId),
       });
       joinedCallIds.current.delete(callId);
+      if (pendingStreamJoinRef.current?.callId === callId) {
+        pendingStreamJoinRef.current = null;
+      }
 
       // Remove active call indicator from conversation UI immediately
       queryClient.setQueryData(
@@ -196,6 +250,9 @@ export function CallRealtimeProvider({
         queryKey: queryKeys.calls.detail(callId),
       });
       joinedCallIds.current.delete(callId);
+      if (pendingStreamJoinRef.current?.callId === callId) {
+        pendingStreamJoinRef.current = null;
+      }
 
       // Remove active call indicator from conversation UI immediately
       queryClient.setQueryData(

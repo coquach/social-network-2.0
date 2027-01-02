@@ -188,6 +188,7 @@ export function PostOptionsBottomSheet() {
   return (
     <BottomSheetModal
       ref={bottomSheetRef}
+      accessible={false}
       index={0}
       snapPoints={snapPoints}
       onDismiss={() => {

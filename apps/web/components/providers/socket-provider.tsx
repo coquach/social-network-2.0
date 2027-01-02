@@ -15,7 +15,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <SharedSocketProvider 
-      url={process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3001'} 
+      url={process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:4000'} 
       getToken={getToken}
     >
       {children}

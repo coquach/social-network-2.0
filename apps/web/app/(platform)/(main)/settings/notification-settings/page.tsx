@@ -234,6 +234,7 @@ function SettingToggle({
         <p className="text-sm text-slate-500 truncate dark:text-muted-foreground">{description}</p>
       </div>
       <Switch
+        aria-label={title}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}

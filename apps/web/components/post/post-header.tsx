@@ -129,8 +129,8 @@ export default function PostHeader({
   }, [data, isShared, updatePostModalOpen, updateSharePostModalOpen]);
 
   const onDelete = useCallback(() => {
-    deletePostModalOpen(postId || '', false, shareId);
-  }, [deletePostModalOpen, postId, shareId]);
+    deletePostModalOpen(postId || '', Boolean(isShared), shareId);
+  }, [deletePostModalOpen, isShared, postId, shareId]);
 
   const feeling = useMemo(() => {
     if (isShared) return null;

@@ -129,10 +129,12 @@ export function DetailView({ type, post, share, isLoading, isError, isModal }: D
           <div className="px-4 pt-4">
             <PostHeader
               data={data}
-              postId={targetId}
+              postId={isShare ? shareData.post?.postId : postData.postId}
+              shareId={isShare ? shareData.shareId : undefined}
               userId={ownerId}
               audience={data.audience}
               createdAt={data.createdAt}
+              isShared={isShare}
             />
 
             {isModal && !isShare && (

@@ -13,7 +13,9 @@
     "eject": "expo eject",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "test:e2e": "node e2e/runner/run-e2e.ts",
+    "test:e2e:smoke": "node e2e/runner/run-e2e.ts --smoke"
   },
   "dependencies": {
     "@clerk/expo": "^3.1.2",

@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-1
+---
+# Domain 1: Sign-out, unauthenticated deep-link guard, and Clerk sign-in recovery
+- runFlow: subflows/_ensure-signed-in.yaml
+
+# Navigate to Settings and sign out cleanly
+- openLink: "${APP_SCHEME}://settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-logout-button"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "settings-logout-button"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "settings-logout-button"
+- extendedWaitUntil:
+    visible:
+      id: "logout-confirm-button"
+    timeout: 10000
+- tapOn:
+    id: "logout-confirm-button"
+
+# Verify redirected to unauthenticated Sign-In screen
+- extendedWaitUntil:
+    visible:
+      id: "auth-email-input"
+    timeout: 20000
+
+# Attempt protected deep-link while signed out -> must remain blocked on Sign-In
+- openLink: "${APP_SCHEME}://settings"
+- extendedWaitUntil:
+    visible:
+      id: "auth-email-input"
+    timeout: 15000
+
+# Sign back in cleanly with User A using Return key navigation (immune to software keyboard overlap)
+- tapOn:
+    id: "auth-email-input"
+- eraseText: 60
+- inputText: ${E2E_USER_A_EMAIL}
+- pressKey: Enter
+- inputText: ${E2E_USER_A_PASSWORD}
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 30000

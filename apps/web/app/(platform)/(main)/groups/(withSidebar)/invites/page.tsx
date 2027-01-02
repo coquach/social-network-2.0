@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { groupService } from '@repo/shared';
+import { groupService, queryKeys } from '@repo/shared';
 import { getQueryClient } from '@/lib/query-client';
 import { initServerApi } from '@/lib/server-api-init';
 import { auth } from '@clerk/nextjs/server';
@@ -21,10 +21,18 @@ export default async function InvitedGroupsPage() {
   }
   initServerApi();
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: ['get-invited-groups', { limit: 10 }],
-    queryFn: () => groupService.getInvitedGroups({ limit: 10 }),
-  });
+  await queryClient
+    .infiniteQuery({
+      queryKey: queryKeys.groups.invited(),
+      queryFn: ({ pageParam }) =>
+        groupService.getInvitedGroups({
+          limit: 20,
+          cursor: pageParam as string | undefined,
+        }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    })
+    .catch(() => undefined);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <div className="p-2">

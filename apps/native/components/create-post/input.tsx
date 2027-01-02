@@ -88,6 +88,7 @@ export function Input() {
 
           {isPrivacyChangeable ? (
             <Pressable
+              testID="create-post-audience-button"
               onPress={() => {
                 openAudienceSelector();
               }}
@@ -120,6 +121,7 @@ export function Input() {
         >
           <TextInput
             ref={inputRef}
+            testID="create-post-content-input"
             value={content}
             onChangeText={setContent}
             multiline

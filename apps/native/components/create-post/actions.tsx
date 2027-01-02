@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { feelingsUI } from '@repo/shared';
 import React from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
 import { useCreatePostContext } from './context';
 import { MediaUpload } from './media-upload';
+import { EmojiImage } from '~/components/ui/emoji-image';
 
 const QUICK_EMOJI = ['😀', '😍', '🙏'];
 
@@ -35,7 +36,7 @@ export function Actions() {
               disabled={isPending}
               className="h-11 w-11 items-center justify-center rounded-full bg-app-surface-elevated active:opacity-70 dark:bg-app-surface-elevated-dark"
             >
-              <Text className="text-base">{emoji}</Text>
+              <EmojiImage emoji={emoji} size={20} />
             </Pressable>
           ))}
         </View>
@@ -79,7 +80,7 @@ export function Actions() {
                         : 'bg-app-surface-elevated dark:bg-app-surface-elevated-dark'
                     }`}
                   >
-                    <Text className="text-2xl">{item.emoji}</Text>
+                    <EmojiImage emoji={item.emoji} size={26} />
                   </Pressable>
                 );
               })}

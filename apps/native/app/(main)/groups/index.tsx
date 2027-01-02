@@ -63,6 +63,7 @@ export default function GroupsScreen() {
         leading={<View className="h-11 w-11" />}
         trailing={
           <AppHeaderIconButton
+            testID="groups-create-button"
             icon="add"
             onPress={() => setIsCreateModalOpen(true)}
             className="bg-sky-500/15"
@@ -81,6 +82,7 @@ export default function GroupsScreen() {
           return (
             <TouchableOpacity
               key={tab.id}
+              testID={`groups-tab-${tab.id}`}
               onPress={() => setActiveTab(tab.id)}
               className={`h-10 flex-1 items-center justify-center rounded-xl ${
                 isActive ? 'bg-app-bg dark:bg-app-bg-dark' : ''

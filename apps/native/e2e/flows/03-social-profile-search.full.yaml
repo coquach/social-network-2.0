@@ -1,0 +1,126 @@
+appId: ${APP_ID}
+tags:
+  - full
+  - domain-3
+---
+# Domain 3: Hybrid 2-user Social Graph (User B sends friend request via API -> User A searches & accepts on Simulator)
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-search-button"
+    retryTapIfNoChange: true
+
+- extendedWaitUntil:
+    visible:
+      id: "search-input"
+    timeout: 15000
+- tapOn:
+    id: "search-input"
+- inputText: "${E2E_USER_B_NAME}"
+
+# Open User B profile
+- extendedWaitUntil:
+    visible:
+      id: "search-user-item-${E2E_USER_B_EMAIL}"
+    timeout: 15000
+- tapOn:
+    id: "search-user-item-${E2E_USER_B_EMAIL}"
+
+# Accept incoming friend request sent by Hybrid User B -> verify transitions to FRIEND
+- extendedWaitUntil:
+    visible:
+      id: "profile-accept-friend-button"
+    timeout: 15000
+- tapOn:
+    id: "profile-accept-friend-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-friend-status-button"
+    timeout: 15000
+
+# Full Social Graph lifecycle: Unfriend -> Send Friend Request -> Cancel Outgoing Request
+- tapOn:
+    id: "profile-friend-status-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-unfriend-button"
+    timeout: 10000
+- tapOn:
+    id: "profile-unfriend-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-add-friend-button"
+    timeout: 15000
+- tapOn:
+    id: "profile-add-friend-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-cancel-friend-button"
+    timeout: 15000
+- tapOn:
+    id: "profile-cancel-friend-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-add-friend-button"
+    timeout: 15000
+
+# Return cleanly to Home and check own Profile tab
+- tapOn:
+    id: "user-profile-back-button"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "search-input"
+    timeout: 15000
+- tapOn:
+    id: "app-back-button"
+    retryTapIfNoChange: true
+
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 15000
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: "Bài viết"
+    timeout: 15000
+
+# Edit Profile bio -> save -> verify persisted across app restart
+- tapOn:
+    id: "profile-edit-button"
+- extendedWaitUntil:
+    visible: "Chỉnh sửa hồ sơ"
+    timeout: 10000
+- swipe:
+    start: "50%, 55%"
+    end: "50%, 38%"
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "profile-edit-bio-input"
+    timeout: 10000
+- tapOn:
+    id: "profile-edit-bio-input"
+- eraseText: 240
+- inputText: "Bio ${E2E_RUN_TAG}"
+- tapOn:
+    id: "profile-edit-save-button"
+- extendedWaitUntil:
+    notVisible:
+      id: "profile-edit-save-button"
+    timeout: 20000
+
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 25000
+- tapOn:
+    id: "tab-profile"
+- extendedWaitUntil:
+    visible: ".*Bio ${E2E_RUN_TAG}.*"
+    timeout: 15000

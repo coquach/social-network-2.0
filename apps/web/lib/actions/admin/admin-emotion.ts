@@ -4,17 +4,9 @@ import {
   EmotionDashboardChartItemDTO,
   FeedbackAccuracySummaryDTO,
   FeedbackListItemDTO,
-  RiskLevel,
-  RiskUserDTO,
 } from "@/models/emotion/adminEmotionDTO";
 
 import { PageResponse, Pagination } from "@repo/shared";
-
-export interface AdminRiskUserQuery extends Pagination {
-  riskLevel?: RiskLevel;
-
-  search?: string;
-}
 
 export interface AdminFeedbackQuery extends Pagination {
   isAccurate?: boolean;
@@ -48,25 +40,6 @@ export const getEmotionDashboardCharts = async (
       "/admin/emotion/dashboard/charts",
       {
         params: { from, to },
-      },
-    );
-
-    return response as any;
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
-};
-
-export const getRiskUsers = async (
-  token: string,
-  query: AdminRiskUserQuery,
-): Promise<PageResponse<RiskUserDTO>> => {
-  try {
-    const response = await getApiClient().get<PageResponse<RiskUserDTO>>(
-      "/admin/emotion/risk-users",
-      {
-        params: query,
       },
     );
 

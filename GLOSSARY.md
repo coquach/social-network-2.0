@@ -29,3 +29,31 @@ _Avoid_: Modal, dialog, popup
 **Assistant Workspace**:
 The dedicated full-page Assistant view on Web with a persistent Assistant Thread sidebar.
 _Avoid_: Full-screen chat, chat page
+
+**Call Session**:
+A live audio or video call linked to a Conversation, spanning invitation, active participation, and termination.
+_Avoid_: Video room, call popup, meeting
+
+### Safety, Compliance & Moderation
+
+**Policy Gate**:
+The mandatory Terms of Service, Privacy Policy, or Assistant disclaimer checkpoint that blocks access until the user accepts the active policy version.
+_Avoid_: Terms modal, consent screen, legal popup
+
+**Safe Space Intervention**:
+A proactive supportive prompt shown when Sentimeta detects sustained negative emotional patterns, offering emotional reflection or Assistant support.
+_Avoid_: Crisis alert, emotion banner, wellness popup
+
+**Moderation Record**:
+A formal record of a content violation and enforcement action on a user's post, comment, or share, which the user may appeal.
+_Avoid_: Violation log, report item, ban record
+
+### Groups & Administration
+
+**Group Admin**:
+A user with administrative authority over a specific group, including membership approval, group settings, and group post moderation.
+_Avoid_: Group owner, moderator, admin
+
+**Admin Dashboard**:
+The internal operations console restricted to platform staff for system analytics, user management, and reviewing Moderation Records and appeals.
+_Avoid_: Backoffice, staff panel, admin portal

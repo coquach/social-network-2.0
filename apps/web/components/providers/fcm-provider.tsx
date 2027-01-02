@@ -20,7 +20,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   registerFCMToken,
   setupForegroundMessageListener,
-  unregisterFCMToken,
 } from '../../lib/fcm-service';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -46,13 +45,13 @@ function parseMetadataField(raw: unknown): Record<string, unknown> | undefined {
 }
 
 export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, userId } = useAuth();
   const queryClient = useQueryClient();
   const { addNotification } = useNotificationStore();
   const openWithProactiveContext = useAssistantStore(
     (s) => s.openWithProactiveContext,
   );
-  const hasRegistered = useRef(false);
+  const registeredUserIdRef = useRef<string | null>(null);
   const router = useRouter();
   const [moderationNotif, setModerationNotif] =
     useState<NotificationDTO | null>(null);
@@ -75,17 +74,24 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    if (!isSignedIn) {
-      hasRegistered.current = false;
+    if (!isSignedIn || !userId) {
+      // Clerk session is already terminated when isSignedIn flips to false, so
+      // calling DELETE here would fail with 401; reset local state and let the
+      // next authenticated account re-register/claim the browser token.
+      registeredUserIdRef.current = null;
       return;
     }
 
-    // Register FCM token when user signs in
-    if (!hasRegistered.current) {
-      registerFCMToken().then((success) => {
-        if (success) {
-          hasRegistered.current = true;
-          console.log('✅ FCM initialized and token registered');
+    let isCancelled = false;
+
+    // Register FCM token once per authenticated userId
+    if (registeredUserIdRef.current !== userId) {
+      void registerFCMToken().then((success) => {
+        if (success && !isCancelled) {
+          registeredUserIdRef.current = userId;
+          if (process.env.NODE_ENV !== 'production') {
+            console.log('✅ FCM initialized and token registered');
+          }
         }
       });
     }
@@ -218,14 +224,12 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     return () => {
+      isCancelled = true;
       unsubscribe?.();
-      if (!isSignedIn && hasRegistered.current) {
-        unregisterFCMToken();
-        hasRegistered.current = false;
-      }
     };
   }, [
     isSignedIn,
+    userId,
     queryClient,
     addNotification,
     router,

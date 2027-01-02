@@ -14,6 +14,7 @@ type AppHeaderIconButtonProps = {
   iconSize?: number;
   iconColor?: string;
   className?: string;
+  testID?: string;
 };
 
 type AppBackButtonProps = Omit<AppHeaderIconButtonProps, 'icon' | 'variant' | 'iconSize'>;
@@ -40,11 +41,13 @@ export function AppHeaderIconButton({
   iconSize = 20,
   iconColor = '#0ea5e9',
   className,
+  testID,
 }: AppHeaderIconButtonProps) {
   const ButtonComp = variant === 'ghost' ? GhostButton : SecondaryButton;
 
   return (
     <ButtonComp
+      testID={testID}
       className={cn('h-11 w-11 min-h-11 rounded-full px-0 items-center justify-center', className)}
       onPress={onPress ?? (() => {})}
     >
@@ -57,9 +60,11 @@ export function AppBackButton({
   onPress,
   iconColor = '#0ea5e9',
   className,
+  testID = 'app-back-button',
 }: AppBackButtonProps) {
   return (
     <AppHeaderIconButton
+      testID={testID}
       icon="chevron-back"
       iconSize={22}
       iconColor={iconColor}

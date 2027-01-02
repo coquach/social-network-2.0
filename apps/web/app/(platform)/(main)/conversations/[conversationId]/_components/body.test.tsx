@@ -132,4 +132,17 @@ describe('conversation messages', () => {
     expect(screen.getAllByTestId('message').map((node) => node.dataset.messageId))
       .toEqual(['server-one', 'server-two', 'server-three']);
   });
+
+  it('deduplicates when both a temp message and its confirmed server message appear in fetched cache', async () => {
+    const { setMessages } = setup();
+    const temp = message('temp:one', { clientStatus: 'sending', clientTempId: 'temp:one' });
+    const confirmed = message('server-one', { clientTempId: 'temp:one' });
+
+    act(() => setMessages(confirmed, temp));
+    await waitFor(() => {
+      expect(screen.getAllByTestId('message').map((node) => node.dataset.messageId)).toEqual([
+        'server-one',
+      ]);
+    });
+  });
 });

@@ -43,7 +43,13 @@ export const useCommentModal = create<CommentModalStore>((set) => ({
   openModal: (rootId, rootType, ownerPostId, data) =>
     set({ isOpen: true, rootId, rootType, ownerPostId, data }),
   closeModal: () =>
-    set({ isOpen: false, rootId: null, rootType: null, data: undefined }),
+    set({
+      isOpen: false,
+      rootId: null,
+      rootType: null,
+      ownerPostId: null,
+      data: undefined,
+    }),
 }));
 
 interface DeleteCommentModalStore {
@@ -136,5 +142,6 @@ export const useDeletePostModal = create<DeletePostModalStore>((set) => ({
   isShare: false,
   openModal: (postId: string, isShare: boolean, shareId?: string) =>
     set({ isOpen: true, postId, isShare, shareId }),
-  closeModal: () => set({ isOpen: false, postId: null }),
+  closeModal: () =>
+    set({ isOpen: false, postId: null, shareId: null, isShare: false }),
 }));

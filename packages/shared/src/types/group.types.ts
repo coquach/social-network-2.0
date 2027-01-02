@@ -143,8 +143,11 @@ export interface GroupLogDTO {
 export interface JoinRequestResponseDTO {
   id: string;
   groupId: string;
-  inviterId: string;
-  inviteeId: string;
+  inviterId?: string;
+  inviteeId?: string;
+  userId?: string;
+  userName?: string;
+  avatarUrl?: string;
   status: InviteStatus;
 }
 

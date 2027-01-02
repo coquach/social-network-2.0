@@ -472,7 +472,12 @@ export const MessageBox = memo(function MessageBox({
     <div className={clsx(container, 'group')}>
       <MediumAvatar userId={data.senderId} hasBorder />
 
-      <div id={data._id} className="relative flex-1 flex flex-col items-start">
+      <div
+        id={data._id}
+        data-testid="message-item"
+        data-own={isOwn ? 'true' : 'false'}
+        className="relative flex-1 flex flex-col items-start"
+      >
         {!data.isDeleted && (
           <div
             className={clsx(
@@ -482,6 +487,8 @@ export const MessageBox = memo(function MessageBox({
           >
             <button
               type="button"
+              aria-label="Trả lời tin nhắn"
+              data-testid="message-reply-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 handleReply();
@@ -494,6 +501,8 @@ export const MessageBox = memo(function MessageBox({
             {isOwn && (
               <button
                 type="button"
+                aria-label="Xóa tin nhắn"
+                data-testid="message-delete-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleDeleteClick();
@@ -508,6 +517,7 @@ export const MessageBox = memo(function MessageBox({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
+                  aria-label="Tuỳ chọn tin nhắn"
                   onClick={(e) => e.stopPropagation()}
                   className={clsx(
                     'h-7 w-7 flex items-center justify-center rounded-full border border-gray-200/70 dark:border-border',

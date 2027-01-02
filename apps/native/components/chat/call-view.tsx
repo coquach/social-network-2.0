@@ -385,6 +385,7 @@ function DialingView({ onCancel, conversationId }: { onCancel: () => void; conve
 
         <View className="items-center">
           <Pressable
+            testID="call-cancel-button"
             className="h-[80px] w-[80px] items-center justify-center rounded-full bg-rose-500 shadow-2xl active:bg-rose-600 active:scale-95 transition-all"
             onPress={onCancel}
           >

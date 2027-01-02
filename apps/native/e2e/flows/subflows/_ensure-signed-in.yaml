@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+
+# Auto-connect to Metro if Expo Dev Client launcher is shown (e.g. after LAN IP change)
+- runFlow:
+    when:
+      visible: "DEVELOPMENT SERVERS"
+    commands:
+      - tapOn:
+          text: "http://.*:8081"
+          index: 0
+
+# Wait for Metro initial JS bundle load to finish
+- extendedWaitUntil:
+    notVisible: "Loading from Metro..."
+    timeout: 45000
+
+# Dismiss one-time Expo Dev Menu onboarding sheet if shown on first dev-client launch
+- tapOn:
+    text: "Continue"
+    optional: true
+
+# Wait until one of the expected root screens is rendered (onboarding, sign-in, or home tabs)
+- extendedWaitUntil:
+    visible:
+      id: "(onboarding-skip-button|auth-email-input|tab-newfeeds)"
+    timeout: 30000
+
+# Dismiss onboarding welcome carousel if shown on fresh install
+- runFlow:
+    when:
+      visible:
+        id: "onboarding-skip-button"
+    commands:
+      - tapOn:
+          id: "onboarding-skip-button"
+      - extendedWaitUntil:
+          visible:
+            id: "(auth-email-input|tab-newfeeds)"
+          timeout: 15000
+
+# Sign in only when Clerk Keychain session is not active
+- runFlow:
+    when:
+      visible:
+        id: "auth-email-input"
+    commands:
+      - tapOn:
+          id: "auth-email-input"
+      - eraseText: 60
+      - inputText: ${E2E_USER_A_EMAIL}
+      - pressKey: Enter
+      - inputText: ${E2E_USER_A_PASSWORD}
+      - pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 30000

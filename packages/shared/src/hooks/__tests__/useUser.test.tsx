@@ -26,7 +26,6 @@ vi.mock('../../api/services/user.service', () => {
     userService: {
       getUser: vi.fn(),
       updateProfile: vi.fn(),
-      searchUsers: vi.fn(),
     },
   };
 });

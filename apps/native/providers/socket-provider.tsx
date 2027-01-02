@@ -58,26 +58,76 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       );
     }
 
+    const HEARTBEAT_INTERVAL_MS = 20_000;
+    const TOKEN_REFRESH_INTERVAL_MS = 25 * 60 * 1000; // Refresh before BE's 60m MAX_SESSION_AGE_MS
+
     let heartbeat: ReturnType<typeof setInterval> | null = null;
     let serverDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastTokenRefreshAt = 0;
+    let isRefreshingHeartbeatToken = false;
 
-    const socket = io(`${wsURL}/chat`, {
+    const normalizedWsUrl = wsURL.replace(/\/+$/, "");
+    const socketUrl = normalizedWsUrl.endsWith("/chat")
+      ? normalizedWsUrl
+      : `${normalizedWsUrl}/chat`;
+
+    const socket = io(socketUrl, {
       transports: ["websocket"],
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1_000,
       reconnectionDelayMax: 5_000,
       auth: async (cb) => {
-        const token = await getFreshClerkToken(getTokenRef.current);
-        cb({ token });
+        try {
+          const token = await getFreshClerkToken(getTokenRef.current, {
+            skipCache: true,
+          });
+          cb({ token });
+        } catch {
+          cb({ token: null });
+        }
       },
     });
 
-    const emitHeartbeat = () => {
-      if (socket.connected) {
-        debugLog("emit heartbeat", { socketId: socket.id });
-        socket.emit("heartbeat");
+    const emitHeartbeat = async (forceTokenRefresh = false) => {
+      if (!socket.connected) {
+        return;
       }
+
+      const now = Date.now();
+      const shouldRefreshToken =
+        forceTokenRefresh ||
+        now - lastTokenRefreshAt >= TOKEN_REFRESH_INTERVAL_MS;
+
+      if (shouldRefreshToken && !isRefreshingHeartbeatToken) {
+        isRefreshingHeartbeatToken = true;
+        try {
+          const token = await getFreshClerkToken(getTokenRef.current, {
+            skipCache: true,
+          });
+          if (socket.connected) {
+            if (token) {
+              lastTokenRefreshAt = Date.now();
+              debugLog("emit heartbeat with refreshed token", {
+                socketId: socket.id,
+              });
+              socket.emit("heartbeat", { token });
+            } else {
+              socket.emit("heartbeat");
+            }
+          }
+        } catch {
+          if (socket.connected) {
+            socket.emit("heartbeat");
+          }
+        } finally {
+          isRefreshingHeartbeatToken = false;
+        }
+        return;
+      }
+
+      debugLog("emit heartbeat", { socketId: socket.id });
+      socket.emit("heartbeat");
     };
 
     const startHeartbeat = () => {
@@ -86,8 +136,8 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       }
 
       heartbeat = setInterval(() => {
-        emitHeartbeat();
-      }, 20_000);
+        void emitHeartbeat();
+      }, HEARTBEAT_INTERVAL_MS);
 
       debugLog("start heartbeat interval", { socketId: socket.id });
     };
@@ -100,17 +150,18 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       }
     };
 
-    socket.on("connect", () => {
+    const handleConnect = () => {
       setChatConnected(true);
+      lastTokenRefreshAt = Date.now();
       debugLog("connected", {
         socketId: socket.id,
         transport: socket.io.engine.transport.name,
       });
-      emitHeartbeat();
+      void emitHeartbeat();
       startHeartbeat();
-    });
+    };
 
-    socket.on("disconnect", (reason) => {
+    const handleDisconnect = (reason: string) => {
       setChatConnected(false);
       debugLog("disconnected", { socketId: socket.id, reason });
       stopHeartbeat();
@@ -131,9 +182,29 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
           }
         }, 1_500);
       }
-    });
+    };
 
-    socket.on("connect_error", (error) => {
+    const handleAuthExpired = () => {
+      setChatConnected(false);
+      lastTokenRefreshAt = 0;
+      debugLog("auth expired, scheduling reconnect", { socketId: socket.id });
+      stopHeartbeat();
+
+      if (appStateRef.current === "active") {
+        if (serverDisconnectTimer) {
+          clearTimeout(serverDisconnectTimer);
+        }
+        serverDisconnectTimer = setTimeout(() => {
+          serverDisconnectTimer = null;
+          if (!socket.connected && appStateRef.current === "active") {
+            debugLog("reconnecting after auth.expired");
+            socket.connect();
+          }
+        }, 1_000);
+      }
+    };
+
+    const handleConnectError = (error: Error) => {
       setChatConnected(false);
       debugLog("connect error", {
         name: error.name,
@@ -141,7 +212,12 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
         stack: error.stack,
       });
       stopHeartbeat();
-    });
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("auth.expired", handleAuthExpired);
+    socket.on("connect_error", handleConnectError);
 
     const appStateSubscription = AppState.addEventListener(
       "change",
@@ -164,7 +240,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
             debugLog("app active with live socket, re-emitting heartbeat", {
               socketId: socket.id,
             });
-            emitHeartbeat();
+            void emitHeartbeat();
             startHeartbeat();
             return;
           }
@@ -194,7 +270,7 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
     );
 
     setChatSocket(socket);
-    debugLog("socket instance created", { wsURL: `${wsURL}/chat` });
+    debugLog("socket instance created", { wsURL: socketUrl });
 
     return () => {
       debugLog("cleanup socket provider", { socketId: socket.id });
@@ -205,7 +281,10 @@ export function NativeSocketProvider({ children }: SocketProviderProps) {
       stopHeartbeat();
 
       appStateSubscription.remove();
-      socket.off("connect_error");
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("auth.expired", handleAuthExpired);
+      socket.off("connect_error", handleConnectError);
       socket.disconnect();
     };
   }, [appReady, debugLog, isLoaded, isSignedIn]);

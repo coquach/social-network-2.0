@@ -32,6 +32,7 @@ import {
 import {
   consumePendingChatNavigation,
   consumePendingCallAnswer,
+  consumePendingCallReject,
   extractConversationIdFromInitialNotification,
 } from '~/lib/notifications/notifee-chat-events';
 import {
@@ -272,13 +273,36 @@ export const NotificationProvider = ({
       router.push(targetRoute as any);
     });
 
-    const resolveInitialNavigation = async () => {
+    let isMounted = true;
+    let isResolvingPending = false;
+    let pendingRerun = false;
+
+    const resolvePendingActions = async (includeInitialNotification: boolean) => {
+      if (!isMounted) return;
+      if (isResolvingPending) {
+        pendingRerun = true;
+        return;
+      }
+
+      isResolvingPending = true;
       try {
-        const [initialNotification, pendingNavigation, pendingCallAnswer] = await Promise.all([
-          notifee.getInitialNotification(),
-          consumePendingChatNavigation(),
-          consumePendingCallAnswer(),
-        ]);
+        const [initialNotification, pendingNavigation, pendingCallAnswer, pendingCallReject] =
+          await Promise.all([
+            includeInitialNotification
+              ? notifee.getInitialNotification()
+              : Promise.resolve(null),
+            consumePendingChatNavigation(),
+            consumePendingCallAnswer(),
+            consumePendingCallReject(),
+          ]);
+
+        if (!isMounted) return;
+
+        if (pendingCallReject) {
+          void callService.rejectCall(pendingCallReject.callId).catch((err) => {
+            console.error('[notifications] Failed to flush deferred background reject:', err);
+          });
+        }
 
         // Highest priority: user tapped "Answer" while app was killed/background
         if (pendingCallAnswer) {
@@ -286,8 +310,11 @@ export const NotificationProvider = ({
             _id: pendingCallAnswer.callId,
             id: pendingCallAnswer.callId,
             conversationId: pendingCallAnswer.conversationId,
-            initiatorId: '',
-            type: CallType.AUDIO, // unknown at this point, CallOverlay will handle
+            initiatorId: pendingCallAnswer.callerId ?? '',
+            type:
+              pendingCallAnswer.callType === 'video'
+                ? CallType.VIDEO
+                : CallType.AUDIO,
             status: CallSessionStatus.RINGING,
             participants: [],
           });
@@ -298,6 +325,8 @@ export const NotificationProvider = ({
 
         const initialConversationId =
           await extractConversationIdFromInitialNotification(initialNotification);
+
+        if (!isMounted) return;
 
         if (initialConversationId) {
           router.push(`/chat/${initialConversationId}`);
@@ -312,6 +341,13 @@ export const NotificationProvider = ({
         // Also resolve initial navigation for regular notifications if launched via tap
         if (initialNotification?.notification?.data) {
           const data = initialNotification.notification.data as NotificationData | undefined;
+          const isRejectedCallInitial =
+            initialNotification.pressAction?.id === 'reject_call' ||
+            (pendingCallReject && data?.callId === pendingCallReject.callId);
+          if (isRejectedCallInitial) {
+            return;
+          }
+
           if (data && !isChatMessageNotificationData(data)) {
             const targetRoute = getNotificationRoute(data);
             if (targetRoute === '/chat/call') {
@@ -332,50 +368,31 @@ export const NotificationProvider = ({
             router.push(targetRoute as any);
           }
         }
-      } catch (initialNotificationError) {
-        setError(normalizeError(initialNotificationError));
-      }
-    };
-
-    void resolveInitialNavigation();
-
-    const resolvePendingBackgroundActions = async () => {
-      try {
-        const [pendingNavigation, pendingCallAnswer] = await Promise.all([
-          consumePendingChatNavigation(),
-          consumePendingCallAnswer(),
-        ]);
-
-        if (pendingCallAnswer) {
-          setIncomingCall({
-            _id: pendingCallAnswer.callId,
-            id: pendingCallAnswer.callId,
-            conversationId: pendingCallAnswer.conversationId,
-            initiatorId: '',
-            type: CallType.AUDIO,
-            status: CallSessionStatus.RINGING,
-            participants: [],
-          });
-          setAutoAcceptCallId(pendingCallAnswer.callId);
-          router.push('/chat/call');
-          return;
-        }
-
-        if (pendingNavigation?.conversationId) {
-          router.push(`/chat/${pendingNavigation.conversationId}`);
-        }
       } catch (err) {
-        console.error('[notifications] Failed to resolve background actions:', err);
+        if (includeInitialNotification && isMounted) {
+          setError(normalizeError(err));
+        } else {
+          console.error('[notifications] Failed to resolve background actions:', err);
+        }
+      } finally {
+        isResolvingPending = false;
+        if (pendingRerun && isMounted) {
+          pendingRerun = false;
+          void resolvePendingActions(false);
+        }
       }
     };
+
+    void resolvePendingActions(true);
 
     const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'active') {
-        void resolvePendingBackgroundActions();
+        void resolvePendingActions(false);
       }
     });
 
     return () => {
+      isMounted = false;
       unsubscribe();
       appStateSubscription.remove();
     };

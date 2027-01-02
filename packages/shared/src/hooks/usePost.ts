@@ -15,6 +15,7 @@ import {
 import type { CreatePostInGroupResponse } from '../api/services/post.service';
 import { postService } from '../api/services/post.service';
 import type { CursorPageResponse } from '../types/common.types';
+import { getSafeNextCursor } from '../utils/pagination';
 import {
   Emotion,
   PostGroupStatus,
@@ -78,8 +79,8 @@ export const useMyPosts = (params?: { feeling?: Emotion }) => {
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     ...queryConfigs.standard,
   });
@@ -100,8 +101,8 @@ export const useUserPosts = (
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: !!userId,
     ...queryConfigs.standard,
@@ -126,8 +127,8 @@ export const useGroupPosts = (
         cursor: pageParam as string | undefined,
       });
     },
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     enabled: options?.enabled !== false && !!groupId,
     ...queryConfigs.standard,
@@ -357,10 +358,36 @@ export const useUpdatePost = (postId: string) => {
       return context;
     },
     onSuccess: (updatedPost) => {
-      // Update the post in detail cache
+      const snapshotLike = updatedPost as Partial<PostDTO> & {
+        postId?: string;
+        mediaPreviews?: PostDTO['media'];
+      };
+      const resolvedId = snapshotLike.id ?? snapshotLike.postId ?? postId;
+
+      // Merge into detail cache so PostDTO fields (id, media, postStat, reactedType)
+      // are never wiped when PATCH /posts/:postId returns a PostSnapshotDTO shape.
       queryClient.setQueryData<PostDTO>(
         queryKeys.posts.detail(postId),
-        updatedPost,
+        (old) => {
+          if (!old) {
+            return {
+              ...updatedPost,
+              id: resolvedId,
+              media: snapshotLike.media ?? snapshotLike.mediaPreviews,
+            } as PostDTO;
+          }
+          return {
+            ...old,
+            ...updatedPost,
+            id: old.id || resolvedId,
+            media: snapshotLike.media ?? old.media ?? snapshotLike.mediaPreviews,
+            postStat: snapshotLike.postStat ?? old.postStat,
+            reactedType:
+              snapshotLike.reactedType !== undefined
+                ? snapshotLike.reactedType
+                : old.reactedType,
+          };
+        },
       );
 
       // Update in all list caches
@@ -368,11 +395,20 @@ export const useUpdatePost = (postId: string) => {
         queryClient,
         [...queryKeys.posts.all] as unknown[],
         updatedPost,
-        (item, updated) => item.id === updated.id,
+        (item, updated) => {
+          const itemId =
+            item.id ?? (item as unknown as { postId?: string }).postId;
+          const updatedId =
+            updated.id ??
+            (updated as unknown as { postId?: string }).postId ??
+            postId;
+          return Boolean(itemId && itemId === updatedId);
+        },
       );
 
-      // Invalidate related queries
+      // Invalidate related queries (including detail to reconcile full PostDTO)
       invalidateQueries(queryClient, [
+        [...queryKeys.posts.detail(postId)] as unknown[],
         [...queryKeys.feed.all] as unknown[],
         [...queryKeys.posts.lists()] as unknown[],
       ]);

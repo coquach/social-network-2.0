@@ -13,6 +13,7 @@ import type {
 } from '../types';
 import { queryKeys } from './query-keys';
 import { normalizeFeedItem } from '../lib/mapper/feed.mapper';
+import { getSafeNextCursor } from '../utils/pagination';
 
 const personalPageCache = new WeakMap<object, FeedItem[]>();
 const trendingPageCache = new WeakMap<object, FeedItem[]>();
@@ -71,7 +72,8 @@ export const useMyFeed = (params?: {
         ...params,
         cursor: pageParam as string | undefined,
       }),
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     select: (data) => {
       const merged: FeedItem[] = [];
@@ -106,7 +108,8 @@ export const useTrendingFeed = (params?: {
         ...params,
         cursor: pageParam as string | undefined,
       }),
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (lastPage, allPages) =>
+      getSafeNextCursor(lastPage, allPages),
     initialPageParam: undefined,
     select: (data) => {
       const merged: FeedItem[] = [];

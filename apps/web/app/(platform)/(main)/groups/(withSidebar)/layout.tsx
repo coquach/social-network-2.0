@@ -46,6 +46,8 @@ export default function GrroupsLayout({
                 type="button"
                 variant="ghost"
                 size="icon"
+                aria-label="Tạo nhóm mới"
+                data-testid="open-create-group-btn"
                 className="text-sky-600 dark:text-sky-400"
                 onClick={() => setCreateGroupModalOpen(true)}
                 asChild

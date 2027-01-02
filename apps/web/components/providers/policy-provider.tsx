@@ -193,7 +193,7 @@ function SignedInPolicyProvider({
   }
 
   return (
-    <main className="min-h-dvh bg-muted/50 text-foreground">
+    <main data-testid="policy-gate" className="min-h-dvh bg-muted/50 text-foreground">
       <div className="mx-auto max-w-4xl px-4 py-7 sm:px-8 sm:py-12">
         <header className="mb-6 flex items-center gap-3 sm:mb-8 sm:gap-4">
           <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">

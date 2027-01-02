@@ -54,6 +54,8 @@ export function AssistantThreadList({
                 return (
                   <div
                     key={thread.id}
+                    data-testid="assistant-thread-item"
+                    data-thread-id={thread.id}
                     role="button"
                     tabIndex={0}
                     onClick={() => onSelectThread(thread.id)}

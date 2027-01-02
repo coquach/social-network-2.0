@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - domain-6
+---
+# Domain 6: Call Session Route Readiness (@smoke)
+# Full 2-user Stream Video/Audio Call Session runs with Hybrid Playwright User B peer
+- runFlow: subflows/_ensure-signed-in.yaml
+
+- tapOn:
+    id: "tab-newfeeds"
+- tapOn:
+    id: "header-chat-button"
+- extendedWaitUntil:
+    visible: "Trò chuyện"
+    timeout: 15000
+- tapOn:
+    id: "app-back-button"
+- extendedWaitUntil:
+    visible:
+      id: "tab-newfeeds"
+    timeout: 10000
