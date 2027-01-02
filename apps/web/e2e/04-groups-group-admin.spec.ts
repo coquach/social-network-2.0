@@ -266,8 +266,8 @@ test.describe('Domain 4: Groups & Group Admin', () => {
     await createDialog.locator('#name').fill(groupName);
     await createDialog.locator('#description').fill('Mô tả ban đầu');
 
-    // Select PRIVATE privacy so join-request approval flow is exercised on BE
-    // (NOTE: BE group-request.service.ts currently ignores requireAdminApprovalToJoin on PUBLIC groups)
+    // Select PRIVATE privacy to exercise the private-group join-request approval flow
+    // (BE also supports requireAdminApprovalToJoin on PUBLIC groups)
     await createDialog.getByRole('combobox').first().click();
     await page.getByRole('option', { name: /Riêng tư/i }).click();
 
