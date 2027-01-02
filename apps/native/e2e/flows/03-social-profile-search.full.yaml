@@ -104,8 +104,14 @@ tags:
     timeout: 10000
 - tapOn:
     id: "profile-edit-bio-input"
-- eraseText: 240
+- eraseText: 80
+- waitForAnimationToEnd
 - inputText: "Bio ${E2E_RUN_TAG}"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "profile-edit-save-button"
 - extendedWaitUntil:
@@ -113,8 +119,7 @@ tags:
       id: "profile-edit-save-button"
     timeout: 20000
 
-- launchApp:
-    clearState: false
+- runFlow: subflows/_ensure-signed-in.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-profile"

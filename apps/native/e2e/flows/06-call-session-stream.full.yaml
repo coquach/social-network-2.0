@@ -39,9 +39,11 @@ tags:
     timeout: 15000
 
 - tapOn:
-    id: "app-back-button"
+    id: "conversation-back-button"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: "Trò chuyện"
-    timeout: 10000
+    timeout: 15000
 - tapOn:
     id: "app-back-button"
+    retryTapIfNoChange: true

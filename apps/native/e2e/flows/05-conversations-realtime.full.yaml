@@ -45,9 +45,19 @@ tags:
     visible: ".*${E2E_RUN_TAG} <script>.*"
     timeout: 20000
 
-# Dismiss keyboard on first tap, then long-press message -> Reply in thread
-- tapOn: ".*${E2E_RUN_TAG} <script>.*"
-- longPressOn: ".*${E2E_RUN_TAG} <script>.*"
+# Dismiss keyboard, then long-press message -> Reply in thread
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: ".*${E2E_RUN_TAG} <script>.*"
+    index: 0
+- waitForAnimationToEnd
+- longPressOn:
+    text: ".*${E2E_RUN_TAG} <script>.*"
+    index: 0
 - extendedWaitUntil:
     visible:
       id: "message-action-reply"
@@ -63,10 +73,19 @@ tags:
     visible: ".*${E2E_RUN_TAG}-reply.*"
     timeout: 20000
 
-# Dismiss keyboard on first tap, then long-press own message -> Delete message
-- tapOn: ".*${E2E_RUN_TAG} <script>.*"
+# Dismiss keyboard, then long-press own message -> Delete message
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    text: ".*${E2E_RUN_TAG} <script>.*"
+    index: 0
 - waitForAnimationToEnd
-- longPressOn: ".*${E2E_RUN_TAG} <script>.*"
+- longPressOn:
+    text: ".*${E2E_RUN_TAG} <script>.*"
+    index: 0
 - extendedWaitUntil:
     visible:
       id: "message-action-delete"

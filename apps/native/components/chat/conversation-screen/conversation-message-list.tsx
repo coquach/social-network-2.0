@@ -192,10 +192,46 @@ export function ConversationMessageList({
     return map;
   }, [rows]);
 
+  const scrollToBottomTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const scrollToBottom = React.useCallback((animated = true) => {
-    requestAnimationFrame(() => {
+    if (scrollToBottomTimerRef.current) {
+      clearTimeout(scrollToBottomTimerRef.current);
+      scrollToBottomTimerRef.current = null;
+    }
+
+    const doScroll = () => {
+      if (rows.length > 0) {
+        try {
+          listRef.current?.scrollToIndex({
+            index: 0,
+            animated,
+            viewPosition: 0,
+          });
+          return;
+        } catch {
+          // Fall back to scrollToOffset if FlashList has not measured index 0 yet
+        }
+      }
       listRef.current?.scrollToOffset({ offset: 0, animated });
+    };
+
+    requestAnimationFrame(() => {
+      doScroll();
+      // Second pass after FlashList finishes measuring the newly inserted row (especially on Android)
+      scrollToBottomTimerRef.current = setTimeout(() => {
+        listRef.current?.scrollToOffset({ offset: 0, animated: false });
+        scrollToBottomTimerRef.current = null;
+      }, 90);
     });
+  }, [rows.length]);
+
+  React.useEffect(() => {
+    return () => {
+      if (scrollToBottomTimerRef.current) {
+        clearTimeout(scrollToBottomTimerRef.current);
+      }
+    };
   }, []);
 
   React.useEffect(() => {
