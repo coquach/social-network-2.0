@@ -217,4 +217,7 @@ export interface AssistantConversationListDataDTO {
 export interface ProactiveCheckinContext {
   interventionId?: string;
   promptContext: string;
+  riskLevel?: string;
+  skipSwitchConfirm?: boolean;
+  target?: 'any' | 'workspace';
 }

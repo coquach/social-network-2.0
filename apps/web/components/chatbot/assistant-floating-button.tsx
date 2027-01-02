@@ -1,6 +1,7 @@
 'use client';
 
-import { Bot, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Bot, Sparkles, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'sentimeta-assistant-button-pos:v1';
@@ -14,11 +15,19 @@ export type FloatingPosition = {
   y: number;
 };
 
+export interface AssistantNudgeBannerProps {
+  message: string;
+  isCrisis?: boolean;
+  onAccept: () => void;
+  onDismiss: () => void;
+}
+
 interface AssistantFloatingButtonProps {
   isOpen: boolean;
   onClick: () => void;
   onPositionChange?: (pos: FloatingPosition) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  nudge?: AssistantNudgeBannerProps | null;
 }
 
 export function AssistantFloatingButton({
@@ -26,6 +35,7 @@ export function AssistantFloatingButton({
   onClick,
   onPositionChange,
   containerRef,
+  nudge,
 }: AssistantFloatingButtonProps) {
   const [mounted, setMounted] = useState(false);
   const [position, setPosition] = useState<FloatingPosition>({ x: 0, y: 0 });
@@ -231,6 +241,13 @@ export function AssistantFloatingButton({
     );
   }
 
+  const isRightSide =
+    typeof window === 'undefined'
+      ? true
+      : position.x + BUTTON_SIZE / 2 >= window.innerWidth / 2;
+  const isNearTop = position.y < 160;
+  const showNudge = Boolean(nudge && !isOpen && !isDragging);
+
   return (
     <div
       ref={containerRef}
@@ -247,6 +264,81 @@ export function AssistantFloatingButton({
       }}
       className="select-none"
     >
+      <AnimatePresence>
+        {showNudge && nudge && (
+          <motion.div
+            key="assistant-nudge"
+            role="region"
+            aria-label="Gợi ý từ Trợ lý AI"
+            initial={{ opacity: 0, scale: 0.92, x: isRightSide ? 10 : -10 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            exit={{ opacity: 0, scale: 0.92, x: isRightSide ? 10 : -10 }}
+            transition={{ type: 'spring', damping: 24, stiffness: 320 }}
+            className={`absolute w-[264px] max-w-[calc(100vw-112px)] rounded-2xl border bg-card/95 p-3.5 text-left shadow-xl backdrop-blur-md ${
+              isRightSide ? 'right-full mr-3' : 'left-full ml-3'
+            } ${isNearTop ? 'top-0' : 'bottom-0'} ${
+              nudge.isCrisis
+                ? 'border-rose-200 shadow-rose-500/15 dark:border-rose-900/60'
+                : 'border-indigo-200/80 shadow-indigo-500/10 dark:border-indigo-900/60'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                    nudge.isCrisis
+                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                      : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                  }`}
+                >
+                  <Sparkles size={11} />
+                </span>
+                <span className="text-[11px] font-semibold tracking-tight text-foreground">
+                  Góc nhỏ lắng nghe
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng gợi ý"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  nudge.onDismiss();
+                }}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={nudge.onAccept}
+              className="group/nudge mt-1.5 block w-full text-left cursor-pointer focus-visible:outline-none"
+            >
+              <p
+                aria-live="polite"
+                className="text-xs leading-relaxed text-muted-foreground group-hover/nudge:text-foreground transition-colors"
+              >
+                {nudge.message}
+              </p>
+              <span
+                className={`mt-2 inline-flex items-center gap-1 text-[11px] font-semibold ${
+                  nudge.isCrisis
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-indigo-600 dark:text-indigo-400'
+                }`}
+              >
+                Trò chuyện ngay
+                <ArrowRight
+                  size={12}
+                  className="transition-transform group-hover/nudge:translate-x-0.5"
+                />
+              </span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <button
         ref={buttonRef}
         type="button"
@@ -262,6 +354,23 @@ export function AssistantFloatingButton({
             : 'cursor-grab hover:scale-108 hover:shadow-2xl hover:shadow-primary/40 active:scale-95'
         } ${isOpen ? 'ring-4 ring-primary/25 shadow-2xl' : ''} transition-all duration-150 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2`}
       >
+        {showNudge && nudge && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5"
+          >
+            <span
+              className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                nudge.isCrisis ? 'bg-rose-400' : 'bg-indigo-400'
+              }`}
+            />
+            <span
+              className={`relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-background ${
+                nudge.isCrisis ? 'bg-rose-500' : 'bg-indigo-500'
+              }`}
+            />
+          </span>
+        )}
         <div className="relative pointer-events-none flex items-center justify-center">
           {isOpen ? (
             <X size={24} className="transition-transform duration-200" />

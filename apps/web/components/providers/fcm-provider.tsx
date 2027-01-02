@@ -48,9 +48,8 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
   const { isSignedIn, userId } = useAuth();
   const queryClient = useQueryClient();
   const { addNotification } = useNotificationStore();
-  const openWithProactiveContext = useAssistantStore(
-    (s) => s.openWithProactiveContext,
-  );
+  const setPendingNudge = useAssistantStore((s) => s.setPendingNudge);
+  const clearPendingNudge = useAssistantStore((s) => s.clearPendingNudge);
   const registeredUserIdRef = useRef<string | null>(null);
   const router = useRouter();
   const [moderationNotif, setModerationNotif] =
@@ -79,6 +78,7 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
       // calling DELETE here would fail with 401; reset local state and let the
       // next authenticated account re-register/claim the browser token.
       registeredUserIdRef.current = null;
+      clearPendingNudge();
       return;
     }
 
@@ -152,6 +152,11 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
 
         const display = resolveNotificationDisplay(notificationData);
         const targetUrl = getNotificationRoute(notificationData, 'web');
+        const proactiveCtx = extractProactiveCheckinContext(notificationData);
+
+        if (proactiveCtx) {
+          setPendingNudge(proactiveCtx);
+        }
 
         toast.custom(
           (t) => (
@@ -167,13 +172,6 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
 
                 if (display.isProactiveIntervention) {
                   setWellnessNotif(notificationData);
-                  return;
-                }
-
-                const proactiveCtx =
-                  extractProactiveCheckinContext(notificationData);
-                if (proactiveCtx) {
-                  openWithProactiveContext(proactiveCtx);
                   return;
                 }
 
@@ -218,7 +216,12 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
               </button>
             </div>
           ),
-          { duration: display.isCrisis ? 10000 : 5000, position: 'bottom-right' },
+          {
+            duration: display.isCrisis ? 10000 : 5000,
+            position: display.isProactiveIntervention
+              ? 'top-right'
+              : 'bottom-right',
+          },
         );
       }
     });
@@ -233,7 +236,8 @@ export const FCMProvider = ({ children }: { children: React.ReactNode }) => {
     queryClient,
     addNotification,
     router,
-    openWithProactiveContext,
+    setPendingNudge,
+    clearPendingNudge,
   ]);
 
   return (
